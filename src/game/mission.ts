@@ -1391,7 +1391,7 @@ export class Mission {
         this.hydraulics.pump(seconds)
         return
       case 'pump':
-        this.pump(member, seconds * this.lowOxygenShare(this.balance.lowOxygenPumpSpeed))
+        this.pump(member, seconds * this.lowOxygenShare(this.balance.lowOxygenWorkSpeed))
         return
       case 'burn':
         // A crewmate's dump earlier in the step may have let the last unit go

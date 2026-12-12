@@ -53,7 +53,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### When a balancing value changes, rewrite every test name, bound, comment and doc that states its old feel or a limit measured against it
 
 - **Slip:** raising a full crew's pump from 1.2 to 2 water a second left a test named "about steady" passing by 0.5 under bounds set for the old rate, a comment's "fails from about 1.2" measured with the old pump, and two reasons in the spec and the rejection log that no longer held; caught by review.
-- **Guard:** search the value's name and its old number across `src/`, `tests/` and `docs/`, and re-measure any threshold a comment quotes; `tests/game/mission.test.ts`, "should gain steadily on an open leak for one person pumping in a full crew, …" fails at the old rate, and "should lose ground on two open largest breaches …" holds the mine's two-breach claim.
+- **Guard:** search the value's name and its old number across `src/`, `tests/` and `docs/`, and re-measure any threshold a comment quotes; `tests/game/mission.test.ts`, "should gain steadily on an open leak for one person pumping in a full crew, …" fails at the old rate, and "should gain even on two open largest breaches …" holds the mine's two-breach claim (one pump lost on two until the user doubled it, the same day).
 - **Seen:** 2026-12-12
 
 #### When several crew members work in one step, a job checked at the step's start checks again for what it takes before taking it

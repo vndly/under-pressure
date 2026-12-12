@@ -24,8 +24,8 @@ const boardRooms = computed(() => {
     room: room,
     fire: mission.fireWatch.fires.some((fire) => fire.room === room),
     leak: mission.hull.leaks.some((leak) => leak.room === room),
+    flood: mission.hull.water[room] > 0,
     breaker: mission.breakers.trippedIn(room).length > 0,
-    water: mission.hull.water[room],
   }))
 })
 
@@ -47,30 +47,11 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
         <li v-for="entry in boardRooms" :key="entry.room" class="damage-board-room">
           <span v-worn class="label-plate damage-board-name">{{ ROOM_NAMES[entry.room] }}</span>
           <span v-worn class="label-plate damage-board-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
-          <div class="damage-board-gauges">
-            <div class="damage-board-lamps">
-              <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
-              <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="red" label="Leak" />
-              <IndicatorLamp :state="boardLive && entry.breaker ? 'blink' : 'off'" color="red" label="Breaker" />
-            </div>
-            <!-- The room's water in a little gauge glass, on the same scale as the depth meter in the room; empty
-                 while the board has no power -->
-            <span
-              v-worn:glass="`damage-board-glass-${entry.room}`"
-              class="damage-board-glass"
-              role="meter"
-              aria-label="Water"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              :aria-valuenow="boardLive ? Math.round(entry.water) : 0"
-            >
-              <span
-                class="damage-board-water"
-                :style="{
-                  '--water-level': `${boardLive ? Math.min(100, entry.water) : 0}%`,
-                }"
-              ></span>
-            </span>
+          <div class="damage-board-lamps">
+            <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
+            <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="red" label="Leak" />
+            <IndicatorLamp :state="boardLive && entry.flood ? 'blink' : 'off'" color="red" label="Flood" />
+            <IndicatorLamp :state="boardLive && entry.breaker ? 'blink' : 'off'" color="red" label="Breaker" />
           </div>
         </li>
       </ol>
@@ -104,7 +85,7 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
   grid-area: tools;
 }
 
-/* The boat's compartments from bow to stern, three lamps (all flashing red when lit) and a gauge glass each */
+/* The boat's compartments from bow to stern, four lamps each, all flashing red when lit */
 .damage-board {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -125,36 +106,9 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
   display: none;
 }
 
-.damage-board-gauges {
-  display: flex;
-  align-items: stretch;
-  gap: 0.375rem;
-}
-
 .damage-board-lamps {
   display: grid;
   gap: 0.25rem;
-}
-
-/* The gauge glass beside the lamps, filling from the bottom */
-.damage-board-glass {
-  position: relative;
-  flex: none;
-  width: 0.625rem;
-  border: 0.0625rem solid var(--color-steel-dark);
-  border-radius: 0.125rem;
-  background: var(--color-plate);
-  overflow: hidden;
-}
-
-.damage-board-water {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  height: var(--water-level);
-  background: var(--color-flood-water);
-  box-shadow: inset 0 0.0625rem 0 var(--color-flood-water-light);
 }
 
 /* The three-door cabinet, centred under the board at the size its drawings were made for */
@@ -164,7 +118,7 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
   margin: 0 auto;
 }
 
-/* Phones: the board in two rows of three compartments under short names, each glass a bar under its lamps */
+/* Phones: the board in two rows of three compartments under short names */
 @media (max-width: 30rem) {
   .damage-board {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -183,24 +137,6 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
 
   .damage-board-short {
     display: inline-block;
-  }
-
-  .damage-board-gauges {
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .damage-board-glass {
-    width: 100%;
-    height: 0.5rem;
-  }
-
-  .damage-board-water {
-    top: 0;
-    right: auto;
-    width: var(--water-level);
-    height: auto;
-    box-shadow: inset -0.0625rem 0 0 var(--color-flood-water-light);
   }
 }
 </style>

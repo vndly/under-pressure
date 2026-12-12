@@ -80,19 +80,6 @@ function boardLamps(wrapper: ReturnType<typeof mountRoom>, roomName: string): st
   return entry.findAll('[role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
 }
 
-/**
- * How full the damage board's gauge glass for one room reads.
- * @param wrapper The mounted room.
- * @param roomName The room's name on the board.
- */
-function boardWater(wrapper: ReturnType<typeof mountRoom>, roomName: string): number {
-  const entry = wrapper.findAll('.damage-board-room').find((candidate) => candidate.get(':scope > .label-plate').text() === roomName)
-  if (entry === undefined) {
-    throw new Error(`No board entry for ${roomName}`)
-  }
-  return Number(entry.get('[role="meter"][aria-label="Water"]').attributes('aria-valuenow'))
-}
-
 describe('DamageControl', () => {
   it('should hand a tool over from the rack and take it back', async () => {
     const mission = reactiveMission()
@@ -204,72 +191,83 @@ describe('DamageControl', () => {
     expect(mission.crew.tools).toEqual(['welder'])
   })
 
-  it('should light each room\'s fire, leak and breaker lamps on the board', async () => {
+  it('should light each room\'s fire, leak, flood and breaker lamps on the board', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
     expect(boardLamps(wrapper, 'Engine room')).toEqual([
       'Fire, off',
       'Leak, off',
+      'Flood, off',
       'Breaker, off',
     ])
 
     mission.fireWatch.ignite('engine')
     mission.hull.openLeak('mining')
+    mission.hull.water.maintenance = 0.5
     trip(mission, 'helm')
     await wrapper.vm.$nextTick()
 
     expect(boardLamps(wrapper, 'Engine room')).toEqual([
       'Fire, flashing',
       'Leak, off',
+      'Flood, off',
       'Breaker, off',
     ])
     expect(boardLamps(wrapper, 'Mining room')).toEqual([
       'Fire, off',
       'Leak, flashing',
+      'Flood, off',
+      'Breaker, off',
+    ])
+    expect(boardLamps(wrapper, 'Maintenance')).toEqual([
+      'Fire, off',
+      'Leak, off',
+      'Flood, flashing',
       'Breaker, off',
     ])
     expect(boardLamps(wrapper, 'Pilot station')).toEqual([
       'Fire, off',
       'Leak, off',
+      'Flood, off',
       'Breaker, flashing',
     ])
   })
 
-  it('should flash every lit lamp on the board red, fire, leak and breaker alike', async () => {
+  it('should flash every lit lamp on the board red, fire, leak, flood and breaker alike', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
     mission.fireWatch.ignite('engine')
     mission.hull.openLeak('engine')
+    mission.hull.water.engine = 10
     trip(mission, 'reactorGauges')
     await wrapper.vm.$nextTick()
 
     const lamps = wrapper.findAllComponents(IndicatorLamp).filter((lamp) => lamp.element.closest('.damage-board') !== null)
-    expect(lamps).toHaveLength(ROOMS_BOW_TO_STERN.length * 3)
-    expect(lamps.filter((lamp) => lamp.props('state') === 'blink')).toHaveLength(3)
+    expect(lamps).toHaveLength(ROOMS_BOW_TO_STERN.length * 4)
+    expect(lamps.filter((lamp) => lamp.props('state') === 'blink')).toHaveLength(4)
     expect(new Set(lamps.map((lamp) => lamp.props('color')))).toEqual(new Set(['red']))
   })
 
-  it('should show each room\'s water in its gauge glass on the board', async () => {
+  it('should light a room\'s flood lamp while it has any water, and put it out once pumped dry', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    expect(boardWater(wrapper, 'Maintenance')).toBe(0)
+    expect(boardLamps(wrapper, 'Maintenance')).toContain('Flood, off')
 
-    mission.hull.water.maintenance = 24.4
-    mission.hull.water.mining = 7
+    mission.hull.water.maintenance = 0.01
     await wrapper.vm.$nextTick()
+    expect(boardLamps(wrapper, 'Maintenance')).toContain('Flood, flashing')
+    expect(boardLamps(wrapper, 'Mining room')).toContain('Flood, off')
 
-    expect(boardWater(wrapper, 'Maintenance')).toBe(24)
-    expect(boardWater(wrapper, 'Mining room')).toBe(7)
-    expect(boardWater(wrapper, 'Engine room')).toBe(0)
-    expect(wrapper.findAll('.damage-board-water').map((water) => (water.element as HTMLElement).style.getPropertyValue('--water-level'))).toEqual([
-      '0%',
-      '0%',
-      '0%',
-      '24.4%',
-      '7%',
-      '0%',
-    ])
+    mission.hull.water.maintenance = 0
+    await wrapper.vm.$nextTick()
+    expect(boardLamps(wrapper, 'Maintenance')).toContain('Flood, off')
+  })
+
+  it('should carry no gauge glass on the board, the flood lamp standing for each room\'s water', () => {
+    const wrapper = mountRoom(reactiveMission())
+
+    expect(wrapper.get('.damage-board').find('[role="meter"]').exists()).toBe(false)
   })
 
   it('should list the rooms bow first, as the board and the room strip draw the boat', () => {
@@ -305,9 +303,9 @@ describe('DamageControl', () => {
     expect(boardLamps(wrapper, 'Engine room')).toEqual([
       'Fire, off',
       'Leak, off',
+      'Flood, off',
       'Breaker, off',
     ])
-    expect(boardWater(wrapper, 'Engine room')).toBe(0)
     expect(wrapper.get('section[aria-label="Damage board"]').classes()).toContain('is-dark')
   })
 })

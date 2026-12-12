@@ -1239,13 +1239,13 @@ describe('Mission', () => {
       walk(mission, 'damage')
       mission.takeTool('pump')
       walk(mission, 'maintenance')
-      mission.hull.water.maintenance = 30
+      mission.hull.water.maintenance = 60
       mission.hull.water.engine = 10
 
       mission.hold(PUMP)
       run(mission, 2)
 
-      expect(mission.hull.water.maintenance).toBeCloseTo(30 - mission.balance.pumpPerSecond * 2, 0)
+      expect(mission.hull.water.maintenance).toBeCloseTo(60 - mission.balance.pumpPerSecond * 2, 0)
       expect(mission.hull.water.engine).toBe(10)
       expect(mission.isHolding(PUMP)).toBe(true)
 
@@ -1309,16 +1309,16 @@ describe('Mission', () => {
         mission.hull.water.maintenance = 20
 
         mission.hold(PUMP)
-        run(mission, 5)
+        run(mission, 1)
         return mission.hull.water.maintenance
       })
 
       expect(pumped[0]).toBeLessThan(5)
-      expect(pumped[1]).toBeGreaterThan(14)
-      expect(pumped[1]).toBeLessThan(17)
+      expect(pumped[1]).toBeGreaterThan(7)
+      expect(pumped[1]).toBeLessThan(12)
     })
 
-    it('should lose ground on two open largest breaches for one person pumping in a full crew', () => {
+    it('should gain even on two open largest breaches for one person pumping in a full crew', () => {
       const mission = testMission(MAX_CREW)
       walk(mission, 'damage')
       mission.takeTool('pump')
@@ -1330,7 +1330,7 @@ describe('Mission', () => {
       mission.hold(PUMP)
       run(mission, 5)
 
-      expect(mission.hull.water.maintenance).toBeGreaterThan(20)
+      expect(mission.hull.water.maintenance).toBeLessThan(20)
     })
   })
 
@@ -1795,7 +1795,7 @@ describe('Mission', () => {
         const balance = testMission(crewSize).balance
 
         expect(welded(level) / welded(100)).toBeCloseTo(speedAt(testMission(crewSize), level, balance.lowOxygenWorkSpeed), 3)
-        expect(pumped(level) / pumped(100)).toBeCloseTo(speedAt(testMission(crewSize), level, balance.lowOxygenPumpSpeed), 3)
+        expect(pumped(level) / pumped(100)).toBeCloseTo(speedAt(testMission(crewSize), level, balance.lowOxygenWorkSpeed), 3)
         expect(putOut(100)).toBeCloseTo(balance.extinguishPerSecond - balance.fireGrowthPerSecond, 3)
         expect(putOut(level)).toBeCloseTo(
           balance.extinguishPerSecond * speedAt(testMission(crewSize), level, balance.lowOxygenWorkSpeed)

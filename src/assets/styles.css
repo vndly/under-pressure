@@ -120,9 +120,8 @@
   --color-shield-fibre-light: rgba(140, 104, 72, 1);
   --color-shield-glass: rgba(30, 64, 46, 1);
 
-  /* Sea water standing in a room, on its depth meter and the damage board */
+  /* Sea water standing in a room, on its depth meter */
   --color-flood-water: rgba(66, 136, 156, 1);
-  --color-flood-water-light: rgba(168, 214, 222, 1); /* the water's surface catching the light */
 }
 
 /* ============================================

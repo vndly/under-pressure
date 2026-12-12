@@ -5,11 +5,14 @@
 
 ---
 
+- Move the wear painting onto the graphics card (WebGPU). The loading screen would disappear, the wear would be sharper, and the room could be lit realistically: real red emergency light, a lamp that swings after a hit, smoke you can see through.
+
+---
+
 - what does the fuel gauge measures? percentage or liters?
 - show depth in sonar so the navigator and pilot can agree
 - apocalypse review
 - improve map selector to see the map bigger
-- why the label says "Running\*"?
 - nickel and cobalt?
 - create new maps (create labyrinth map)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
@@ -37,7 +40,6 @@
 
 **Better rendering and sound**
 
-- Move the wear painting onto the graphics card (WebGPU). The loading screen would disappear, the wear would be sharper, and the room could be lit realistically: real red emergency light, a lamp that swings after a hit, smoke you can see through.
 - Derive sounds from the models: hull creaks from real stress, leaks heard from the direction of the right bulkhead, and machinery that sounds wrong just before it fails.
 
 ---

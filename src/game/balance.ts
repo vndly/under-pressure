@@ -122,8 +122,7 @@ const BALANCE_TABLE = {
   oxygenPerFirePerSecond: scaled(0.15, 0.3), // extra oxygen a fully grown fire burns each second
   oxygenFillPerSecond: 5, // oxygen the generator adds each second
   oxygenWarning: 30, // oxygen below which the oxygen alarm lights, and the crew starts to feel the lack of air
-  lowOxygenWorkSpeed: 0.6, // share of normal speed for walking, welding and the extinguisher at 0% oxygen
-  lowOxygenPumpSpeed: scaled(0.6, 0.93), // share of normal speed for the carried pump at 0% oxygen; a full crew's breaches let in the most water, so it slows least
+  lowOxygenWorkSpeed: 0.6, // share of normal speed for walking, welding, the extinguisher and the carried pump at 0% oxygen
   lowOxygenFireGrowth: 0.4, // share of normal growth for fires at 0% oxygen, starved of air
 
   // ==== Hydraulics ====
@@ -133,12 +132,12 @@ const BALANCE_TABLE = {
   hydraulicsPumpPerSecond: 8, // pressure the pump adds each second
 
   // ==== Flooding ====
-  floodPerLeakPerSecond: scaled(0.8, 1.1), // water the largest breach lets into its room each second; a smaller one, in proportion to its size
+  floodPerLeakPerSecond: 1.2, // water the largest breach lets into its room each second, the same for every crew; a smaller one, in proportion to its size
   weldSeconds: scaled(5, 9), // seconds of welding to seal the largest breach in a dry room; a smaller one, in proportion to its size
   smallestLeakSize: 0.2, // the size of the smallest breach, where 1 is the largest
   burstLeakSize: 0.5, // the size of the breach a burst steam pipe opens
   weldHalfSpeedWater: scaled(60, 30), // water in the leak's room at which welding goes at half speed
-  pumpPerSecond: scaled(4, 2), // water the carried pump takes out of its room each second; a full crew's gains steadily on the largest breach but loses on two
+  pumpPerSecond: scaled(24, 12), // water the carried pump takes out of its room each second; a full crew's gains even on a mine's two largest breaches
   waterMassAtFull: 60, // tonnes of water aboard at a flood level of 100
   floodWarning: 40, // flood level (every room's water together) at which the flooding alarm lights
 
@@ -223,7 +222,7 @@ export const SONAR_SCOPE_RANGES: readonly number[] = [
 /**
  * How much longer each room takes to cross with a tool in hand: the welder and the extinguisher are heavy to carry.
  * A full crew's welder trip from the far end, two largest breaches sealed and pumped dry, still beats a steam burst
- * left unvented (the repairs tests): it fails from about 1.9.
+ * left unvented (the repairs tests): it fails from about 1.35.
  */
 export const TOOL_WALK_FACTORS: Record<ToolId, number> = {
   extinguisher: 1.15,

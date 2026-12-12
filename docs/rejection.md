@@ -703,7 +703,14 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over; the user wanted pumping to hold an open leak steady with a full crew and gain on it alone.
-- **Instead:** with a full crew one person pumping only just gains on the largest breach (faster on a smaller one) while another welds; a solo player's pumping gains on it. On 2026-12-12 the user found a full crew's pump too slow beside welding and the extinguisher: it now gains steadily on the largest breach (2 water a second against 1.1) and still loses on a mine's two.
+- **Instead:** with a full crew one person pumping only just gains on the largest breach (faster on a smaller one) while another welds; a solo player's pumping gains on it. On 2026-12-12 the user found a full crew's pump too slow beside welding and the extinguisher: it now gains steadily on the largest breach (2 water a second against 1.1) and still loses on a mine's two. The same day the user found it still slow and doubled it at every crew size (8 alone, 4 for a full crew), so one pump gains even on a mine's two breaches (4 against 2.2). Then the user found the leaks too slow and pumping still long: the largest breach lets in 1.2 a second at every crew size (the most a lone player can still beat a full crew's mine with; 1.65, half as much again, flooded the boat), and the pump tripled (24 alone, 12 for a full crew).
+- **Brought back:** 2026-12-12, by the user, to try it: a carried pump that outpaces any open leak at every crew size, even at 0% oxygen; only welding stops the water.
+
+### A full crew's largest breach letting in half as much again (1.65 a second), with a faster full-crew weld or without a lone player's mine promise
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over; at 1.65 a lone player sent to a full crew's mine floods the boat while welding, and only cutting the full crew's weld from 9 s to 5 s, or dropping the promise that one player can always save the boat, would fix it.
+- **Instead:** the largest breach lets in 1.2 a second at every crew size, the most that race allows, and welding is unchanged.
 
 ### Other ways to show a room's water: a sight-glass plate, water drawn rising in the room
 
@@ -790,7 +797,8 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over; a full crew's pump only just gains on the largest breach, so one shared limit would leave a full crew barely slowed, and dropping the guarantee would let one player lose the boat to that breach.
 - **Instead:** the pump has its own low-oxygen limit, gentler the bigger the crew; walking, welding and the extinguisher share another.
-- **Changed:** 2026-12-12, the full crew's pump went from 1.2 to 2 water a second, so at the shared 60% it would still gain on the largest breach (1.2 against 1.1): the reason for the pump's own limit no longer holds, and the limit stays until the user decides.
+- **Changed:** 2026-12-12, the full crew's pump went from 1.2 to 2 water a second, so at the shared 60% it would still gain on the largest breach (1.2 against 1.1): the reason for the pump's own limit no longer holds.
+- **Brought back:** 2026-12-12, by the user: the pump slows to 60% at 0% oxygen like walking, welding and the extinguisher, one shared limit; the guarantee stays, as one pump still gains on the largest breach.
 
 ### Low oxygen slowing the hydraulic pump button, the mining arm, the crank wheel or a breaker's wires
 
@@ -1116,3 +1124,9 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-11
 - **Why cut:** passed over in the loading and joining cards review (https://claude.ai/artifact/KFTqFHXL6Rju4NYWCaq7ro); the status line alone looked too plain.
 - **Instead:** option C, "Sonar sweeping for the crew": a small round sonar scope sweeping beside the crew's code on its plate, "Joining crew" under the code.
+
+### A gauge glass of each room's water on the damage board
+
+- **Date:** 2026-12-12
+- **Why cut:** the user wanted four lamps per room instead of three lamps and a water bar.
+- **Instead:** a Flood lamp, lit while the room holds any water, between the Leak and Breaker lamps; each room's depth meter still shows how much.

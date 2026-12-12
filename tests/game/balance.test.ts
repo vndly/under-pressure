@@ -132,7 +132,7 @@ describe('balance', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const balance = resolveBalance(crewSize)
 
-        expect(balance.pumpPerSecond * balance.lowOxygenPumpSpeed).toBeGreaterThan(balance.floodPerLeakPerSecond)
+        expect(balance.pumpPerSecond * balance.lowOxygenWorkSpeed).toBeGreaterThan(balance.floodPerLeakPerSecond)
       }
     })
 
@@ -268,7 +268,7 @@ describe('balance', () => {
         const slowestWalk = farthestRooms * balance.walkSecondsPerRoom * heaviestTool / balance.lowOxygenWorkSpeed
         const airLeft = balance.oxygenWarning / (balance.oxygenDrainPerSecond + balance.oxygenPerFirePerSecond)
 
-        expect(balance.pumpPerSecond * balance.lowOxygenPumpSpeed).toBeGreaterThan(balance.floodPerLeakPerSecond)
+        expect(balance.pumpPerSecond * balance.lowOxygenWorkSpeed).toBeGreaterThan(balance.floodPerLeakPerSecond)
         expect(balance.extinguishPerSecond * balance.lowOxygenWorkSpeed).toBeGreaterThan(balance.fireGrowthPerSecond)
         expect(slowestWalk).toBeLessThan(airLeft)
       }

@@ -140,11 +140,11 @@ describe('Hull', () => {
   describe('pump', () => {
     it('should pump water out of the given room only, never below 0', () => {
       const hull = new Hull(balance)
-      hull.water.engine = 20
+      hull.water.engine = 40
       hull.water.pilot = 10
 
       hull.pump('engine', 1)
-      expect(hull.water.engine).toBeCloseTo(20 - balance.pumpPerSecond)
+      expect(hull.water.engine).toBeCloseTo(40 - balance.pumpPerSecond)
       expect(hull.water.pilot).toBe(10)
 
       hull.pump('engine', 100)
