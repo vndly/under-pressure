@@ -102,8 +102,7 @@ describe('balance', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const balance = resolveBalance(crewSize)
 
-        const oxygenAtEmptySupply = balance.oxygenDraw * (1 + balance.oxygenCapacity * balance.oxygenLateCostPerMissing)
-        const biggestHeldJob = Math.max(oxygenAtEmptySupply, balance.armDraw, balance.hydraulicPumpDraw)
+        const biggestHeldJob = Math.max(balance.oxygenDraw, balance.armDraw, balance.hydraulicPumpDraw)
         const load = alwaysOnDraw(balance) + balance.thrustDraw + balance.blowDraw + biggestHeldJob
 
         expect(load).toBeLessThan(balance.brownoutLoadShare * balance.breakerLoadLimit)

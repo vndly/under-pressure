@@ -991,6 +991,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants no tool to need the boat's energy or battery.
 - **Instead:** the welder runs on its own battery, which never runs out, so a tripped breaker or a blackout never stops welding; the tool rack has no breaker, and a ping while welding no longer adds to the load that trips one.
 
+### The oxygen generator drawing more power the emptier the supply, and other flat rates for it
+
+- **Date:** 2026-12-12
+- **Why cut:** the user found the rising cost confusing, as nothing on the boat shows it; of the flat rates, 0.8 kW made the air cheaper than before and 1.6 kW made everyday top-ups dearer.
+- **Instead:** a flat 1.2 kW while the generator runs, like the arm, so a refill from half costs what it did and one from empty costs less.
+
 ### Lithium and uranium as seabed resources
 
 - **Date:** 2026-12-12

@@ -103,8 +103,7 @@ const BALANCE_TABLE = {
   sonarPingEnergy: 5, // energy for one ping
   sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
   armDraw: 1.2, // energy per second while the arm extracts
-  oxygenDraw: 0.8, // energy per second while the oxygen generator runs with a full supply
-  oxygenLateCostPerMissing: 0.02, // the generator's draw grows by this share for each m³ of oxygen missing from a full supply
+  oxygenDraw: 1.2, // energy per second while the oxygen generator runs, however low the supply
   hydraulicPumpDraw: 1, // energy per second while the hydraulic pump runs
 
   // ==== Reactor ====

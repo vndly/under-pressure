@@ -1343,7 +1343,7 @@ export class Mission {
   private actionDraw(action: HeldAction): number {
     switch (action.kind) {
       case 'oxygen':
-        return this.oxygen.generatorDraw
+        return this.balance.oxygenDraw
       case 'hydraulics':
         return this.balance.hydraulicPumpDraw
       case 'extract':

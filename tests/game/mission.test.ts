@@ -904,6 +904,30 @@ describe('Mission', () => {
       expect(mission.oxygen.level).toBeGreaterThan(53)
     })
 
+    it('should draw the oxygen generator\'s flat rate however low the supply has fallen', () => {
+      const loads = [
+        90,
+        10,
+      ].map((level) => {
+        const mission = testMission()
+        walk(mission, 'maintenance')
+        mission.grid.battery = 100
+        run(mission, 0.2)
+        const idle = mission.grid.load
+        mission.oxygen.level = level
+
+        mission.hold({
+          kind: 'oxygen',
+        })
+        run(mission, 0.2)
+
+        return mission.grid.load - idle
+      })
+
+      expect(loads[0]).toBeCloseTo(testMission().balance.oxygenDraw)
+      expect(loads[1]).toBeCloseTo(testMission().balance.oxygenDraw)
+    })
+
     it('should keep the oxygen generator and the hydraulic pump going up to raised capacities, and stop them there', () => {
       const mission = testMission()
       walk(mission, 'maintenance')

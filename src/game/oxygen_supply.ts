@@ -4,8 +4,7 @@
 import type {Balance} from '@/game/balance'
 
 /**
- * The oxygen level. It drains on its own and faster while fires burn; the generator refills it,
- * and costs more energy the lower the level has fallen.
+ * The oxygen level. It drains on its own and faster while fires burn; the generator refills it.
  */
 export class OxygenSupply {
   level: number // oxygen aboard in m³, from 0 (the crew suffocates) to the oxygen capacity
@@ -18,11 +17,6 @@ export class OxygenSupply {
   constructor(balance: Balance) {
     this.balance = balance
     this.level = balance.oxygenCapacity
-  }
-
-  /** Energy per second the generator draws now: the later it runs, the more it costs */
-  get generatorDraw(): number {
-    return this.balance.oxygenDraw * (1 + (this.balance.oxygenCapacity - this.level) * this.balance.oxygenLateCostPerMissing)
   }
 
   /**

@@ -61,25 +61,4 @@ describe('OxygenSupply', () => {
       expect(oxygen.level).toBe(150)
     })
   })
-
-  describe('generatorDraw', () => {
-    it('should cost no more than its plain draw with a full supply, whatever the capacity', () => {
-      const oxygen = new OxygenSupply({
-        ...balance,
-        oxygenCapacity: 150,
-      })
-
-      expect(oxygen.generatorDraw).toBeCloseTo(balance.oxygenDraw)
-    })
-
-    it('should cost more the later the generator runs', () => {
-      const oxygen = new OxygenSupply(balance)
-      oxygen.level = 90
-      const early = oxygen.generatorDraw
-
-      oxygen.level = 20
-
-      expect(oxygen.generatorDraw).toBeGreaterThan(early)
-    })
-  })
 })
