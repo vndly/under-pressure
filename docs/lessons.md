@@ -401,6 +401,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** a worn box leaves out only what wears its own way (`[data-worn]` and screens, in `src/components/rooms/part_paint.ts`); `tests/components/rooms/part_paint.test.ts`, "should leave out of a box only what wears its own way, …".
 - **Seen:** 2026-12-08
 
+#### Fill a worn part with its material's token, flat; draw any shading over it in a part the wear leaves out
+
+- **Bug:** the helm lever's new ball knob was filled with a gradient from the bakelite-light token to the bakelite token, and the wear reads each pixel's material from its nearest token colour: the colours in between lie nearer brass, panel paint and lamp glass, so about nine tenths of the knob would have worn as steel, paint and glass; caught by review.
+- **Guard:** the knob's body is flat `--color-bakelite`, its shading a separate circle in the lever's `leftOut` (`src/components/controls/control_lever.vue`); `tests/components/controls/control_lever.test.ts`, "should give the knob a flat bakelite body, its shading in a part the wear leaves out".
+- **Seen:** 2026-12-12
+
 #### A cache that frees the least recently used counts letting go as use
 
 - **Bug:** the panels' wear pictures were reordered only when taken, so a picture shown until a room was left was freed before pictures painted later but long out of sight, and walking back repainted it; caught by review.

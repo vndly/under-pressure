@@ -3,6 +3,17 @@ import {mount} from '@vue/test-utils'
 import type {ControlFeel, SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import ControlLever from '@/components/controls/control_lever.vue'
+import {useDrawingWear} from '@/components/rooms/part_paint'
+import type * as PartPaint from '@/components/rooms/part_paint'
+
+// The lever's wear is painted as usual, while the tests read which of its parts it leaves out
+vi.mock('@/components/rooms/part_paint', async (importOriginal) => {
+  const original = await importOriginal<typeof PartPaint>()
+  return {
+    ...original,
+    useDrawingWear: vi.fn(original.useDrawingWear),
+  }
+})
 
 /**
  * Mounts a lever whose drawing is laid out at its own 100 × 200 size at the top left of the screen,
@@ -182,6 +193,40 @@ describe('ControlLever', () => {
       clientY: 67,
     })
     expect(reported(wrapper)).toEqual([0.5])
+  })
+
+  it('should draw the grip as a round knob centred on the slot', () => {
+    const wrapper = mountLever()
+
+    const knob = wrapper.get('.control-lever-grip-body')
+    expect(knob.element.tagName).toBe('circle')
+    expect(knob.attributes('cx')).toBe('61')
+    expect(knob.attributes('cy')).toBe('0')
+    expect(knob.attributes('r')).toBe('11.5')
+  })
+
+  it('should give the knob a flat bakelite body, its shading in a part the wear leaves out', () => {
+    // The wear reads each pixel's material from its colour: a gradient between the two bakelite tokens passes nearer
+    // brass, paint and lamp glass, so the shading must stay out of what the wear reads
+    vi.mocked(useDrawingWear).mockClear()
+    const wrapper = mountLever()
+
+    expect(wrapper.get('.control-lever-grip-body').attributes('fill')).toBeUndefined()
+    const leftOut = vi.mocked(useDrawingWear).mock.calls[0]?.[2]?.leftOut ?? ''
+    expect(wrapper.get('.control-lever-grip-shading').element.matches(leftOut)).toBe(true)
+  })
+
+  it('should take hold of the knob anywhere up to its edge', async () => {
+    const wrapper = mountLever()
+    const drawing = wrapper.get('svg')
+
+    // The knob sits at 100 with a radius of 11.5; a press 11 below its centre is still on it
+    await drawing.trigger('pointerdown', {
+      pointerId: 1,
+      clientY: 111,
+    })
+
+    expect(reported(wrapper)).toEqual([])
   })
 
   it('should clamp a drag past the ends of the slot', async () => {

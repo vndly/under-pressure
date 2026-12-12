@@ -6,11 +6,8 @@
 
 ---
 
-- Move the wear painting onto the graphics card (WebGPU). The loading screen would disappear, the wear would be sharper, and the room could be lit realistically: real red emergency light, a lamp that swings after a hit, smoke you can see through.
-
----
-
 - apocalypse review
+- all gauges should have steps of 5/10/20
 - when mining, the gauge only moves at the end
 - improve map selector to see the map bigger
 - nickel and cobalt?

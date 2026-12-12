@@ -1,7 +1,7 @@
 <!-- A vertical lever in a quadrant slot: drag its grip, click the slot to jump it there, or use the arrow keys; a notched
      lever settles only in its notches -->
 <script setup lang="ts">
-import {computed, inject, ref, useTemplateRef, watch} from 'vue'
+import {computed, inject, ref, useId, useTemplateRef, watch} from 'vue'
 import type {ControlFeel} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
@@ -42,8 +42,8 @@ const viewHeight = 200
 const trackTop = 24
 const trackBottom = 176
 
-// A press this close to the grip's centre, in drawing units, takes hold of the grip rather than jumping it
-const gripHalfHeight = 10
+// The round knob's radius, in drawing units: a press this close to its centre takes hold of it rather than jumping it
+const KNOB_RADIUS = 11.5
 
 // Settings for the keys that jump or step the handle, given the current setting
 const keySettings: Record<string, (current: number) => number> = {
@@ -55,6 +55,7 @@ const keySettings: Record<string, (current: number) => number> = {
   End: () => props.max,
 }
 
+const drawingId = useId() // keeps this lever's shading gradient id apart from any other drawing's
 const sound = inject(SOUND_BOARD, null) // plays the handle's notches and stops; none on screens that hand down no board
 const quadrant = useTemplateRef<SVGSVGElement>('quadrant')
 // The grip is drawn round its own centre at the top of the view box; it is worn slid down into it
@@ -66,7 +67,9 @@ const wear = useDrawingWear(quadrant, () => `lever-${props.label}`, {
       rest: `translateY(${GRIP_REST}px)`,
     },
   ],
-  leftOut: '.control-lever-actual, .control-lever-grip-glint',
+  // The knob's shading is left out with its glint: the wear reads a pixel's material from its colour, and a gradient
+  // between the two bakelite tokens passes nearer brass, paint and lamp glass
+  leftOut: '.control-lever-actual, .control-lever-grip-shading, .control-lever-grip-glint',
 })
 const activePointerId = ref<number | null>(null) // the pointer dragging the grip, if any
 let grabOffset = 0 // the grip's centre minus where the pointer took hold of it, in drawing units
@@ -175,7 +178,7 @@ function onPointerDown(event: PointerEvent) {
   quadrant.value?.setPointerCapture(event.pointerId)
   activePointerId.value = event.pointerId
   const gripHeight = heightOf(props.modelValue)
-  if (Math.abs(height - gripHeight) <= gripHalfHeight) {
+  if (Math.abs(height - gripHeight) <= KNOB_RADIUS) {
     grabOffset = gripHeight - height
   } else {
     grabOffset = 0
@@ -278,6 +281,13 @@ const actualStyle = computed(() => ({
       @pointercancel="onPointerEnd"
       @lostpointercapture="onPointerEnd"
     >
+      <defs>
+        <radialGradient :id="`${drawingId}-shading`" cx="0.35" cy="0.3" r="0.75">
+          <stop offset="0" stop-color="var(--color-bakelite-light)" />
+          <stop offset="1" stop-color="var(--color-bakelite-light)" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+
       <!-- Quadrant plate, screwed to the panel, with the slot cut through it -->
       <rect class="control-lever-plate" x="4" y="4" width="76" height="192" rx="4" />
       <circle class="control-lever-screw" cx="11" cy="11" r="2.2" />
@@ -299,12 +309,12 @@ const actualStyle = computed(() => ({
         :style="actualStyle"
       />
 
-      <!-- Bakelite grip on a brass boss, drawn around its own centre and slid to the setting -->
+      <!-- A round bakelite knob on the slot, drawn around its own centre and slid to the setting -->
       <g class="control-lever-grip" :style="gripStyle">
-        <rect class="control-lever-grip-shadow" x="43.5" y="-6.5" width="38" height="16" rx="8" />
-        <rect class="control-lever-grip-body" x="42" y="-8" width="38" height="16" rx="8" />
-        <rect class="control-lever-grip-glint" x="47" y="-5.5" width="28" height="2.5" rx="1.25" />
-        <circle class="control-lever-boss" cx="61" cy="0" r="3.5" />
+        <circle class="control-lever-grip-shadow" cx="62.5" cy="2" :r="KNOB_RADIUS" />
+        <circle class="control-lever-grip-body" cx="61" cy="0" :r="KNOB_RADIUS" />
+        <circle class="control-lever-grip-shading" cx="61" cy="0" :r="KNOB_RADIUS" :fill="`url(#${drawingId}-shading)`" />
+        <ellipse class="control-lever-grip-glint" cx="57" cy="-4.5" rx="3.6" ry="2" transform="rotate(-34 57 -4.5)" />
         <WearPieces :pieces="wear.moving[0] ?? []" :transform="`translate(0 ${-GRIP_REST})`" />
       </g>
     </svg>
@@ -402,12 +412,6 @@ const actualStyle = computed(() => ({
 
 .control-lever-grip-glint {
   fill: var(--color-engraving);
-  opacity: 0.2;
-}
-
-.control-lever-boss {
-  fill: var(--color-brass);
-  stroke: var(--color-brass-dark);
-  stroke-width: 1;
+  opacity: 0.35;
 }
 </style>
