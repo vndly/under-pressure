@@ -7,8 +7,6 @@
 ---
 
 - apocalypse review
-- all gauges should have steps of 5/10/20
-- when mining, the gauge only moves at the end
 - improve map selector to see the map bigger
 - nickel and cobalt?
 - create new maps (create labyrinth map)
