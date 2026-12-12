@@ -16,6 +16,16 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 
 ---
 
+read about this game:
+
+https://store.steampowered.com/app/5136410/Pressure_Express/
+
+Make a deep research on internet about this game and give me two bullet point lists:
+1. what type of rooms are in the submarine (engine room, navigation room, etc)
+2. what type of tasks players can perform in the submarine (use sonar, dive, etc)
+
+---
+
 45. Dread Not
 46. Space Couch Command
 47. Call From The Deep
