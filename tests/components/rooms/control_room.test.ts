@@ -205,7 +205,7 @@ describe('ControlRoom', () => {
       max: 20,
       unit: 't',
     })
-    expect(dialScale(wrapper, 'Steam pressure')).toEqual({
+    expect(dialScale(wrapper, 'Steam')).toEqual({
       max: 150,
       unit: 'bar',
     })
@@ -417,6 +417,21 @@ describe('ControlRoom', () => {
     expect(dialReading(wrapper, 'Battery')).toBe(64)
     expect(dialReading(wrapper, 'Hull')).toBe(72)
     expect(dialReading(wrapper, 'Oxygen')).toBe(100)
+  })
+
+  it('should lay out the status gauges from the hull to the cargo', () => {
+    const wrapper = mountRoom(reactiveMission())
+
+    expect(wrapper.findAll('.control-gauges [role="meter"]').map((dial) => dial.attributes('aria-label'))).toEqual([
+      'Hull',
+      'Fuel',
+      'Steam',
+      'Battery',
+      'Oxygen',
+      'Hydraulics',
+      'Flooding',
+      'Cargo',
+    ])
   })
 
   it('should mark the hull gauge red below the hull warning', () => {

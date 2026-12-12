@@ -1136,3 +1136,9 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-12
 - **Why cut:** the user wanted four lamps per room instead of three lamps and a water bar.
 - **Instead:** a Flood lamp, lit while the room holds any water, between the Leak and Breaker lamps; each room's depth meter still shows how much.
+
+### "Pressure", "Boiler" or "Reactor" for the control room's steam gauge
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over; "Pressure" doesn't say which (hydraulics read in bar too), a nuclear boat has no boiler, and "Reactor" would name the engine room's Power dial's reading.
+- **Instead:** "Steam", one word like the indicators' other gauges, matching the Steam alarm lamp beside it; the engine room's gauge, on its Steam panel, keeps "Steam pressure".

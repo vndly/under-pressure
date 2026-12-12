@@ -133,11 +133,11 @@ const gauges = computed(() => {
   const balance = mission.balance
   return [
     {
-      label: 'Battery',
-      value: mission.grid.battery,
-      max: balance.batteryCapacity,
-      dangerBelow: balance.batteryWarning,
-      unit: 'kWh',
+      label: 'Hull',
+      value: mission.hull.strength,
+      max: 100,
+      dangerBelow: balance.hullWarning,
+      unit: '%',
     },
     {
       label: 'Fuel',
@@ -147,11 +147,18 @@ const gauges = computed(() => {
       unit: 't',
     },
     {
-      label: 'Steam pressure',
+      label: 'Steam',
       value: mission.reactor.pressure,
       max: balance.pressureLimit,
       dangerAbove: balance.pressureWarning,
       unit: 'bar',
+    },
+    {
+      label: 'Battery',
+      value: mission.grid.battery,
+      max: balance.batteryCapacity,
+      dangerBelow: balance.batteryWarning,
+      unit: 'kWh',
     },
     {
       label: 'Oxygen',
@@ -161,11 +168,11 @@ const gauges = computed(() => {
       unit: 'm³',
     },
     {
-      label: 'Hull',
-      value: mission.hull.strength,
-      max: 100,
-      dangerBelow: balance.hullWarning,
-      unit: '%',
+      label: 'Hydraulics',
+      value: mission.hydraulics.pressure,
+      max: balance.hydraulicsCapacity,
+      dangerBelow: balance.hydraulicsSlowBelow,
+      unit: 'bar',
     },
     {
       label: 'Flooding',
@@ -173,13 +180,6 @@ const gauges = computed(() => {
       max: balance.waterMassAtFull,
       dangerAbove: balance.floodWarning / 100 * balance.waterMassAtFull,
       unit: 't',
-    },
-    {
-      label: 'Hydraulics',
-      value: mission.hydraulics.pressure,
-      max: balance.hydraulicsCapacity,
-      dangerBelow: balance.hydraulicsSlowBelow,
-      unit: 'bar',
     },
     {
       label: 'Cargo',
