@@ -394,6 +394,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** the user turned down even the depth repeater; the control room gets nothing new, so depth stays at the pilot station and the boat's place comes from the sonar alone.
 - **Instead:** no new instrument; the sonar shows no depth scale either.
+- **Brought back:** 2026-12-12, by the user in the helm orders review (https://claude.ai/artifact/3C4PVtzYAuBUv9g1gdEQAo, option D), so the control room can order a depth the pilot then catches: true depth lines across the sonar scope, labelled in metres. Still no depth repeater or distance-run log.
 
 ### A blind mining room with a lamp per resource for the deposit in reach, or with no In reach lamp
 
@@ -599,6 +600,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** memory: kept for all six rooms they would take about 74 MB at 1× and about 300 MB at 2×, against about 9 MB as PNG, and browsers have already run short of canvases here.
 - **Instead:** compressed PNG pictures at blob: addresses, encoded in background threads.
 
+### Painting the wear in the background threads instead of on the graphics card
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over after the loading time breakdown; it could save about 2.5–3.5 s of loading (an estimate), but keeps the wear at 1×, as 2× would take about four times as long.
+- **Instead (planned):** fix the loading bar's run-out after the last room, then paint the wear on the graphics card (WebGL2), at up to 2×.
+
 ## Controls
 
 ### A helm that moves the boat only while held
@@ -791,6 +798,25 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
   - Sluggishness: all weight counts, ballast included, so a trimmed boat with a full hold moves like an empty one, over only cargo, flood water and fuel counting, and over ballast counting at half weight.
   - Mining: the boat may rest on the seabed while the arm works, over resting that wears the hull, and over hovering only.
   - Solo: an out-of-trim boat drifts slower and the tanks move faster, over bigger tanks solo, and over the same ballast for every crew.
+- **Brought back:** 2026-12-12, by the user, for helm orders a crew can call out: a notched ballast lever (Dive, Level, Rise) whose Level holds the depth with an automatic trim, so weight changes no longer drift the boat while the trim can make up for them (see the next entry).
+
+### Other notched helms: Level that only shuts the tanks, a slow trim, an exact stop, a depth dial, other notches, names, gauges and trim costs
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over while grilling the notched helm; the user wants helm orders a crew can call out and carry out, with some skill left in catching a depth.
+- **Instead:** for each question, the choice made, over the ones passed over:
+  - Level: holds the depth with an automatic trim, limited only by the tanks, hydraulic pressure and the power to blow, over Level shutting the tanks so weight still drifts the boat, and over a trim slow enough that a sudden load or leak pulls the boat down for a while.
+  - Reaching a depth: Dive and Rise at a steady rate, with Level holding where the boat comes to rest so it must be thrown early, over Level stopping the boat dead, and over a depth dial the boat goes to by itself.
+  - Thrust: Astern (half astern), Stop, Ahead (half) and Full, over Reverse at full astern, and over five notches with a Full astern.
+  - Gauges: a tank fill gauge in the buoyancy gauge's place and a Trim lamp, over keeping the buoyancy gauge with the lamp, and over the tank gauge with no lamp.
+  - Trim cost: hydraulic pressure and power by the water moved, over the flat drain while the tanks move, and over a free trim at Level.
+  - Ballast names: Dive, Level, Rise, over Down, Level, Up, and over Flood, Hold, Blow.
+
+### Other depth cues on the sonar: none, ticks on the centre line, level lines fixed to the boat
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over in the helm orders review (https://claude.ai/artifact/3C4PVtzYAuBUv9g1gdEQAo); the user wants the control room to order a true depth ("level at 250").
+- **Instead:** true depth lines across the scope that scroll as the boat dives (option D), and Dive and Rise at 1.5 m/s with a 3 s stopping time, from its mixer.
 
 ### A light boat as fast as its weight allows
 

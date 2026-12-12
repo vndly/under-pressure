@@ -44,6 +44,7 @@ Read 2026-12-12.
   - part of the painting-side JS.
 
   Estimated about 3.5–4 s of the 8.5–8.9 s loading, before stage 1.
+- **Correction 2026-12-12, from stage 2's Findings** (traced, after stage 1, loading 7.69 s untraced): wear maths about 2.0 s, the painting side's JS about 1.4 s, and the canvas flush and pixel read-back 1.4 s. That is about 5.6 s traced in all, with JS that has no script frame. Stage 3 would remove most of it. What it keeps is about 3.2 s traced (about 2.8 s untraced, estimate).
 - **The measurement laptop has WebGL2** (ANGLE on Mesa Intel UHD 620); `navigator.gpu.requestAdapter()` returns null.
 - **Tests can't run WebGL.** They run in happy-dom, so the shader output is checked in the browser.
 
@@ -165,7 +166,7 @@ The docs describe the new painter and loading, and the project checks pass.
 - **Readback and encoding may eat the gain.** Reading each piece back from the graphics card, then PNG encoding at 2×, could cost back much of the saving: encoding four times the pixels is unverified. Notice it in Phase 1's measurement.
 - **The context may be lost on weak or mobile GPUs.** Handled by plain paint, but a loss mid-loading must not hang the loading. Covered by the lost-context test.
 - **Phones may run short of memory at 2×,** with pictures shown and decoded. Check on a phone or with DevTools' memory panel at 2× in the largest room (the control room).
-- **Unverified:** that WebGL2 painting brings a typical laptop's loading under 300 ms. On the measurement laptop the other 3–4 s found in stage 2 remain, so the card will still show there unless stage 2's fixes landed.
+- **Unverified:** that WebGL2 painting brings a typical laptop's loading under 300 ms. On the measurement laptop the other 2.8 s or so found in stage 2 remain (estimate, before the bar fix), so the card will still show there unless stage 2's fixes landed.
 
 ## Interactions with other planned features
 
