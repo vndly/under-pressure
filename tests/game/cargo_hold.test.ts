@@ -35,10 +35,10 @@ describe('CargoHold', () => {
     expect(cargo.massOf('gold')).toBe(RESOURCE_BALANCE.gold.mass * 2)
     expect(cargo.masses).toEqual({
       methane: 0,
-      lithium: 0,
+      nickel: 0,
+      cobalt: 0,
       gold: RESOURCE_BALANCE.gold.mass * 2,
       platinum: RESOURCE_BALANCE.platinum.mass,
-      uranium: 0,
     })
   })
 

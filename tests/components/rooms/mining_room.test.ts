@@ -313,9 +313,9 @@ describe('MiningRoom', () => {
 
   it('should show the load and a gauge of each resource\'s weight in tonnes, each on the hold\'s scale, and no money', () => {
     const mission = reactiveMission()
-    mission.cargo.units.gold = 2
+    mission.cargo.units.cobalt = 2
+    mission.cargo.units.gold = 1
     mission.cargo.units.platinum = 1
-    mission.cargo.units.uranium = 1
     const wrapper = mountRoom(mission)
 
     const cargo = wrapper.get('section[aria-label="Cargo hold"]')
@@ -328,9 +328,9 @@ describe('MiningRoom', () => {
     }
     expect(dialReading(wrapper, 'Load')).toBe(mission.cargo.mass)
     expect(dialReading(wrapper, 'Methane')).toBe(0)
-    expect(dialReading(wrapper, 'Gold')).toBe(2 * RESOURCE_BALANCE.gold.mass)
+    expect(dialReading(wrapper, 'Cobalt')).toBe(2 * RESOURCE_BALANCE.cobalt.mass)
+    expect(dialReading(wrapper, 'Gold')).toBe(RESOURCE_BALANCE.gold.mass)
     expect(dialReading(wrapper, 'Platinum')).toBe(RESOURCE_BALANCE.platinum.mass)
-    expect(dialReading(wrapper, 'Uranium')).toBe(RESOURCE_BALANCE.uranium.mass)
     expect(cargo.text()).not.toContain('$')
   })
 

@@ -2,10 +2,10 @@
  * The second mission's seabed, drawn by hand. 80 × 23 cells of 25 m: 2 km across and 575 m deep.
  *
  * Open water near the surface still crosses it, over a hollow massif guarded by mines, but the riches lie inside the
- * massif's caves: methane on its top and on the western shelf, lithium on the floor of a gallery under a roof that
- * hides two hanging rocks the chart doesn't show, gold in a chamber reached down a shaft from the gallery's end, and
- * platinum in a pit below the depth limit, reached down a second shaft, with uranium in a crack in its floor. More
- * platinum lies in a basin below the depth limit at the foot of the east shaft, which a low tunnel from the gold
+ * massif's caves: methane on its top and on the western shelf, nickel on the floor of a gallery under a roof that
+ * hides two hanging rocks the chart doesn't show, cobalt in a chamber reached down a shaft from the gallery's end, and
+ * gold in a pit below the depth limit, reached down a second shaft, with platinum in a crack in its floor. More
+ * gold lies in a basin below the depth limit at the foot of the east shaft, which a low tunnel from the cobalt
  * chamber joins above the limit, so no way between the caves runs below it. The dock lies in a sea cave under the
  * east cliff, so the last stretch runs beneath its overhang.
  */
@@ -25,18 +25,18 @@ export const PETREL_GROTTO: MapLayout = {
     '.............*..##########################################................######',
     '.A..............##.........%......%.......#################........*......BBBB..',
     '.....m..m.m...............................#################...............BBBB..',
-    '############.......l...l.....l...l...l....#################.*.............BBBB..',
+    '############.......n...n.....n...n...n....#################.*.............BBBB..',
     '#############...#######################...#################...........##########',
     '##############..#######################...#################...........##########',
     '##############################.............*...############...........##########',
     '############################....................................*.....##########',
     '##########################.........................########...........##########',
-    '##########################...g....g......g...g..g..########...........##########',
+    '##########################...c....c......c...c..c..########...........##########',
     '##############################...##########################..*........##########',
     '########################.............######################...........##########',
-    '######################...............######################...p...p...##########',
-    '######################..p...p........###########################################',
-    '################################.u.u############################################',
+    '######################...............######################...g...g...##########',
+    '######################..g...g........###########################################',
+    '################################.p.p############################################',
     '################################################################################',
   ],
   zones: [
@@ -57,40 +57,40 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Lithium gallery',
-      resource: 'lithium',
+      label: 'Nickel gallery',
+      resource: 'nickel',
       column: 18,
       row: 9,
       columns: 24,
       rows: 2,
     },
     {
-      label: 'Gold chamber',
-      resource: 'gold',
+      label: 'Cobalt chamber',
+      resource: 'cobalt',
       column: 27,
       row: 15,
       columns: 23,
       rows: 2,
     },
     {
-      label: 'Platinum sump',
-      resource: 'platinum',
+      label: 'Gold sump',
+      resource: 'gold',
       column: 22,
       row: 19,
       columns: 9,
       rows: 2,
     },
     {
-      label: 'Platinum basin',
-      resource: 'platinum',
+      label: 'Gold basin',
+      resource: 'gold',
       column: 60,
       row: 18,
       columns: 8,
       rows: 2,
     },
     {
-      label: 'Uranium crack',
-      resource: 'uranium',
+      label: 'Platinum crack',
+      resource: 'platinum',
       column: 32,
       row: 20,
       columns: 5,

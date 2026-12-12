@@ -5,8 +5,8 @@
  * The west reef has a high tunnel, a mine at its mouth and a boulder the chart doesn't show on its floor, and a low
  * one that steps down into the warren between the reefs. The east reef has one tunnel, whose roof sags where the
  * chart doesn't show it, leaving a single cell of headroom. Methane lies on the western flats and on a bank before
- * the dock, lithium on ledges of the warren and on a rock arch in its middle, gold on the warren's floor and in the
- * low tunnel, platinum in a sump below the depth limit, and uranium in a pocket beyond a crawl from the sump.
+ * the dock, nickel on ledges of the warren and on a rock arch in its middle, cobalt on the warren's floor and in the
+ * low tunnel, gold in a sump below the depth limit, and platinum in a pocket beyond a crawl from the sump.
  */
 import type {MapLayout} from '@/game/mission_map'
 
@@ -24,18 +24,18 @@ export const HARRIER_WARREN: MapLayout = {
     '...............*.................................#########......................',
     '.A...................%........*...................########.....m..m........BBBB.',
     '....m..m...m.....########.........................########.*...#####.......BBBB.',
-    '##############...########.l.........l..l.............%%.......######.......BBBB.',
-    '##############...###########.......######....l..l.............######..*...######',
+    '##############...########.n.........n..n.............%%.......######.......BBBB.',
+    '##############...###########.......######....n..n.............######..*...######',
     '##############.......######........######....#############....######......######',
     '##############.......######....................#################################',
     '###################..######....................#################################',
     '###################.....................*.........##############################',
-    '###################...g.....g....g.........g.g....##############################',
+    '###################...c.....c....c.........c.c....##############################',
     '####################################...#########################################',
     '#################################............###################################',
     '###############################................#################################',
-    '###############################.p...p...p...p..........#########################',
-    '###################################################.u.u#########################',
+    '###############################.g...g...g...g..........#########################',
+    '###################################################.p.p#########################',
     '################################################################################',
   ],
   zones: [
@@ -56,32 +56,32 @@ export const HARRIER_WARREN: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Lithium ledges',
-      resource: 'lithium',
+      label: 'Nickel ledges',
+      resource: 'nickel',
       column: 25,
       row: 9,
       columns: 25,
       rows: 3,
     },
     {
-      label: 'Gold floor',
-      resource: 'gold',
+      label: 'Cobalt floor',
+      resource: 'cobalt',
       column: 21,
       row: 15,
       columns: 25,
       rows: 2,
     },
     {
-      label: 'Platinum sump',
-      resource: 'platinum',
+      label: 'Gold sump',
+      resource: 'gold',
       column: 31,
       row: 19,
       columns: 15,
       rows: 2,
     },
     {
-      label: 'Uranium pocket',
-      resource: 'uranium',
+      label: 'Platinum pocket',
+      resource: 'platinum',
       column: 51,
       row: 20,
       columns: 4,

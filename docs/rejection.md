@@ -273,7 +273,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** the user found the gauge above each button already names what it dumps.
-- **Instead:** every dump button's plate reads "Dump"; assistive technology still hears the resource ("Dump lithium").
+- **Instead:** every dump button's plate reads "Dump"; assistive technology still hears the resource ("Dump nickel").
 
 ### A typed manifest of each resource's weight in the cargo hold
 
@@ -290,7 +290,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 ### The screen shaking nonstop below the depth limit, harder the deeper
 
 - **Date:** 2026-12-08
-- **Why cut:** the player stays below the limit on purpose to mine platinum and uranium, and nonstop shaking would make fine controls (arm, wires, crank, welder) hard to use and blur the shake that marks a hit.
+- **Why cut:** the player stays below the limit on purpose to mine gold and platinum, and nonstop shaking would make fine controls (arm, wires, crank, welder) hard to use and blur the shake that marks a hit.
 - **Instead:** the room shudders once with each hull creak below the limit, faintly just past it and harder the deeper, up to a hit's strength at 100 m below.
 
 ### Low-oxygen blur and dark edges over the whole screen, or the blur over the room strip too
@@ -889,6 +889,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over when picking the resources to replace manganese and cobalt.
 - **Instead:** Methane, Lithium, Gold, Platinum and Uranium; only methane burns into fuel.
+- **Brought back:** 2026-12-12, by the user: nickel, with cobalt back too, takes the place of lithium and uranium (see "Lithium and uranium as seabed resources").
 
 ### Low oxygen sparing the walk to maintenance, or not slowing walks at all
 
@@ -990,6 +991,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wants no tool to need the boat's energy or battery.
 - **Instead:** the welder runs on its own battery, which never runs out, so a tripped breaker or a blackout never stops welding; the tool rack has no breaker, and a ping while welding no longer adds to the load that trips one.
 
+### Lithium and uranium as seabed resources
+
+- **Date:** 2026-12-12
+- **Why cut:** the user swapped them out for nickel and cobalt.
+- **Instead:** Methane, Nickel, Cobalt, Gold and Platinum, cheapest first; each takes the price, weight, extraction time and seabed places of the slot it fills (nickel lithium's, cobalt gold's, gold platinum's, platinum uranium's), so the balance is unchanged and the charts' zones are renamed to match. Only methane burns into fuel.
+
 ## Sound
 
 ### Other takes of the game's sounds and of the new footsteps
@@ -1069,7 +1076,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user wants the map to bear the spec out as written, where cobalt sat above manganese.
-- **Instead:** Kestrel trench was redrawn so cobalt lies deeper than manganese (see the next entry); since the resources changed (2026-12-08), gold and lithium hold those places.
+- **Instead:** Kestrel trench was redrawn so cobalt lies deeper than manganese (see the next entry); since the resources changed (2026-12-08), gold and lithium hold those places; since they changed again (2026-12-12), cobalt and nickel.
 
 ### Other Kestrel trench layouts: today's (cobalt on the ridge above the manganese basin), both resources in the basin with the ridge bare
 
@@ -1081,19 +1088,19 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user chose to leave the spec's "the richer the resource, the deeper and more crowded its zone" as it is, though the manganese ridge holds fewer mines and hidden rocks than the methane seeps.
-- **Instead:** the spec and the map stay as they are; only "the richer, the deeper" is held by a test. Since the resources changed (2026-12-08), the ridge holds lithium.
+- **Instead:** the spec and the map stay as they are; only "the richer, the deeper" is held by a test. Since the resources changed (2026-12-08, 2026-12-12), the ridge holds nickel.
 
 ### Moving the cobalt in the basin's east slot one cell west
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the user is happy for that deposit to be a hard pick, reachable only from straight above, about 42 m away against the arm's 45 m reach.
-- **Instead:** the deposit stays in its one-cell slot between hidden rock and the ridge's foot; since the resources changed (2026-12-08), it is gold.
+- **Instead:** the deposit stays in its one-cell slot between hidden rock and the ridge's foot; since the resources changed (2026-12-08, 2026-12-12), it is cobalt.
 
 ### Reshaping the Manganese ridge zone so its chart label sits over open water
 
 - **Date:** 2026-12-08
 - **Why cut:** passed over; the label runs over the ridge's lines and its corner mark meets the Cobalt basin's, but it reads well.
-- **Instead:** the zone's box stays as drawn, its label above its top-left corner; since the resources changed (2026-12-08), the chart calls these the Lithium ridge and the Gold basin.
+- **Instead:** the zone's box stays as drawn, its label above its top-left corner; since the resources changed (2026-12-08, 2026-12-12), the chart calls these the Nickel ridge and the Cobalt basin.
 
 ### Other panel titles: stencilled on the steel, a screwed brass plate, a black strip across the panel's top, red embossed label tape
 
@@ -1123,13 +1130,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-11
 - **Why cut:** passed over; the user wants the route from the platinum pit to the platinum basin and then to the dock to work, without the hull giving out.
-- **Instead:** a link above the depth limit, from the gold chamber to the east shaft: option C of the Petrel grotto link review (see the next entry).
+- **Instead:** a link above the depth limit, from the gold chamber (the cobalt chamber since 2026-12-12) to the east shaft: option C of the Petrel grotto link review (see the next entry).
 
 ### Other links from Petrel grotto's gold chamber to the east shaft: a low one at 400–425 m in the creak band, a wide one two cells high, the low one with the deep tunnel kept as a dare, the wide one with a hidden sag in its roof
 
 - **Date:** 2026-12-11
 - **Why cut:** passed over in the Petrel grotto link review (https://claude.ai/artifact/3mTYUrcXhg8PrhMfe9nKqE); the user chose the high link.
-- **Instead:** option C, "High link": the deep tunnel filled in, and a 250 m tunnel one cell high at 350–375 m, clear of the creak band, from the gold chamber's east end into the east shaft.
+- **Instead:** option C, "High link": the deep tunnel filled in, and a 250 m tunnel one cell high at 350–375 m, clear of the creak band, from the gold chamber's east end into the east shaft. Since 2026-12-12 it is the cobalt chamber, and the platinum pit and basin hold gold.
 
 ## Multiplayer
 

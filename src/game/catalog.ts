@@ -135,24 +135,24 @@ export const TOOL_NAMES: Record<ToolId, string> = {
 }
 
 /** Something the robotic arm can pull off the seabed */
-export type ResourceKind = 'methane' | 'lithium' | 'gold' | 'platinum' | 'uranium'
+export type ResourceKind = 'methane' | 'nickel' | 'cobalt' | 'gold' | 'platinum'
 
 /** Every resource, cheapest first */
 export const RESOURCES: readonly ResourceKind[] = [
   'methane',
-  'lithium',
+  'nickel',
+  'cobalt',
   'gold',
   'platinum',
-  'uranium',
 ]
 
 /** What each resource is called on screen */
 export const RESOURCE_NAMES: Record<ResourceKind, string> = {
   methane: 'Methane',
-  lithium: 'Lithium',
+  nickel: 'Nickel',
+  cobalt: 'Cobalt',
   gold: 'Gold',
   platinum: 'Platinum',
-  uranium: 'Uranium',
 }
 
 /**

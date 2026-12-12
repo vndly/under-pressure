@@ -10,10 +10,10 @@ import {RESOURCES, type ResourceKind} from '@/game/catalog'
 export class CargoHold {
   units: Record<ResourceKind, number> = {
     methane: 0,
-    lithium: 0,
+    nickel: 0,
+    cobalt: 0,
     gold: 0,
     platinum: 0,
-    uranium: 0,
   } // units of each resource aboard
   readonly priceFactor: number // multiplies every resource's price, which grows with the crew's size
 
@@ -34,10 +34,10 @@ export class CargoHold {
   get masses(): Record<ResourceKind, number> {
     return {
       methane: this.massOf('methane'),
-      lithium: this.massOf('lithium'),
+      nickel: this.massOf('nickel'),
+      cobalt: this.massOf('cobalt'),
       gold: this.massOf('gold'),
       platinum: this.massOf('platinum'),
-      uranium: this.massOf('uranium'),
     }
   }
 

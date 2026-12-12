@@ -1459,10 +1459,10 @@ describe('Mission', () => {
       const mission = testMission()
       const start = mission.body.depth
       // A full hold and more flood water than all the water in the tanks, though not enough to lose the boat
-      mission.cargo.add('uranium')
-      mission.cargo.add('uranium')
-      mission.cargo.add('uranium')
       mission.cargo.add('platinum')
+      mission.cargo.add('platinum')
+      mission.cargo.add('platinum')
+      mission.cargo.add('gold')
       mission.hull.water.engine = 30
       mission.hull.water.pilot = 30
 
@@ -2736,7 +2736,7 @@ describe('Mission', () => {
       placeMember(mission, 0, 'mining')
       placeMember(mission, 1, 'mining')
       mission.cargo.add('methane')
-      mission.cargo.add('lithium')
+      mission.cargo.add('nickel')
       mission.apply(0, {
         kind: 'hold',
         action: {
@@ -2748,12 +2748,12 @@ describe('Mission', () => {
         kind: 'hold',
         action: {
           kind: 'dump',
-          resource: 'lithium',
+          resource: 'nickel',
         },
       })
       run(mission, mission.balance.dumpSecondsPerUnit + 0.1)
       expect(mission.cargo.units.methane).toBe(0)
-      expect(mission.cargo.units.lithium).toBe(0)
+      expect(mission.cargo.units.nickel).toBe(0)
     })
 
     it.each([

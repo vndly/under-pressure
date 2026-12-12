@@ -35,7 +35,7 @@ describe('Sonar', () => {
         },
         {
           id: 2,
-          resource: 'uranium',
+          resource: 'platinum',
           x: 150,
           y: 50 + balance.sonarRange + 1,
         },

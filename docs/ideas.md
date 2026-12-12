@@ -6,9 +6,14 @@
 
 ---
 
+- Derive sounds from the models: hull creaks from real stress, leaks heard from the direction of the right bulkhead, and machinery that sounds wrong just before it fails.
+
+- improve depth pressure sound with real sounds
+
+---
+
 - apocalypse review
 - improve map selector to see the map bigger
-- nickel and cobalt?
 - create new maps (create labyrinth map)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
@@ -32,10 +37,6 @@
 - Sideways movement removes the reason the top-down map was cut (the boat would look stuck on one line).
 - Add real ocean physics. Thermoclines bend sound, which creates sonar shadow zones where a boat can hide. Seasons change the water.
 - Offer real seabed data as special maps, such as the Puerto Rico Trench or a Norwegian fjord, drawn in the same paper-chart style.
-
-**Better rendering and sound**
-
-- Derive sounds from the models: hull creaks from real stress, leaks heard from the direction of the right bulkhead, and machinery that sounds wrong just before it fails.
 
 ---
 

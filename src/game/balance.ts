@@ -200,22 +200,22 @@ export const RESOURCE_BALANCE: Record<ResourceKind, ResourceBalance> = {
     mass: 3,
     extractSeconds: 2,
   },
-  lithium: {
+  nickel: {
     value: 40,
     mass: 5,
     extractSeconds: 4,
   },
-  gold: {
+  cobalt: {
     value: 110,
     mass: 8,
     extractSeconds: 6,
   },
-  platinum: {
+  gold: {
     value: 300,
     mass: 12,
     extractSeconds: 9,
   },
-  uranium: {
+  platinum: {
     value: 800,
     mass: 16,
     extractSeconds: 12,

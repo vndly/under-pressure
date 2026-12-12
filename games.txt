@@ -16,34 +16,6 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 
 ---
 
-17. **Airship** — The announced design splits piloting, navigation, boiler operation and mining across stations, with rewards tied to getting back to port. [Steam](https://store.steampowered.com/app/2985860/Airship/)
-18. **Pressure Express** — Co-op submarine freight with pressure, flooding, fires and maintenance during delivery. [Steam](https://store.steampowered.com/app/5136410/Pressure_Express/) · [Prototype](https://eugola.itch.io/pressure-express-prototype)
-19. **DEEP TRAWL** — Solo sonar-guided harvesting with a patch gun, hand-cranked bilge and too few generator slots for all the breakers. [Developer page](https://goldenharbourgames.itch.io/deep-trawl)
-20. **Residual Pressure** — Solo station switching under pressure. Sonar navigation competes with leak repair, electrical restoration, oxygen and engine heat. [Developer page](https://wzhao4.itch.io/residual-pressure)
-21. **Benthos** — Separate crew consoles and a shared power budget for underwater missions. [Steam](https://store.steampowered.com/app/4276370/Benthos/)
-22. **Crabbin' Crew** — The announced trawler loop combines navigation, crane work and a catch quota with repairs, fires and power failures. [Steam](https://store.steampowered.com/app/4607560/Crabbin_Crew/)
-23. **Sortie** — Flexible crew roles, a paper map you can mark up, cargo jobs, and fuses and engines you fix mid-flight. [Steam](https://store.steampowered.com/app/3811230/Sortie/)
-24. **Submersa** — A strong solo match for compartment visits, physical controls, ballast, fuel, pressure and power routing. [Developer page](https://3tkgames.com/submersa/)
-25. **FREILOW** — Manual helm controls and radar, plus cargo delivery, flooding, welding and fuse replacement. [Developer page](https://voxivale.itch.io/freilow)
-26. UnderPressure (limestudio, itch.io) — Three crew roles share a submarine and respond to fires during a rescue mission. [Developer page](https://limestudio.itch.io/underpressure)
-27. Nebulis Entity — Co-op ship operation with hands-on life-support and electrical repairs, plus firefighting. [Steam](https://store.steampowered.com/app/4068440/Nebulis_Entity)
-28. Pressure Inc. — Now listed as **Deep Panic**, with piloting, salvage, leak repair and reactor management. [Steam](https://store.steampowered.com/app/3473920/Pressure_Inc/)
-29. Full Metal Coffin — Strong on shared stations and sonar that reveals cave walls, with missions built around combat. [Steam](https://store.steampowered.com/app/3529670/FULL_METAL_COFFIN/)
-30. Piece of Ship
-31. We Need to Go Deeper
-32. SUBOPTIMAL — Wobbit’s Loch Ness co-op game. [Steam](https://store.steampowered.com/app/4162130/SUBOPTIMAL/)
-33. Crewed
-34. Project Silent
-35. DarkHelm
-36. Subcraft
-37. IronWolf VR
-38. Project SEVER — Windowless navigation by sonar and chart, with reactor management and a retrieval ROV. [Developer page](https://mehozavr.itch.io/sever)
-39. Objects in Space — A close match for instrument-led navigation, station changes and cargo runs in a Cold War-style spacecraft. [Steam](https://store.steampowered.com/app/824070/Objects_in_Space/) · [Gameplay](https://www.youtube.com/watch?v=n0XpAfYGQHU)
-40. Wolfpack
-41. Sub-Optimal — Dynamite Stew’s co-op jam game, with sonar, a map and drill stations. [Developer page](https://dynamite-stew.itch.io/sub-optimal)
-42. The Treasure of the Gigantanic
-43. UBOAT: The Silent Wolf VR
-44. Void Crew
 45. Dread Not
 46. Space Couch Command
 47. Call From The Deep
@@ -94,6 +66,7 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 92. Rusty Barrel
 93. Patch and Pray
 94. Star Trek: Bridge Crew
+
 95. Catch The Train
 96. Sonar Mining Co.
 97. Nauticrawl
@@ -144,6 +117,7 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 142. Beyond Fathom
 143. Life Support
 144. Banana Airways
+
 145. S.U.B.
 146. FAR: Lone Sails
 147. Interkosmos 2000
@@ -194,6 +168,7 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 192. Iron Nest
 193. The Last Starship
 194. Deep Dark
+
 195. Silent Hunter III
 196. Star Crew
 197. Space Alert (board game)
@@ -244,6 +219,7 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 242. SSN-21 Seawolf
 243. Duskers
 244. Chernobyl Simulator
+
 245. CorpseOcean
 246. Das Boot: German U-Boat Simulation
 247. Badlands Crew
@@ -294,6 +270,7 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 292. Keep Talking and Nobody Explodes
 293. Crew Up
 294. Deep Tide
+
 295. Out of Space
 296. Mining Company
 297. Subcat: Deep Sea Salvage
@@ -344,17 +321,3 @@ Before finishing, visually inspect the candidates to ensure variety and readabil
 342. Submarine Commander
 343. Control Room Alpha
 344. Submerge
-345. Dead Air
-346. Not For Broadcast
-347. Deep Sea Hunter 2
-348. Treasures of the Deep
-349. Scanner Sombre
-350. Deep Sea Hunter
-351. Blind Drive
-352. Pressure (Roblox)
-353. Tools Up!
-354. Morse Operator
-355. Chaos Crew
-356. Sonar Shock
-357. Train Trouble (Roblox)
-358. Deep Siege

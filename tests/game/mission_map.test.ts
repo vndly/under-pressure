@@ -242,10 +242,10 @@ describe('MissionMap', () => {
 
       expect(resources).toEqual(new Set([
         'methane',
-        'lithium',
+        'nickel',
+        'cobalt',
         'gold',
         'platinum',
-        'uranium',
       ]))
       expect(map.isSolid(map.start.x, map.start.y)).toBe(false)
       expect(map.mines.length).toBeGreaterThan(5)
@@ -267,7 +267,7 @@ describe('MissionMap', () => {
       expect(seabedBelow(map)).toBeLessThan(BALANCE.sonarRange)
     })
 
-    it('should lay every dearer resource deeper than all of a cheaper one, the gold above the depth limit and the platinum and uranium below it', () => {
+    it('should lay every dearer resource deeper than all of a cheaper one, the cobalt above the depth limit and the gold and platinum below it', () => {
       const map = new MissionMap(layout)
       const depths = RESOURCES.map((resource) => map.deposits.filter((deposit) => deposit.resource === resource).map((deposit) => deposit.y))
 
@@ -275,9 +275,9 @@ describe('MissionMap', () => {
         expect(Math.min(...(depths[i] ?? []))).toBeGreaterThan(Math.max(...(depths[i - 1] ?? [])))
       }
       const depthLimit = resolveBalance(1).depthLimit
-      expect(map.deposits.filter((deposit) => deposit.resource === 'gold').every((deposit) => deposit.y < depthLimit)).toBe(true)
+      expect(map.deposits.filter((deposit) => deposit.resource === 'cobalt').every((deposit) => deposit.y < depthLimit)).toBe(true)
+      expect(map.deposits.filter((deposit) => deposit.resource === 'gold').every((deposit) => deposit.y > depthLimit)).toBe(true)
       expect(map.deposits.filter((deposit) => deposit.resource === 'platinum').every((deposit) => deposit.y > depthLimit)).toBe(true)
-      expect(map.deposits.filter((deposit) => deposit.resource === 'uranium').every((deposit) => deposit.y > depthLimit)).toBe(true)
     })
 
     it('should rest every deposit on rock, with open water above it, inside a zone of its own resource', () => {
@@ -292,7 +292,7 @@ describe('MissionMap', () => {
       }
     })
 
-    it('should keep five deposits each of methane, lithium and gold, four of platinum and two of uranium', () => {
+    it('should keep five deposits each of methane, nickel and cobalt, four of gold and two of platinum', () => {
       const map = new MissionMap(layout)
       const count = (resource: ResourceKind) => map.deposits.filter((deposit) => deposit.resource === resource).length
 
