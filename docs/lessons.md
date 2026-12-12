@@ -451,6 +451,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/audio/sound_board.test.ts`, "should give the muffling a flat edge, its resonance set in dB as Web Audio reads a low-pass filter's".
 - **Seen:** 2026-12-09
 
+#### Give every sound something above 150 Hz: laptop and phone speakers don't play deep bass, so a sound made of low tones alone goes unheard
+
+- **Bug:** a unit of methane burning sounded only a 70 Hz pure tone, which the user's speakers didn't play, so burning methane made no sound at all; found by the user.
+- **Guard:** `tests/audio/sound_board.test.ts`, "should reach above 150 Hz for the %s event, where small speakers still play", for every mission event.
+- **Seen:** 2026-12-12
+
 #### Never leave the frame loop alone to stop a looping sound: a hidden tab stops animation frames but not sound
 
 - **Bug:** a held job's sound would have played on in a background tab, because only the frame loop told it to stop; caught by review.

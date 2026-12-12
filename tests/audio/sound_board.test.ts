@@ -399,6 +399,27 @@ describe('SoundBoard', () => {
 
       expect(audioLog.started.length).toBeGreaterThan(0)
     })
+
+    it.each(EVENTS.map((event) => [
+      event.kind,
+      event,
+    ] as const))('should reach above 150 Hz for the %s event, where small speakers still play', (_, event) => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const context = latestContext()
+      const oscillatorsBefore = context.oscillators.length
+      const filtersBefore = context.filters.length
+
+      sound.play(event)
+
+      // A pure tone carries only its own pitch, any other waveform its overtones too; filtered noise reaches its filter
+      const tones = context.oscillators.slice(oscillatorsBefore)
+      const filters = context.filters.slice(filtersBefore)
+      const reaches = tones.some((tone) => tone.type !== 'sine' || tone.frequency.value >= 150)
+        || filters.some((filter) => filter.type === 'highpass' || filter.frequency.value >= 150)
+      expect(reaches).toBe(true)
+    })
   })
 
   describe('work', () => {
@@ -408,6 +429,7 @@ describe('SoundBoard', () => {
       'extract',
       'oxygen',
       'hydraulics',
+      'burn',
     ] as const)('should make a sound for as long as the %s job gets done', (kind) => {
       vi.stubGlobal('AudioContext', FakeAudioContext)
       const sound = new SoundBoard()
@@ -522,12 +544,11 @@ describe('SoundBoard', () => {
       }
     })
 
-    it('should leave burning methane, dumping cargo and pumping water to their own sounds', () => {
+    it('should leave dumping cargo and pumping water to their own sounds', () => {
       vi.stubGlobal('AudioContext', FakeAudioContext)
       const sound = new SoundBoard()
       sound.unlock()
 
-      sound.work(['burn'])
       sound.work(['dump'])
       sound.work(['pump'])
 

@@ -1011,7 +1011,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
   - Crank ratchet: the old sound, over an oiled pawl's tick and a coarse cast-iron clack.
   - Venting steam: the old sound, over a whistling jet and a blow-down roar.
   - Pipe burst: a bang and a screaming steam jet, over water hammer then a steam roar.
-  - Methane ice burnt: the old sound, over a burner's whoomph and a hopper door with the ice rattling in.
+  - Methane ice burnt: the old sound, over a burner's whoomph and a hopper door with the ice rattling in. Since 2026-12-12 a whoomph of flame per unit, over a burner's hiss and roar while the button is held: the old low thud was a 70 Hz tone that the user's speakers didn't play at all.
   - Oxygen generator: the old sound, over a fizzing oxygen candle and a chuffing compressor.
   - Hydraulic pump: a rotary vane pump's whine, over a hand wobble pump.
   - Arm cutting: a hydraulic ram grinding, over a diamond saw's shriek.

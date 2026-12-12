@@ -24,7 +24,7 @@ export type RunningSound = 'reactor' | 'propeller' | 'water'
 export type CrewSignal = 'aboard' | 'ready' | 'start'
 
 /** A held job with a sound of its own for as long as it gets done */
-type WorkSound = 'weld' | 'extinguish' | 'extract' | 'oxygen' | 'hydraulics'
+type WorkSound = 'weld' | 'extinguish' | 'extract' | 'oxygen' | 'hydraulics' | 'burn'
 
 /** A ready-made stretch of sound, made the first time it is needed */
 type SampleKind = 'crackle' | 'crunch'
@@ -38,13 +38,14 @@ interface Envelope {
   decay: number // seconds to fade from full to silence
 }
 
-/** The held jobs with a sound of their own; burning methane and dumping cargo sound once per unit, pumping water once per stroke */
+/** The held jobs with a sound of their own; dumping cargo sounds once per unit, pumping water once per stroke */
 const WORK_SOUNDS: readonly WorkSound[] = [
   'weld',
   'extinguish',
   'extract',
   'oxygen',
   'hydraulics',
+  'burn',
 ]
 
 /** The boat's running sounds */
@@ -581,10 +582,7 @@ export class SoundBoard {
         this.clawClamp()
         return
       case 'burnt':
-        this.tone(70, 'sine', 0.4, {
-          attack: 0.05,
-          decay: 0.6,
-        })
+        this.methaneCatches()
         return
       case 'dumped':
         this.chuteDump()
@@ -905,6 +903,8 @@ export class SoundBoard {
         return this.oxygenLoop()
       case 'hydraulics':
         return this.hydraulicPumpLoop()
+      case 'burn':
+        return this.burnerLoop()
     }
   }
 
@@ -1026,6 +1026,40 @@ export class SoundBoard {
         },
       }
     }, 0.2, 0.1)
+  }
+
+  /**
+   * Methane feeding into the reactor's burner: the feed valve clicking open, gas hissing through it, and the burner's
+   * roar over the flames' slow flicker.
+   */
+  private burnerLoop(): SoundLoop | null {
+    const noise = this.noise
+    if (noise === null) {
+      return null
+    }
+    const loop = this.startLoop((context, volume) => {
+      const gas = loopedNode(context, noise)
+      const gasFlutter = gainNode(context, 0.12)
+      gas.connect(filterNode(context, 'bandpass', 2600, 0.9)).connect(gasFlutter).connect(volume)
+      // The roar's body sits low, with a band in the middle that small speakers still carry
+      const flames = loopedNode(context, noise)
+      const flicker = gainNode(context, 1)
+      flames.connect(filterNode(context, 'lowpass', 240, -3)).connect(gainNode(context, 1.6)).connect(flicker)
+      flames.connect(filterNode(context, 'bandpass', 520, 1.4)).connect(gainNode(context, 0.55)).connect(flicker)
+      flicker.connect(volume)
+      return {
+        sources: [
+          gas,
+          flames,
+          wobble(context, flicker.gain, 3.3, 0.18),
+          wobble(context, flicker.gain, 0.8, 0.14),
+          wobble(context, gasFlutter.gain, 9, 0.02),
+        ],
+        release: 0.3,
+      }
+    }, 0.45, 0.2)
+    this.crack(3200, 0.18, 0.02)
+    return loop
   }
 
   /**
@@ -1722,6 +1756,24 @@ export class SoundBoard {
       decay: 0.14,
     }, 0.25)
     this.ring(520, STEEL_PLATE.slice(0, 4), 0.03, 0.2, 0.25)
+  }
+
+  /**
+   * A unit of methane ice catching in the burner: a whoomph of flame rushing up from a low thump, then dying back.
+   */
+  private methaneCatches(): void {
+    this.noiseBurst(180, 0.4, {
+      attack: 0.03,
+      decay: 0.45,
+    }, 'lowpass', -3, 0, 1200)
+    this.noiseBurst(450, 0.36, {
+      attack: 0.06,
+      decay: 0.4,
+    }, 'bandpass', 1.2, 0.02, 1100)
+    this.tone(110, 'triangle', 0.25, {
+      attack: 0.01,
+      decay: 0.3,
+    }, 0, 60)
   }
 
   /**
