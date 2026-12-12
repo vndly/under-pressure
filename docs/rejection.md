@@ -997,6 +997,30 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user found the rising cost confusing, as nothing on the boat shows it; of the flat rates, 0.8 kW made the air cheaper than before and 1.6 kW made everyday top-ups dearer.
 - **Instead:** a flat 1.2 kW while the generator runs, like the arm, so a refill from half costs what it did and one from empty costs less.
 
+### A breaker on every system, tripped at random among the busy ones, and keeping them for collisions and mines
+
+- **Date:** 2026-12-12
+- **Why cut:** the user found the ping, which most crews want running all the time, tripping a random busy system arbitrary, and wanted everything to fail and be fixed at once.
+- **Instead:** one breaker, on the battery: a load over the limit (or, by chance, a hard hit) disconnects it, blacking out every powered system while it keeps its charge, until someone matches its wires on the engine room's Battery panel. Collisions and mines still bring fires, leaks and flooding.
+
+### A lamp telling a disconnected battery from a flat one
+
+- **Date:** 2026-12-12
+- **Why cut:** the user accepted that a player may make one wasted walk to the engine room; what comes before each blackout (the lights dipping, or the red emergency light) already hints at which it is.
+- **Instead:** the puzzle's wires over the battery panel, there only while the battery is disconnected, are the sign.
+
+### Easing the load back after the battery reconnects: the blackout releasing every powered job, and the thrust spinning back up from stop
+
+- **Date:** 2026-12-12
+- **Why cut:** the user accepted the risk that the same load trips the battery again straight after the fix, and will raise it if it shows in play.
+- **Instead:** reconnecting brings back whatever the levers and held buttons ask for.
+
+### The solo room strip lighting the engine room's lamp while the battery is disconnected
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over; a solo player reads the blackout from what came before it, like a crew, and may make one wasted walk.
+- **Instead:** no room strip lamp for a disconnected battery.
+
 ### Lithium and uranium as seabed resources
 
 - **Date:** 2026-12-12

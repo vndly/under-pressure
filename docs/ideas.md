@@ -15,6 +15,7 @@ a few questions about the game
 - apocalypse review
 - improve map selector to see the map bigger
 - create new maps (create labyrinth map)
+- can we tweak the parameters of the game to make it more fun for real multiplayer (even if that means to make it boring or too diffiult for solo players)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french
 - **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings. What about animals. What about eathquakes (screen shake) that cause rockfalls?
