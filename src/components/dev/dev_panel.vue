@@ -80,9 +80,10 @@ const levels = computed<Level[]>(() => {
       max: Math.floor(mission.map.height),
       read: () => mission.body.depth,
       write: (value) => {
-        // Depth is the boat's height on the map; stop it drifting off the new depth
+        // Depth is the boat's height on the map; stop it drifting off the new depth, which Level holds from now on
         mission.body.y = value
         mission.body.velocityY = 0
+        mission.helm.heldDepth = value
       },
     },
     {

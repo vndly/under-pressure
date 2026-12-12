@@ -1,57 +1,189 @@
 /**
- * The helm's two levers: thrust (ahead and astern) and ballast (how full the tanks are).
+ * The helm's two notched levers: thrust (Astern, Stop, Ahead, Full) and ballast (Dive, Level, Rise), and the automatic
+ * trim that moves water in and out of the ballast tanks to carry out the ballast lever's order.
  */
+import type {Balance} from '@/game/balance'
+
+/** The thrust lever's notches, from the bottom of its slot */
+export const THRUST_NOTCHES = [
+  'astern',
+  'stop',
+  'ahead',
+  'full',
+] as const
+
+/** A notch of the thrust lever */
+export type ThrustNotch = (typeof THRUST_NOTCHES)[number]
+
+/** The ballast lever's notches, from the bottom of its slot: pushed down it dives, pulled up it rises */
+export const BALLAST_ORDERS = [
+  'dive',
+  'level',
+  'rise',
+] as const
+
+/** A notch of the ballast lever: an order the trim carries out */
+export type BallastOrder = (typeof BALLAST_ORDERS)[number]
+
+/** Each notch's name, engraved beside the lever's slot */
+export const NOTCH_NAMES: Record<ThrustNotch | BallastOrder, string> = {
+  astern: 'Astern',
+  stop: 'Stop',
+  ahead: 'Ahead',
+  full: 'Full',
+  dive: 'Dive',
+  level: 'Level',
+  rise: 'Rise',
+}
+
+/** The boat as the trim sees it at the start of a step */
+export interface TrimView {
+  depth: number // metres below the surface
+  velocityY: number // m/s, positive diving
+  mass: number // the boat's total weight, in tonnes
+  displacement: number // the weight of the water the hull displaces, in tonnes
+}
+
+/** What the hydraulics and the power let the helm do this step */
+export interface HelmDrive {
+  leverRate: number // how fast the hydraulics move the thrust and the tanks, from 0 (frozen) to 1 (full speed)
+  canBlow: boolean // whether the tanks may be blown: it takes power, flooding them doesn't
+}
+
+/** What the helm did in one step */
+export interface HelmStep {
+  thrustMoved: boolean // whether the thrust moved towards its notch
+  tonnesMoved: number // water the tanks took in or let out
+  blowShare: number // how hard the tanks were blown, from 0 to 1 (full speed)
+}
 
 /**
- * The levers the pilot sets, the thrust the hydraulics have actually moved to and the water really in the tanks.
- * Levers stay where they are set, so the boat keeps its course and its ballast while the pilot is elsewhere.
+ * The levers the pilot sets, the thrust the hydraulics have actually moved to, and the water in the tanks. Levers stay
+ * where they are set, so the boat keeps its course and its depth while the pilot is elsewhere. On Dive or Rise the trim
+ * dives or climbs the boat at a steady rate; on Level it stops the boat, then holds the depth it has come to rest at,
+ * making up for every change of weight as far as the tanks, the hydraulics and the power let it.
  */
 export class Helm {
-  thrust = 0 // where the thrust lever is set, from -1 (full astern) to 1 (full ahead)
-  ballast: number // where the ballast lever is set: how full the tanks should be, from 0 (empty) to 1 (full)
-  actualThrust = 0 // where the hydraulics have got the thrust to
+  thrustNotch: ThrustNotch = 'stop' // where the thrust lever is set
+  ballastOrder: BallastOrder = 'level' // where the ballast lever is set
+  actualThrust = 0 // where the hydraulics have got the thrust to, from -1 (full astern) to 1 (full ahead)
   actualBallast: number // how full the tanks really are, from 0 (empty) to 1 (full)
+  heldDepth: number | null = null // the depth Level holds, once the boat has come to rest; null until it has
+  trimShort = false // whether, on its last step, the trim wanted the tanks somewhere they couldn't go
 
   /**
-   * Starts stopped, with the tanks at a fill and the ballast lever set to it.
+   * Starts on Stop and Level, with the tanks at a fill.
    * @param ballast How full the tanks are, from 0 to 1.
    */
   constructor(ballast: number) {
-    this.ballast = ballast
     this.actualBallast = ballast
   }
 
   /**
    * Sets the thrust lever.
-   * @param value From -1 (full astern) to 1 (full ahead); clamped.
+   * @param notch The notch.
    */
-  setThrust(value: number): void {
-    this.thrust = Math.min(1, Math.max(-1, value))
+  setThrust(notch: ThrustNotch): void {
+    this.thrustNotch = notch
   }
 
   /**
-   * Sets the ballast lever.
-   * @param value How full the tanks should be, from 0 (empty) to 1 (full); clamped.
+   * Sets the ballast lever. A new order lets go of the depth Level held.
+   * @param order The notch.
    */
-  setBallast(value: number): void {
-    this.ballast = Math.min(1, Math.max(0, value))
+  setBallast(order: BallastOrder): void {
+    if (order !== this.ballastOrder) {
+      this.heldDepth = null
+    }
+    this.ballastOrder = order
   }
 
   /**
-   * Moves the thrust towards its lever and the tanks towards theirs for one step. Returns true while either moved,
-   * which is when the hydraulics are being used.
+   * The thrust the lever's notch asks for, from -1 (full astern) to 1 (full ahead).
+   * @param balance The mission's balance values.
+   */
+  thrustFor(balance: Balance): number {
+    switch (this.thrustNotch) {
+      case 'astern':
+        return -balance.halfThrust
+      case 'ahead':
+        return balance.halfThrust
+      case 'full':
+        return 1
+      default:
+        return 0
+    }
+  }
+
+  /**
+   * Moves the thrust towards its notch and the tanks towards the fill the trim wants, for one step.
    * @param seconds The length of the step.
-   * @param leverSpeed How far the thrust can move in one second.
-   * @param tankSpeed What share of the tanks can fill or empty in one second.
-   * @param canBlow Whether the tanks may empty: blowing them takes power, flooding them doesn't.
+   * @param balance The mission's balance values.
+   * @param boat The boat as it is at the start of the step.
+   * @param drive What the hydraulics and the power allow.
    */
-  step(seconds: number, leverSpeed: number, tankSpeed: number, canBlow: boolean): boolean {
+  step(seconds: number, balance: Balance, boat: TrimView, drive: HelmDrive): HelmStep {
     const thrustBefore = this.actualThrust
-    const ballastBefore = this.actualBallast
-    this.actualThrust = Helm.approach(this.actualThrust, this.thrust, leverSpeed * seconds)
-    const ballastTarget = canBlow ? this.ballast : Math.max(this.ballast, this.actualBallast)
-    this.actualBallast = Helm.approach(this.actualBallast, ballastTarget, tankSpeed * seconds)
-    return this.actualThrust !== thrustBefore || this.actualBallast !== ballastBefore
+    this.actualThrust = Helm.approach(this.actualThrust, this.thrustFor(balance), balance.leverSpeed * drive.leverRate * seconds)
+
+    const capacity = balance.ballastCapacity
+    const water = this.actualBallast * capacity
+    const wanted = water + this.wantedChange(balance, boat)
+    let reachable = Math.min(capacity, Math.max(0, wanted))
+    if (!drive.canBlow) {
+      reachable = Math.max(reachable, water)
+    }
+    if (drive.leverRate <= 0) {
+      reachable = water
+    }
+    this.trimShort = Math.abs(wanted - reachable) > balance.trimSlack
+    const fullSpeed = balance.ballastFillPerSecond * capacity * seconds
+    const moved = Helm.approach(water, reachable, fullSpeed * drive.leverRate) - water
+    this.actualBallast = (water + moved) / capacity
+    return {
+      thrustMoved: this.actualThrust !== thrustBefore,
+      tonnesMoved: Math.abs(moved),
+      blowShare: moved < 0 ? -moved / fullSpeed : 0,
+    }
+  }
+
+  /**
+   * The water, in tonnes, the trim wants in the tanks beyond what they hold now: enough to bring the boat's vertical
+   * speed to the order within the trim's stopping time, against the drag. Positive floods, negative blows.
+   * @param balance The mission's balance values.
+   * @param boat The boat.
+   */
+  private wantedChange(balance: Balance, boat: TrimView): number {
+    const target = this.targetSpeed(balance, boat)
+    const acceleration = (target - boat.velocityY) / balance.trimStoppingSeconds
+    // The boat's weight pulls it no harder than its top vertical speed allows, so the trim asks for no more
+    const pullLimit = balance.maxVerticalSpeed * balance.verticalDrag
+    const pull = Math.max(-pullLimit, Math.min(pullLimit, acceleration + balance.verticalDrag * boat.velocityY))
+    const imbalance = (pull * boat.mass) / balance.sinkAcceleration
+    return imbalance - (boat.mass - boat.displacement)
+  }
+
+  /**
+   * The vertical speed the ballast lever's order asks for, positive diving. On Level the boat is stopped first; once it
+   * has come to rest, that depth is held, the boat sent back to it whenever it strays.
+   * @param balance The mission's balance values.
+   * @param boat The boat.
+   */
+  private targetSpeed(balance: Balance, boat: TrimView): number {
+    switch (this.ballastOrder) {
+      case 'dive':
+        return balance.diveRate
+      case 'rise':
+        return -balance.diveRate
+      default:
+        if (this.heldDepth === null && Math.abs(boat.velocityY) < balance.trimSettleSpeed) {
+          this.heldDepth = boat.depth
+        }
+        if (this.heldDepth === null) {
+          return 0
+        }
+        return Math.max(-balance.diveRate, Math.min(balance.diveRate, (this.heldDepth - boat.depth) * balance.trimHoldPerMetre))
+    }
   }
 
   /**

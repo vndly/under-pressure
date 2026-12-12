@@ -3,7 +3,8 @@
      another pattern each ping, over a faint fill. The picture fades until the next ping. Mines echo as rings with
      spikes, deposits as triangles on the seabed named for their resource, and the dock as its dashed outline, named;
      a dashed circle shows the arm's reach. The rim lies as far from the boat as the range switch says, the picture
-     easing there when the switch is turned. Rings mark distance only, never depth. -->
+     easing there when the switch is turned. Rings mark distance from the boat; dashed lines across the scope mark the
+     true depths, labelled by the rim, so the control room can order a depth. -->
 <script setup lang="ts">
 import {onMounted, ref} from 'vue'
 import {colorWithAlpha, prefersReducedMotion, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
@@ -43,6 +44,11 @@ const SMALLEST_LETTERING = 18 // pixel size of the names on the smallest scope
 const LARGEST_LETTERING = 30 // and on the largest
 const LETTERING_SHARE = 1.5 / 11 // pixel size of the names per pixel of the scope's radius, between the two
 const GLIDE_MS = 350 // how long the picture takes to ease to a new range once the range switch is turned
+const DEPTH_LINE_OPACITY = 0.22 // the depth lines' opacity
+const DEPTH_LABEL_OPACITY = 0.7 // their depths' opacity
+const DEPTH_LABEL_SHARE = 0.85 // the depths' size, as a share of the names' lettering
+const DEPTH_LABEL_INSET = 8 // a depth's gap from the rim, in CSS pixels
+const DEPTH_LABEL_LIFT = 2 // its gap above its line, in CSS pixels
 
 let glideFrom = props.mission.sonar.scopeRange // the range the picture eases from, in metres
 let glideTo = glideFrom // and the one it eases to: the range switch's
@@ -225,6 +231,68 @@ function echoPlace(scope: Scope, echo: SonarReturn): Point {
   }
 }
 
+/**
+ * Metres between two depth lines at a range: close enough to order a depth by, few enough to read.
+ * @param range Metres from the boat to the rim.
+ */
+function depthStep(range: number): number {
+  if (range <= 50) {
+    return 10
+  }
+  return range <= 150 ? 25 : 50
+}
+
+/**
+ * Draws a dashed line across the scope at each true depth a step apart within its range, the depth written just above
+ * it by the rim, on its left, wherever the letters fit inside the rim.
+ * @param scope The scope.
+ * @param radius The scope's radius, in CSS pixels.
+ * @param lettering The depths' pixel size.
+ * @param font The screen's font family.
+ */
+function drawDepthLines(scope: Scope, radius: number, lettering: number, font: string): void {
+  const {
+    ctx, scale, range, phosphor,
+  } = scope
+  const depth = props.mission.body.depth
+  const step = depthStep(range)
+  const shallowest = Math.max(0, Math.ceil((depth - range) / step) * step)
+  const levels: number[] = []
+  for (let level = shallowest; level <= depth + range; level += step) {
+    levels.push(level)
+  }
+  ctx.strokeStyle = phosphor
+  ctx.globalAlpha = DEPTH_LINE_OPACITY
+  ctx.lineWidth = 1
+  ctx.setLineDash([
+    2,
+    5,
+  ])
+  ctx.beginPath()
+  for (const level of levels) {
+    const y = (level - depth) * scale
+    ctx.moveTo(-radius, y)
+    ctx.lineTo(radius, y)
+  }
+  ctx.stroke()
+  ctx.setLineDash([])
+  ctx.globalAlpha = DEPTH_LABEL_OPACITY
+  ctx.fillStyle = phosphor
+  const size = Math.round(lettering * DEPTH_LABEL_SHARE)
+  ctx.font = `${size}px ${font}`
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'bottom'
+  for (const level of levels) {
+    const foot = (level - depth) * scale - DEPTH_LABEL_LIFT
+    // The scope is narrowest at whichever edge of the letters lies farther from its centre; past the rim, no label
+    const farthest = Math.max(Math.abs(foot), Math.abs(foot - size))
+    if (farthest < radius) {
+      ctx.fillText(`${level} m`, -Math.sqrt(radius * radius - farthest * farthest) + DEPTH_LABEL_INSET, foot)
+    }
+  }
+  ctx.textBaseline = 'alphabetic'
+}
+
 const BOAT_DRAWING_HALF_LENGTH = 12.1 // units from the drawing's centre to its bow
 
 /**
@@ -312,7 +380,7 @@ function draw(): void {
   ctx.clip()
 
   if (mission.isPowered('sonar')) {
-    // Range rings and crosshair: distances only, no depth
+    // Range rings and crosshair: distances from the boat
     ctx.strokeStyle = phosphor
     ctx.globalAlpha = 0.14
     ctx.lineWidth = 1
@@ -355,9 +423,13 @@ function draw(): void {
       }
     }
 
-    // Echoes: a blue-white flash, then a yellow-green afterglow that fades
+    // The true depths, under the echoes
     const lettering = Math.max(SMALLEST_LETTERING, Math.min(LARGEST_LETTERING, radius * LETTERING_SHARE))
-    ctx.font = `${lettering}px ${getComputedStyle(canvas.value).getPropertyValue('--font-screen')}`
+    const screenFont = getComputedStyle(canvas.value).getPropertyValue('--font-screen')
+    drawDepthLines(scope, radius, lettering, screenFont)
+
+    // Echoes: a blue-white flash, then a yellow-green afterglow that fades
+    ctx.font = `${lettering}px ${screenFont}`
     for (const echo of mission.sonar.returns) {
       const age = mission.time - echo.appearsAt
       const fade = 1 - age / balance.sonarFadeSeconds

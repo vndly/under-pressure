@@ -40,13 +40,14 @@ const BALANCE_TABLE = {
 
   // ==== Movement ====
   thrustAcceleration: 1.5, // m/s² at full thrust while the boat weighs what it displaces; heavier is slower, lighter quicker
+  halfThrust: 0.5, // the thrust at the Ahead and Astern notches, as a share of Full's
   horizontalDrag: 0.25, // share of the forward speed lost each second
   verticalDrag: 0.4, // share of the vertical speed lost each second
   sinkAcceleration: scaled(4, 8), // m/s² a boat with no buoyancy would sink at; an imbalance pulls by its share of the weight
   maxLightBoost: 1.25, // the most a boat lighter than its displacement is sped up ahead, as a multiple of a neutral boat's push
   maxVerticalSpeed: 2.5, // m/s: however heavy or light, the boat's weight drives it up or down no faster than this
-  leverSpeed: 0.25, // thrust lever travel per second while the hydraulics push it (the full range is 2)
-  slowLeverFactor: 0.35, // the thrust lever's and the ballast tanks' speed is multiplied by this while hydraulic pressure is low
+  leverSpeed: 0.25, // share of full thrust the hydraulics move the thrust by each second, ahead or astern
+  slowLeverFactor: 0.35, // the thrust's and the ballast tanks' speed is multiplied by this while hydraulic pressure is low
   bounce: 0.3, // share of the impact speed the hull bounces back with
   surfaceClearance: 12, // metres: the boat can't rise above this depth
 
@@ -55,7 +56,13 @@ const BALANCE_TABLE = {
   fuelMassAtFull: 10, // tonnes 100 units of fuel weigh
   ballastCapacity: 120, // tonnes of water the ballast tanks hold
   ballastStartFill: 0.7, // share of the tanks full at the start, which leaves the boat neutral with full fuel and an empty hold
-  ballastFillPerSecond: scaled(0.1, 0.05), // share of the tanks filled or emptied each second at full hydraulic pressure
+  ballastFillPerSecond: scaled(0.25, 0.125), // share of the tanks filled or emptied each second at full hydraulic pressure
+  diveRate: 1.5, // m/s the trim dives or climbs the boat at on Dive or Rise
+  trimStoppingSeconds: 3, // how long the trim takes to bring the boat's vertical speed to what the ballast lever orders
+  trimHoldPerMetre: 0.3, // m/s the trim climbs or dives back for each metre the boat strays from the depth Level holds
+  trimSettleSpeed: 0.05, // m/s: once the boat is this slow on Level, the trim holds the depth it has come to rest at
+  trimSlack: 2, // tonnes of water the trim may want and be unable to move before the Trim lamp says it can't hold
+  trimWarningShare: 0.1, // share of the tanks, empty or full, within which the water holding the boat level lights the Trim lamp
 
   // ==== Hull ====
   hullWarning: 30, // hull strength below which its gauge reads red
@@ -94,7 +101,7 @@ const BALANCE_TABLE = {
   engineGaugeDraw: 0.01, // energy per second each of the engine room's four gauge panels draws, always
   holdFuelGaugeDraw: 0.01, // energy per second the mining room's fuel gauge draws, always
   thrustDraw: 1.6, // energy per second at full thrust
-  blowDraw: 1.2, // energy per second while the ballast tanks are blown; flooding them is free
+  blowDraw: 1.2, // energy per second while the ballast tanks are blown at full speed, less in proportion; flooding them is free
   sonarPingEnergy: 5, // energy for one ping
   sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
   armDraw: 1.2, // energy per second while the arm extracts
@@ -131,7 +138,8 @@ const BALANCE_TABLE = {
 
   // ==== Hydraulics ====
   hydraulicsCapacity: 100, // the most hydraulic pressure the pump builds, all of it at the start of a mission
-  hydraulicsSteeringDrain: 2, // pressure used each second while the thrust or the ballast tanks move
+  hydraulicsSteeringDrain: 2, // pressure used each second while the thrust moves
+  hydraulicsDrainPerTonne: 0.15, // pressure used for each tonne of water the ballast tanks take in or let out
   hydraulicsLeakPerSecond: scaled(0.12, 0.6), // pressure lost each second on its own
   hydraulicsSlowBelow: 30, // below this pressure the thrust and the ballast tanks move slowly; at 0 they freeze
   hydraulicsPumpPerSecond: 8, // pressure the pump adds each second

@@ -1,4 +1,5 @@
-<!-- A vertical lever in a quadrant slot: drag its grip, click the slot to jump it there, or use the arrow keys -->
+<!-- A vertical lever in a quadrant slot: drag its grip, click the slot to jump it there, or use the arrow keys; a notched
+     lever settles only in its notches -->
 <script setup lang="ts">
 import {computed, inject, ref, useTemplateRef, watch} from 'vue'
 import type {ControlFeel} from '@/audio/sound_board'
@@ -21,6 +22,7 @@ const props = withDefaults(defineProps<{
   marks?: LeverMark[] // named settings engraved beside the slot
   actual?: number // where the machinery has really got to, shown by a brass pointer that may lag the handle
   disabled?: boolean // a locked lever: it neither moves nor reports
+  notched?: boolean // a lever that settles only in notches a step apart from min, dragged, clicked or stepped
 }>(), {
   min: -1,
   max: 1,
@@ -28,10 +30,11 @@ const props = withDefaults(defineProps<{
   marks: () => [],
   actual: undefined,
   disabled: false,
+  notched: false,
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: number] // the new setting, clamped to min..max and rounded to two decimals
+  'update:modelValue': [value: number] // the new setting, clamped to min..max, then put in its nearest notch or rounded to two decimals
 }>()
 
 // The drawing is 100 × 200; the grip's centre travels between these heights
@@ -69,11 +72,12 @@ const activePointerId = ref<number | null>(null) // the pointer dragging the gri
 let grabOffset = 0 // the grip's centre minus where the pointer took hold of it, in drawing units
 
 /**
- * Clamps a setting to min..max and rounds it to two decimals
+ * Clamps a setting to min..max, then puts it in its nearest notch on a notched lever, and rounds it to two decimals
  */
 function settle(setting: number): number {
   const clamped = Math.min(props.max, Math.max(props.min, setting))
-  return Math.round(clamped * 100) / 100
+  const placed = props.notched && props.step > 0 ? props.min + Math.round((clamped - props.min) / props.step) * props.step : clamped
+  return Math.round(placed * 100) / 100
 }
 
 /**

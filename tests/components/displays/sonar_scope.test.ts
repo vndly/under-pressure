@@ -233,7 +233,7 @@ describe('SonarScope', () => {
 
     expect(mission.ping()).toBe(true)
     drawFrame(calls)
-    expect(calls.some((call) => call.method === 'fillText')).toBe(false)
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Gold')).toBe(false)
 
     mission.time += 0.2
     drawFrame(calls)
@@ -328,7 +328,8 @@ describe('SonarScope', () => {
 
     drawFrame(calls)
 
-    const font = calls.find((call) => call.method === 'set font')
+    // The names' font is set last, after the depths' smaller one
+    const font = calls.filter((call) => call.method === 'set font').at(-1)
     expect(String(font?.args[0])).toMatch(new RegExp(`^${lettering}px `))
   })
 
@@ -418,6 +419,73 @@ describe('SonarScope', () => {
     expect(scaling).toBeGreaterThanOrEqual(0)
     expect(Math.max(...ends.map((end) => end.x))).toBeCloseTo(SubmarineBody.HALF_LENGTH, 2)
     expect(Math.max(...ends.map((end) => end.y))).toBeCloseTo(SubmarineBody.HALF_HEIGHT, 0)
+  })
+
+  it.each([
+    [
+      50,
+      10,
+    ],
+    [
+      100,
+      25,
+    ],
+    [
+      150,
+      25,
+    ],
+    [
+      200,
+      50,
+    ],
+  ])('should mark the true depths across the scope at the %i m range, every %i m, labelled by the rim and level with them', (range, step) => {
+    const calls = enableDrawing()
+    vi.spyOn(performance, 'now').mockReturnValue(1000)
+    const mission = reactiveMission()
+    mission.sonar.scopeRange = range
+    mission.body.y = 212
+    mountScope(mission)
+    drawFrame(calls)
+    drawFrame(calls)
+
+    const radius = 240 / 2 - 2
+    const labels = calls.filter((call) => call.method === 'fillText' && String(call.args[0]).endsWith(' m'))
+    const depths = labels.map((call) => Number.parseInt(String(call.args[0]), 10))
+    // Every depth within the range gets a line; each gets its label but where the rim leaves its letters no room
+    const lines = calls.filter((call) => call.method === 'moveTo' && call.args[0] === -radius && call.args[1] !== 0)
+    const shallowest = Math.ceil((212 - range) / step) * step
+    const deepest = Math.floor((212 + range) / step) * step
+    expect(lines).toHaveLength((deepest - shallowest) / step + 1)
+    expect(depths.length).toBeGreaterThanOrEqual(lines.length - 2)
+    expect(depths[0]).toBeLessThanOrEqual(shallowest + step)
+    expect(depths.at(-1)).toBeGreaterThanOrEqual(deepest - step)
+    // The depths are lettered at 15 px on the 240 px scope, whose names take 18
+    const size = 15
+    depths.forEach((depth, index) => {
+      expect(depth % step).toBe(0)
+      // Each label sits just above its line, the line's depth from the boat's to the scope's scale
+      const label = labels[index]
+      const x = Number(label?.args[1])
+      const y = Number(label?.args[2])
+      expect(y).toBeLessThanOrEqual((depth - 212) * (radius / range))
+      expect(y).toBeGreaterThan((depth - 212) * (radius / range) - 6)
+      // Clear of the rim from the foot of its letters to their top, where the scope may be narrower still
+      const farthest = Math.max(Math.abs(y), Math.abs(y - size))
+      expect(x).toBeGreaterThanOrEqual(-Math.sqrt(Math.max(0, radius * radius - farthest * farthest)))
+    })
+  })
+
+  it('should mark no depths while the sonar has no power', () => {
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    mission.breakers.tripped.push({
+      system: 'sonar',
+      puzzleSeed: 1,
+    })
+    mountScope(mission)
+    drawFrame(calls)
+
+    expect(calls.some((call) => call.method === 'fillText')).toBe(false)
   })
 
   it('should ease the picture to the range the switch is turned to, slowing as it arrives, and hold it there', () => {

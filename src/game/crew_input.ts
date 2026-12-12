@@ -4,6 +4,7 @@
  */
 import {SONAR_SCOPE_RANGES} from '@/game/balance'
 import {RESOURCES, ROOMS_BOW_TO_STERN, SYSTEMS, TOOLS, type RoomId, type SystemId, type ToolId} from '@/game/catalog'
+import {BALLAST_ORDERS, THRUST_NOTCHES, type BallastOrder, type ThrustNotch} from '@/game/helm'
 import type {HeldAction} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
 
@@ -19,9 +20,9 @@ export type CrewInput =
   | {kind: 'ventValve',
     radians: number}
   | {kind: 'thrust',
-    value: number} // from -1 (full astern) to 1 (full ahead)
+    notch: ThrustNotch}
   | {kind: 'ballast',
-    value: number} // from 0 (empty) to 1 (full)
+    order: BallastOrder}
   | {kind: 'ping'}
   | {kind: 'sonarAuto',
     on: boolean}
@@ -78,8 +79,9 @@ export function isCrewInput(value: unknown): value is CrewInput {
     case 'ventValve':
       return isFiniteNumber(value.radians)
     case 'thrust':
+      return THRUST_NOTCHES.some((notch) => notch === value.notch)
     case 'ballast':
-      return isFiniteNumber(value.value)
+      return BALLAST_ORDERS.some((order) => order === value.order)
     case 'sonarAuto':
       return typeof value.on === 'boolean'
     case 'sonarScope':

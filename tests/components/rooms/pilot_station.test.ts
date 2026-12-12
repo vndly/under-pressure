@@ -1,6 +1,7 @@
 import {describe, it, expect} from 'vitest'
 import {reactive, ref, type Component} from 'vue'
 import {mount, type VueWrapper} from '@vue/test-utils'
+import AnalogDial from '@/components/controls/analog_dial.vue'
 import ControlLever from '@/components/controls/control_lever.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
@@ -129,40 +130,73 @@ function dialReading(wrapper: ReturnType<typeof mountStation>, label: string): n
 }
 
 describe('PilotStation', () => {
-  it('should set the thrust from its lever', async () => {
+  it('should set the thrust from its notched lever, Astern to Full from the bottom, Stop at the start', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
+    const thrust = lever(wrapper, 'Thrust')
+    expect(thrust.props('notched')).toBe(true)
+    expect((thrust.props('marks') ?? []).map((mark) => mark.label)).toEqual([
+      'Astern',
+      'Stop',
+      'Ahead',
+      'Full',
+    ])
+    expect(thrust.props('modelValue')).toBe(1)
 
-    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 0.6)
+    thrust.vm.$emit('update:modelValue', 3)
     await wrapper.vm.$nextTick()
+    expect(mission.helm.thrustNotch).toBe('full')
+    expect(lever(wrapper, 'Thrust').props('modelValue')).toBe(3)
 
-    expect(mission.helm.thrust).toBe(0.6)
-    expect(lever(wrapper, 'Thrust').props('modelValue')).toBe(0.6)
+    thrust.vm.$emit('update:modelValue', 0)
+    expect(mission.helm.thrustNotch).toBe('astern')
   })
 
-  it('should flood the tanks when the ballast lever is pushed down and blow them when it is pulled up', async () => {
+  it('should show the thrust the hydraulics reached on the thrust lever\'s pointer, notch by notch', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
-    expect(lever(wrapper, 'Ballast').props('modelValue')).toBeCloseTo(1 - mission.balance.ballastStartFill)
+    const pointers: number[] = []
+    for (const thrust of [
+      -0.5,
+      0,
+      0.25,
+      0.5,
+      1,
+    ]) {
+      mission.helm.actualThrust = thrust
+      await wrapper.vm.$nextTick()
+      pointers.push(lever(wrapper, 'Thrust').props('actual') ?? Number.NaN)
+    }
 
-    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 0.2)
-    await wrapper.vm.$nextTick()
-
-    expect(mission.helm.ballast).toBeCloseTo(0.8)
-    expect(lever(wrapper, 'Ballast').props('modelValue')).toBeCloseTo(0.2)
-
-    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 1)
-    expect(mission.helm.ballast).toBe(0)
+    expect(pointers).toEqual([
+      0,
+      1,
+      1.5,
+      2,
+      3,
+    ])
   })
 
-  it('should show how full the tanks really are on the ballast lever\'s pointer', async () => {
+  it('should give the ballast lever its orders, Dive at the bottom to Rise at the top, Level at the start', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
+    const ballast = lever(wrapper, 'Ballast')
+    expect(ballast.props('notched')).toBe(true)
+    expect((ballast.props('marks') ?? []).map((mark) => mark.label)).toEqual([
+      'Dive',
+      'Level',
+      'Rise',
+    ])
+    expect(ballast.props('modelValue')).toBe(1)
+    expect(ballast.props('actual')).toBeUndefined()
 
-    mission.helm.actualBallast = 0.25
+    ballast.vm.$emit('update:modelValue', 0)
     await wrapper.vm.$nextTick()
+    expect(mission.helm.ballastOrder).toBe('dive')
+    expect(lever(wrapper, 'Ballast').props('modelValue')).toBe(0)
 
-    expect(lever(wrapper, 'Ballast').props('actual')).toBeCloseTo(0.75)
+    ballast.vm.$emit('update:modelValue', 2)
+    expect(mission.helm.ballastOrder).toBe('rise')
   })
 
   it('should leave the levers alone while the player is in another room', () => {
@@ -170,27 +204,53 @@ describe('PilotStation', () => {
     placePlayer(mission, 'engine')
     const wrapper = mountStation(mission)
 
-    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 1)
-    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 1)
+    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
+    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
 
-    expect(mission.helm.thrust).toBe(0)
-    expect(mission.helm.ballast).toBe(mission.balance.ballastStartFill)
+    expect(mission.helm.thrustNotch).toBe('stop')
+    expect(mission.helm.ballastOrder).toBe('level')
   })
 
-  it('should read how much heavier or lighter the boat is than the water it displaces', async () => {
+  it('should read the water in the ballast tanks, from empty to their capacity', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
+    expect(wrapper.find('[role="meter"][aria-label="Buoyancy"]').exists()).toBe(false)
     expect(wrapper.find('[role="meter"][aria-label="Heading"]').exists()).toBe(false)
-    expect(dialReading(wrapper, 'Buoyancy')).toBeCloseTo(0)
+    expect(dialReading(wrapper, 'Tanks')).toBeCloseTo(mission.balance.ballastStartFill * mission.balance.ballastCapacity)
 
-    mission.cargo.add('gold')
+    mission.helm.actualBallast = 0.25
     await wrapper.vm.$nextTick()
-    expect(dialReading(wrapper, 'Buoyancy')).toBeCloseTo(mission.weights.imbalance)
-    expect(dialReading(wrapper, 'Buoyancy')).toBeGreaterThan(0)
+    expect(dialReading(wrapper, 'Tanks')).toBeCloseTo(0.25 * mission.balance.ballastCapacity)
 
-    mission.helm.actualBallast = 0
+    const dial = wrapper.findAllComponents(AnalogDial).find((candidate) => candidate.props('label') === 'Tanks')
+    expect(dial?.props('min')).toBe(0)
+    expect(dial?.props('max')).toBe(mission.balance.ballastCapacity)
+  })
+
+  it('should light the Trim lamp amber while holding level needs the tanks near empty and flash it red while the trim can\'t hold', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountStation(mission)
+    const lamp = () => wrapper.get('section[aria-label="Helm"] [aria-label^="Trim"]')
+    expect(lamp().attributes('aria-label')).toBe('Trim, off')
+
+    // A full hold and flood water leave under a tenth of the tanks to hold the boat level with
+    mission.cargo.add('uranium')
+    mission.cargo.add('uranium')
+    mission.cargo.add('uranium')
+    mission.cargo.add('platinum')
+    mission.hull.water.engine = 25
     await wrapper.vm.$nextTick()
-    expect(dialReading(wrapper, 'Buoyancy')).toBe(-40)
+    expect(lamp().attributes('aria-label')).toBe('Trim, on')
+    expect(lamp().get('.indicator-lamp-light').attributes('style')).toContain('--color-lamp')
+
+    mission.helm.trimShort = true
+    await wrapper.vm.$nextTick()
+    expect(lamp().attributes('aria-label')).toBe('Trim, flashing')
+    expect(lamp().get('.indicator-lamp-light').attributes('style')).toContain('--color-alarm')
+
+    trip(mission, 'helm')
+    await wrapper.vm.$nextTick()
+    expect(lamp().attributes('aria-label')).toBe('Trim, off')
   })
 
   it('should light the Hydraulics lamp amber while low pressure slows the levers and flash it red while none sticks them', async () => {
@@ -246,7 +306,7 @@ describe('PilotStation', () => {
     await wrapper.vm.$nextTick()
 
     expect(dialReading(wrapper, 'Depth')).toBe(0)
-    expect(dialReading(wrapper, 'Buoyancy')).toBe(0)
+    expect(dialReading(wrapper, 'Tanks')).toBe(0)
     expect(wrapper.find('[aria-label="Depth limit, off"]').exists()).toBe(true)
     expect(wrapper.get('section[aria-label="Indicators"]').classes()).toContain('is-dark')
   })
@@ -268,13 +328,13 @@ describe('PilotStation', () => {
 
     trip(mission, 'helm')
     await wrapper.vm.$nextTick()
-    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 0)
+    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
     await wrapper.vm.$nextTick()
 
     const helm = wrapper.get('section[aria-label="Helm"]')
     expect(helm.get('.station-panel-body').attributes('inert')).toBeUndefined()
     expect(helm.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
-    expect(mission.helm.thrust).toBe(0)
+    expect(mission.helm.thrustNotch).toBe('full')
   })
 
   it('should lay the wires over the dead gauges while the pilot gauges breaker is tripped', async () => {
@@ -295,7 +355,7 @@ describe('PilotStation', () => {
       const mission = crewOfTwoIn('pilot')
       mission.apply(1, {
         kind: 'thrust',
-        value: 0.5,
+        notch: 'ahead',
       })
       const wrapper = mountForCrew(PilotStation, mission)
 
@@ -313,7 +373,7 @@ describe('PilotStation', () => {
 
     it('should pin no plate for the player\'s own hand on a lever', () => {
       const mission = crewOfTwoIn('pilot')
-      mission.setBallast(0.4)
+      mission.setBallast('dive')
 
       expect(pinsIn(mountForCrew(PilotStation, mission), 'pilot-lever')).toEqual([])
     })

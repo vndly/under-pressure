@@ -200,6 +200,46 @@ describe('ControlLever', () => {
     expect(reported(wrapper)).toEqual([-1])
   })
 
+  it('should, notched, settle only on whole steps from min, dragged, clicked or stepped', async () => {
+    // Four notches, 0 to 3, a notch every 50.67 drawing units from 176 up to 24
+    const wrapper = mountLever({
+      modelValue: 1,
+      min: 0,
+      max: 3,
+      step: 1,
+      notched: true,
+    })
+    const drawing = wrapper.get('svg')
+
+    await drawing.trigger('pointerdown', {
+      pointerId: 1,
+      clientY: 125,
+    })
+    await drawing.trigger('pointermove', {
+      pointerId: 1,
+      clientY: 110,
+    })
+    await drawing.trigger('pointermove', {
+      pointerId: 1,
+      clientY: 90,
+    })
+    await drawing.trigger('pointerup', {
+      pointerId: 1,
+    })
+    await drawing.trigger('pointerdown', {
+      pointerId: 2,
+      clientY: 30,
+    })
+    await press(wrapper, 'ArrowDown')
+
+    // A drag a third of a notch up stays put; past half a notch it takes the next one
+    expect(reported(wrapper)).toEqual([
+      2,
+      3,
+      0,
+    ])
+  })
+
   it('should stop dragging once the pointer is lifted', async () => {
     const wrapper = mountLever()
     const drawing = wrapper.get('svg')

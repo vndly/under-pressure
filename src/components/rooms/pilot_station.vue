@@ -1,4 +1,5 @@
-<!-- The pilot station: the helm's thrust and ballast levers and the speed, buoyancy and depth gauges. No view of the chart. -->
+<!-- The pilot station: the helm's notched thrust and ballast levers with their Hydraulics and Trim lamps, and the speed,
+     tanks and depth gauges. No view of the chart. -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -8,6 +9,7 @@ import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
+import {BALLAST_ORDERS, NOTCH_NAMES, THRUST_NOTCHES} from '@/game/helm'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -54,36 +56,70 @@ const hydraulicsLamp = computed(() => {
     } as const
 })
 
-/** Thrust lever marks */
-const THRUST_MARKS = [
-  {
-    value: 1,
-    label: 'Ahead',
-  },
-  {
-    value: 0,
-    label: 'Stop',
-  },
-  {
-    value: -1,
-    label: 'Astern',
-  },
-]
+/** The helm's Trim lamp: dark while the trim has room, amber while holding level needs the tanks near empty or full, flashing red
+ * while it can't do what the ballast lever orders; out while the helm has no power */
+const trimLamp = computed(() => {
+  const state = props.mission.isPowered('helm') ? props.mission.trimState : 'ok'
+  switch (state) {
+    case 'short':
+      return {
+        state: 'blink',
+        color: 'red',
+      } as const
+    case 'near':
+      return {
+        state: 'on',
+        color: 'amber',
+      } as const
+    default:
+      return {
+        state: 'off',
+        color: 'amber',
+      } as const
+  }
+})
 
-/** Ballast lever marks: the lever reads how empty the tanks are, so pushing it down floods them */
-const BALLAST_MARKS = [
-  {
-    value: 1,
-    label: 'Empty',
-  },
-  {
-    value: 0,
-    label: 'Full',
-  },
-]
+/** The thrust lever's notches from the bottom of its slot, each a whole step up: Astern at 0 to Full at 3 */
+const THRUST_MARKS = THRUST_NOTCHES.map((notch, index) => ({
+  value: index,
+  label: NOTCH_NAMES[notch],
+}))
 
-// One arrow-key press moves the ballast lever by this share of the tanks: fine enough to trim the boat
-const BALLAST_STEP = 0.02
+/** The ballast lever's notches from the bottom of its slot, each a whole step up: Dive at 0 to Rise at 2 */
+const BALLAST_MARKS = BALLAST_ORDERS.map((order, index) => ({
+  value: index,
+  label: NOTCH_NAMES[order],
+}))
+
+/** Where the thrust the hydraulics have reached sits along the thrust lever's notches, for its brass pointer */
+const thrustPointer = computed(() => {
+  const half = props.mission.balance.halfThrust
+  const thrust = props.mission.helm.actualThrust
+  // Astern, Stop and Ahead lie half a full thrust apart; Full lies the rest of the way above Ahead
+  return thrust <= half ? 1 + thrust / half : 2 + (thrust - half) / (1 - half)
+})
+
+/**
+ * Sets the thrust lever to the notch at a position along its slot.
+ * @param position The notch's position, from 0 (Astern).
+ */
+function setThrust(position: number): void {
+  const notch = THRUST_NOTCHES[position]
+  if (notch !== undefined) {
+    props.mission.setThrust(notch)
+  }
+}
+
+/**
+ * Sets the ballast lever to the notch at a position along its slot.
+ * @param position The notch's position, from 0 (Dive).
+ */
+function setBallast(position: number): void {
+  const order = BALLAST_ORDERS[position]
+  if (order !== undefined) {
+    props.mission.setBallast(order)
+  }
+}
 </script>
 
 <template>
@@ -100,29 +136,36 @@ const BALLAST_STEP = 0.02
       <div class="pilot-levers">
         <div class="pilot-lever crew-pin-host">
           <ControlLever
-            :model-value="mission.helm.thrust"
+            :model-value="THRUST_NOTCHES.indexOf(mission.helm.thrustNotch)"
             label="Thrust"
+            :min="0"
+            :max="THRUST_NOTCHES.length - 1"
+            :step="1"
+            notched
             :marks="THRUST_MARKS"
-            :actual="mission.helm.actualThrust"
-            @update:model-value="mission.setThrust($event)"
+            :actual="thrustPointer"
+            @update:model-value="setThrust"
           />
           <CrewPin :crewmate="toucher('thrust')" />
         </div>
         <div class="pilot-lever crew-pin-host">
           <ControlLever
-            :model-value="1 - mission.helm.ballast"
+            :model-value="BALLAST_ORDERS.indexOf(mission.helm.ballastOrder)"
             label="Ballast"
             :min="0"
-            :max="1"
-            :step="BALLAST_STEP"
+            :max="BALLAST_ORDERS.length - 1"
+            :step="1"
+            notched
             :marks="BALLAST_MARKS"
-            :actual="1 - mission.helm.actualBallast"
-            @update:model-value="mission.setBallast(1 - $event)"
+            @update:model-value="setBallast"
           />
           <CrewPin :crewmate="toucher('ballast')" />
         </div>
       </div>
-      <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" label="Hydraulics" />
+      <div class="pilot-helm-lamps">
+        <IndicatorLamp v-bind="hydraulicsLamp" label="Hydraulics" />
+        <IndicatorLamp v-bind="trimLamp" label="Trim" />
+      </div>
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -141,10 +184,10 @@ const BALLAST_STEP = 0.02
           :divisions="4"
         />
         <AnalogDial
-          :value="gaugesLive ? mission.weights.imbalance : 0"
-          :min="-40"
-          :max="40"
-          label="Buoyancy"
+          :value="gaugesLive ? mission.weights.ballast : 0"
+          :min="0"
+          :max="mission.balance.ballastCapacity"
+          label="Tanks"
           unit="t"
           :divisions="4"
         />
@@ -196,8 +239,10 @@ const BALLAST_STEP = 0.02
   gap: 1.25rem;
 }
 
-.pilot-hydraulics-lamp {
-  align-self: center;
+.pilot-helm-lamps {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
 }
 
 .pilot-depth-lamp {

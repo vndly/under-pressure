@@ -164,12 +164,12 @@ describe('CrewLink', () => {
     crew = await crewOfThree()
     place(crew, 1, 'pilot')
 
-    crew.ben.mission.setThrust(0.6)
+    crew.ben.mission.setThrust('ahead')
     run(crew, 0.5)
 
-    expect(crew.ana.mission.helm.thrust).toBe(0.6)
-    expect(crew.cy.mission.helm.thrust).toBe(0.6)
-    expect(crew.ben.mission.helm.thrust).toBe(0.6)
+    expect(crew.ana.mission.helm.thrustNotch).toBe('ahead')
+    expect(crew.cy.mission.helm.thrustNotch).toBe('ahead')
+    expect(crew.ben.mission.helm.thrustNotch).toBe('ahead')
     expect(crew.ana.mission.touches.thrust?.member).toBe(1)
     // Each action is taken off the database once the host has it
     expect(await crew.database.client('ana').get(`${crew.path}/inputs`)).toBeNull()
@@ -183,10 +183,10 @@ describe('CrewLink', () => {
       },
     ],
     [
-      'a lever set to no number',
+      'a lever set to no notch it has',
       {
         kind: 'thrust',
-        value: 'full',
+        notch: 'warp',
       },
     ],
     [
@@ -209,7 +209,7 @@ describe('CrewLink', () => {
       input: input,
     })
     run(crew, 0.5)
-    expect(crew.ana.mission.helm.thrust).toBe(0)
+    expect(crew.ana.mission.helm.thrustNotch).toBe('stop')
     crew.ben.mission.walkTo('engine')
     run(crew, 3)
 

@@ -7,6 +7,7 @@ import type {ControlId, ControlTouch} from '@/game/crew_input'
 import type {HeldAction, MissionOutcome} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
 import type {Fire} from '@/game/fire_watch'
+import type {BallastOrder, ThrustNotch} from '@/game/helm'
 import type {TrippedBreaker} from '@/game/breaker_box'
 import type {Leak} from '@/game/hull'
 import type {Ping, SonarReturn} from '@/game/sonar'
@@ -49,10 +50,12 @@ export interface MissionSnapshot {
   oxygen: number // the air left
   hydraulics: number // the helm's hydraulic pressure
   helm: {
-    thrust: number,
-    ballast: number,
+    thrustNotch: ThrustNotch,
+    ballastOrder: BallastOrder,
     actualThrust: number,
     actualBallast: number,
+    heldDepth?: number | null, // missing while Level holds no depth yet
+    trimShort: boolean,
   }
   body: {
     x: number,

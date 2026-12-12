@@ -35,7 +35,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Compute anything shown on a bounded dial within the dial's range, in every direction of travel; when a change raises what the simulation can reach, check every dial that shows it
 
 - **Bug:** the heading dial read "90° down" while the boat went astern level, because the angle of travel was about ±180°. Again when ballast made a light boat quicker without a limit: it could reach about 15 m/s on a speed dial that stops at 8, and hit rock that hard; caught by review.
-- **Guard:** the dial clamps every reading to its scale (`src/components/controls/analog_dial.vue`); `tests/components/rooms/pilot_station.test.ts`, "should read how much heavier or lighter the boat is than the water it displaces", checks the buoyancy dial stops at its end. A light boat is capped at 7.5 m/s ahead and 2.5 m/s up or down: `tests/game/submarine_body.test.ts`, "should go at most a quarter quicker ahead, …" and "should rise no faster than the top vertical speed, however light"; `tests/game/mission.test.ts`, "should never hit rock faster than the speed dial reads, however light the boat, at any crew size".
+- **Guard:** the dial clamps every reading to its scale (`src/components/controls/analog_dial.vue`); `tests/components/controls/analog_dial.test.ts`, "should stop the needle at the ends of the scale when the reading is off it" (the buoyancy dial that once checked it gave way to the Tanks dial on 2026-12-12). A light boat is capped at 7.5 m/s ahead and 2.5 m/s up or down: `tests/game/submarine_body.test.ts`, "should go at most a quarter quicker ahead, …" and "should rise no faster than the top vertical speed, however light"; `tests/game/mission.test.ts`, "should never hit rock faster than the speed dial reads, however light the boat, at any crew size".
 - **Seen:** 2026-12-05, 2026-12-07
 
 #### Keep what the game must remember in the mission, never in a room's view: a room's view is made afresh on every visit
@@ -127,6 +127,18 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Bug:** Petrel grotto's tunnel ran 550 m below the depth limit from the platinum pit to the basin, a way across the chart drawn and offered as a route, but the depth broke the hull before any crew got through, even solo at top speed; found in the playtest.
 - **Guard:** the tunnel is filled in and a low tunnel from the gold chamber joins the east shaft above the limit (`src/game/petrel_grotto_layout.ts`); `tests/game/mission_map.test.ts`, "should never make the boat cross below the depth limit: every cave below it opens to shallower water in one place", for every map.
 - **Seen:** 2026-12-11
+
+#### When the game starts steering a value back to a remembered target, set the target wherever anything else sets the value outright
+
+- **Bug:** the helm's automatic trim holds the depth the boat came to rest at on Level, but the dev drawer's Depth slider still only moved the boat, so the trim dragged it back to the old depth at 1.5 m/s; caught by review.
+- **Guard:** the slider sets the held depth with the boat (`src/components/dev/dev_panel.vue`); `tests/components/dev/dev_panel.test.ts`, "should leave the boat at the depth its slider set, the trim holding it there on Level".
+- **Seen:** 2026-12-12
+
+#### Warn on what would last, not on a swing the game makes on purpose
+
+- **Bug:** the Trim lamp went amber whenever the tanks neared full, which every solo dive takes them to for a moment, so the warning lit on every dive; found in the browser check.
+- **Guard:** the lamp reads the water that would hold the boat level, not the water a dive has in the tanks (`trimState` in `src/game/mission.ts`); `tests/game/mission.test.ts`, "should warn on the Trim lamp once holding the boat level would take the tanks near empty, not while a dive floods them".
+- **Seen:** 2026-12-12
 
 ### Interface
 
@@ -328,6 +340,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Seen:** 2026-12-10, 2026-12-11
 
 ### Displays
+
+#### On a round screen, fit text by the narrowest width its letters span, and leave out text that can't fit
+
+- **Bug:** the sonar's depth labels were placed by the rim's width at their line, so near the top of the scope, where the circle narrows above the line, the rim cut off their first figures; found in the browser check.
+- **Guard:** each label is placed by the rim at whichever edge of its letters lies farther from the centre, and left out past the rim (`drawDepthLines` in `src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should mark the true depths across the scope at the %i m range, …".
+- **Seen:** 2026-12-12
 
 #### Read a token colour in any format before blending it: the build rewrites opaque rgba() as hex
 

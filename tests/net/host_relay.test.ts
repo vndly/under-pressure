@@ -119,25 +119,25 @@ describe('HostRelay', () => {
       const relay = new HostRelay(hostMission())
       relay.receive(1, message(1, 'pilot', {
         kind: 'thrust',
-        value: 0.5,
+        notch: 'ahead',
       }))
       relay.receive(1, message(2, 'pilot', {
         kind: 'thrust',
-        value: 0.25,
+        notch: 'astern',
       }))
 
       relay.applyQueued()
-      expect(relay.mission.helm.thrust).toBe(0.25)
-      relay.mission.helm.thrust = 0
+      expect(relay.mission.helm.thrustNotch).toBe('astern')
+      relay.mission.helm.thrustNotch = 'stop'
       relay.applyQueued()
 
-      expect(relay.mission.helm.thrust).toBe(0)
+      expect(relay.mission.helm.thrustNotch).toBe('stop')
       relay.receive(1, message(3, 'pilot', {
         kind: 'thrust',
-        value: 0.75,
+        notch: 'full',
       }))
       relay.applyQueued()
-      expect(relay.mission.helm.thrust).toBe(0.75)
+      expect(relay.mission.helm.thrustNotch).toBe('full')
     })
   })
 
@@ -148,7 +148,7 @@ describe('HostRelay', () => {
 
       relay.receive(1, message(1, 'pilot', {
         kind: 'thrust',
-        value: 0.5,
+        notch: 'ahead',
       }))
       relay.applyQueued()
       expect(relay.payload.acks).toEqual({
@@ -161,7 +161,7 @@ describe('HostRelay', () => {
       }))
       relay.receive(1, message(3, 'pilot', {
         kind: 'ballast',
-        value: 0.2,
+        order: 'dive',
       }))
       relay.applyQueued()
       expect(relay.payload.acks).toEqual({
@@ -173,12 +173,12 @@ describe('HostRelay', () => {
       const relay = new HostRelay(hostMission())
       relay.receive(1, message(1, 'pilot', {
         kind: 'thrust',
-        value: 0.5,
+        notch: 'ahead',
       }))
       relay.applyQueued()
 
       expect(relay.payload.state).toEqual(relay.mission.snapshot)
-      expect(relay.payload.state.helm.thrust).toBe(0.5)
+      expect(relay.payload.state.helm.thrustNotch).toBe('ahead')
     })
 
     it('should keep the events of the last two seconds, numbered in order, and hand the host each to play', () => {

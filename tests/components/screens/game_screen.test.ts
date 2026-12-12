@@ -868,7 +868,7 @@ describe('GameScreen', () => {
     it('should dip the lights once when the draw rises past the share, and not again while it stays there', async () => {
       const wrapper = await openMission()
       const mission = missionOf(wrapper)
-      mission.helm.setThrust(1)
+      mission.helm.setThrust('full')
       mission.helm.actualThrust = 1
       await wait(50)
       expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
@@ -891,7 +891,7 @@ describe('GameScreen', () => {
       const wrapper = await openMission()
       const mission = missionOf(wrapper)
 
-      mission.helm.setThrust(1)
+      mission.helm.setThrust('full')
       mission.helm.actualThrust = 1
       await wait(500)
 
@@ -1141,7 +1141,7 @@ describe('GameScreen', () => {
     const run = vi.spyOn(SoundBoard.prototype, 'run')
     const wrapper = await openMission()
     const mission = missionOf(wrapper)
-    mission.helm.thrust = -0.5
+    mission.helm.thrustNotch = 'astern'
     mission.helm.actualThrust = -0.5
     await wait(50)
 
@@ -1681,9 +1681,9 @@ describe('GameScreen', () => {
       expect(crew.hostMission.localMember).toBe(0)
 
       crew.guestMission.standIn('pilot')
-      crew.guestMission.setThrust(0.6)
+      crew.guestMission.setThrust('ahead')
 
-      await runUntil(() => crew.hostMission.helm.thrust === 0.6)
+      await runUntil(() => crew.hostMission.helm.thrustNotch === 'ahead')
       expect(crew.hostMission.touches.thrust?.member).toBe(1)
     })
 

@@ -37,7 +37,11 @@ describe('crew input', () => {
       },
       {
         kind: 'thrust',
-        value: 0.75,
+        notch: 'ahead',
+      },
+      {
+        kind: 'ballast',
+        order: 'dive',
       },
       {
         kind: 'ping',
@@ -128,6 +132,20 @@ describe('crew input', () => {
         {
           kind: 'ballast',
           value: Number.POSITIVE_INFINITY,
+        },
+      ],
+      [
+        'a ballast lever set to a notch it lacks',
+        {
+          kind: 'ballast',
+          order: 'sideways',
+        },
+      ],
+      [
+        'a thrust lever set by number, as before its notches',
+        {
+          kind: 'thrust',
+          value: 0.5,
         },
       ],
       [

@@ -4,7 +4,7 @@
 import type {Balance} from '@/game/balance'
 
 /**
- * Hydraulic pressure. Steering uses it up and it leaks away on its own; the pump in the maintenance
+ * Hydraulic pressure. Moving the thrust and the tanks' water uses it up and it leaks away on its own; the pump in the maintenance
  * room refills it. Low pressure slows the helm, and none freezes it.
  */
 export class Hydraulics {
@@ -31,11 +31,13 @@ export class Hydraulics {
   /**
    * Loses pressure for one step.
    * @param seconds The length of the step.
-   * @param steering Whether a helm lever moved during the step.
+   * @param thrustMoved Whether the thrust moved during the step.
+   * @param tonnesMoved The water the ballast tanks took in or let out during the step.
    */
-  step(seconds: number, steering: boolean): void {
-    const loss = this.balance.hydraulicsLeakPerSecond + (steering ? this.balance.hydraulicsSteeringDrain : 0)
-    this.pressure = Math.max(0, this.pressure - loss * seconds)
+  step(seconds: number, thrustMoved: boolean, tonnesMoved: number): void {
+    const loss = (this.balance.hydraulicsLeakPerSecond + (thrustMoved ? this.balance.hydraulicsSteeringDrain : 0)) * seconds
+      + tonnesMoved * this.balance.hydraulicsDrainPerTonne
+    this.pressure = Math.max(0, this.pressure - loss)
   }
 
   /**

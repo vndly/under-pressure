@@ -113,6 +113,22 @@ describe('DevPanel', () => {
     expect(wrapper.get('output[for="dev-level-depth"]').text()).toBe('300 m')
   })
 
+  it('should leave the boat at the depth its slider set, the trim holding it there on Level', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+    for (let time = 0; time < 2; time += Mission.STEP_SECONDS) {
+      mission.step(Mission.STEP_SECONDS)
+    }
+
+    // Open water above the start, clear of the rock beside it
+    await wrapper.get('#dev-level-depth').setValue('150')
+    for (let time = 0; time < 10; time += Mission.STEP_SECONDS) {
+      mission.step(Mission.STEP_SECONDS)
+    }
+
+    expect(mission.body.depth).toBeCloseTo(150, 0)
+  })
+
   it('should set the water in the room the player stands in, and nowhere else', async () => {
     const mission = reactiveMission()
     const wrapper = mountPanel(mission)

@@ -1,4 +1,24 @@
-13. **Sunken Choir** — Crewmates split helm, sonar and system upkeep while gathering resources, repairing damage and fighting floods. [Steam](https://store.steampowered.com/app/5512970)
+**Sunken Choir** — Crewmates split helm, sonar and system upkeep while gathering resources, repairing damage and fighting floods. [Steam](https://store.steampowered.com/app/5512970)
+
+---
+
+Read games.txt and, for each game, create a subfolder in the same directory named "<number> - <Game Name>" (preserving the exact numbers from the file, using filesystem-safe punctuation with no colons). Do not create an index.md or any other extra files on disk.
+
+Purpose & selection bar:
+- Treat this as a mechanics and UI reference: prioritize distinct in-game stations, controls, HUDs, maps/sonar, and repair or crisis moments.
+- Drop logos, title cards, promotional key art, empty scenic/cinematic shots, and visually similar or near-duplicate shots.
+- Keep 10 screenshots max per game, stopping once every distinct mechanic/UI view is covered (typically 4–8; only go up to 10 when every shot adds something genuinely new).
+- If an unreleased game has zero real gameplay/UI anywhere, keep 1–2 best available teaser shots and flag it in your final reply.
+
+Sources & media handling:
+- Pull official full-resolution screenshots from Steam, itch.io, or developer pages first (prefer Steam when both Steam and a prototype link exist).
+- For entries without links, resolve the game using the list's genre/theme and note any uncertain matches in your final reply.
+- If official screenshots are sparse or hide the real UI, fall back to extracting clean still frames from official trailers, gameplay walkthroughs, or devlogs — never save video files to the folders, and reject frames with facecams, streamer overlays, or burned-in subtitles.
+- Save only full-resolution .jpg or .png files (convert .webp/.avif to .png), use single-eye standard views for VR games, and give each file a numbered descriptive name based on what it shows (e.g., 01_sonar_console.jpg).
+
+Before finishing, visually inspect the candidates to ensure variety and readability, verify every saved file opens cleanly with no near-duplicates, and report the per-game shot counts plus any video-extracted, teaser-only, or uncertain entries in chat.
+
+---
 
 16. **SpaceCoop — Mission 01: The Last Way Home** — One to four players operate and repair a spacecraft through a single trip home. [Developer page](https://dgenit.itch.io/spacecoop)
 17. **Airship** — The announced design splits piloting, navigation, boiler operation and mining across stations, with rewards tied to getting back to port. [Steam](https://store.steampowered.com/app/2985860/Airship/)

@@ -1,5 +1,6 @@
 import {describe, it, expect, vi, beforeEach, afterEach} from 'vitest'
 import type {CrewInput} from '@/game/crew_input'
+import {THRUST_NOTCHES} from '@/game/helm'
 import type {InputMessage} from '@/net/crew_message'
 import {InputOutbox} from '@/net/input_outbox'
 
@@ -43,11 +44,11 @@ describe('InputOutbox', () => {
     vi.useRealTimers()
   })
 
-  it('should send a lever dragged for a second about 10 times, ending at its last value', () => {
+  it('should send a lever thrown from notch to notch 60 times in a second about 10 times, ending at its last notch', () => {
     for (let i = 1; i <= 60; i++) {
       outbox.push(next({
         kind: 'thrust',
-        value: i / 60,
+        notch: THRUST_NOTCHES[i % THRUST_NOTCHES.length] ?? 'stop',
       }))
       vi.advanceTimersByTime(1000 / 60)
     }
@@ -57,7 +58,7 @@ describe('InputOutbox', () => {
     expect(sent.length).toBeLessThanOrEqual(12)
     expect(sent.at(-1)?.input).toEqual({
       kind: 'thrust',
-      value: 1,
+      notch: 'astern',
     })
     // Numbered by the last value each stands for, so the host's confirmation covers the ones it replaced
     expect(sent.at(-1)?.seq).toBe(60)
@@ -110,19 +111,19 @@ describe('InputOutbox', () => {
   it('should send the controls waiting together in the order they were last worked', () => {
     outbox.push(next({
       kind: 'thrust',
-      value: 0.1,
+      notch: 'astern',
     }))
     outbox.push(next({
       kind: 'thrust',
-      value: 0.2,
+      notch: 'stop',
     }))
     outbox.push(next({
       kind: 'ballast',
-      value: 0.5,
+      order: 'dive',
     }))
     outbox.push(next({
       kind: 'thrust',
-      value: 0.3,
+      notch: 'ahead',
     }))
     vi.advanceTimersByTime(InputOutbox.INTERVAL_MS)
 
@@ -185,7 +186,7 @@ describe('InputOutbox', () => {
   it('should not add a wheel turn to one waiting behind a later message, so the host confirms every turn only once applied', () => {
     outbox.push(next({
       kind: 'thrust',
-      value: 0.1,
+      notch: 'astern',
     }))
     outbox.push(next({
       kind: 'ventValve',
@@ -193,7 +194,7 @@ describe('InputOutbox', () => {
     }))
     outbox.push(next({
       kind: 'thrust',
-      value: 0.2,
+      notch: 'stop',
     }))
     outbox.push(next({
       kind: 'ventValve',
@@ -212,11 +213,11 @@ describe('InputOutbox', () => {
   it('should send what is waiting when it is put away', () => {
     outbox.push(next({
       kind: 'thrust',
-      value: 0.1,
+      notch: 'astern',
     }))
     outbox.push(next({
       kind: 'thrust',
-      value: 0.2,
+      notch: 'stop',
     }))
 
     outbox.dispose()

@@ -1,6 +1,7 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
+import {THRUST_NOTCHES} from '@/game/helm'
 import {Mission, type MissionEvent, type MissionOptions} from '@/game/mission'
 import {Random} from '@/game/random'
 import type {HostPayload, InputMessage} from '@/net/crew_message'
@@ -131,7 +132,7 @@ describe('SnapshotFollower', () => {
     for (let i = 0; i < 300; i++) {
       last = earlier.record({
         kind: 'thrust',
-        value: i / 300,
+        notch: THRUST_NOTCHES[i % THRUST_NOTCHES.length] ?? 'stop',
       }).seq
     }
 
@@ -141,24 +142,24 @@ describe('SnapshotFollower', () => {
 
     expect(returning.record({
       kind: 'thrust',
-      value: 0.5,
+      notch: 'ahead',
     }).seq).toBeGreaterThan(last)
   })
 
-  it('should not snap back a lever being dragged while the host\'s states arrive', () => {
+  it('should not snap back a lever thrown from notch to notch while the host\'s states arrive', () => {
     const pair = crewPair()
     place(pair, 1, 'pilot')
 
     for (let i = 1; i <= 60; i++) {
-      const value = i / 60
-      pair.client.setThrust(value)
+      const notch = THRUST_NOTCHES[i % THRUST_NOTCHES.length] ?? 'stop'
+      pair.client.setThrust(notch)
       pair.tick()
-      expect(pair.client.helm.thrust).toBe(value)
+      expect(pair.client.helm.thrustNotch).toBe(notch)
     }
 
     run(pair, 1)
-    expect(pair.host.helm.thrust).toBe(1)
-    expect(pair.client.helm.thrust).toBe(1)
+    expect(pair.host.helm.thrustNotch).toBe('astern')
+    expect(pair.client.helm.thrustNotch).toBe('astern')
   })
 
   it('should add up a wheel turned while the host\'s states arrive, each turn once', () => {
@@ -260,13 +261,13 @@ describe('SnapshotFollower', () => {
     while (lever.client.here !== 'pilot') {
       lever.tick()
     }
-    lever.client.setThrust(0.8)
+    lever.client.setThrust('full')
     lever.client.walkTo('control')
     for (let time = 0; time < 2; time += Mission.STEP_SECONDS) {
       lever.tick()
-      expect(lever.client.helm.thrust).toBe(0.8)
+      expect(lever.client.helm.thrustNotch).toBe('full')
     }
-    expect(lever.host.helm.thrust).toBe(0.8)
+    expect(lever.host.helm.thrustNotch).toBe('full')
   })
 
   it('should let go of the job held on walking off, though the host hasn\'t heard of the walk by the time the player arrives', () => {

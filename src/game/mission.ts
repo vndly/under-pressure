@@ -17,7 +17,7 @@ import {RESOURCE_NAMES,
 import {INPUT_CONTROLS, type ControlId, type ControlTouch, type CrewInput} from '@/game/crew_input'
 import {CrewMember} from '@/game/crew_member'
 import {FireWatch} from '@/game/fire_watch'
-import {Helm} from '@/game/helm'
+import {Helm, type BallastOrder, type ThrustNotch} from '@/game/helm'
 import {Hull} from '@/game/hull'
 import {Hydraulics} from '@/game/hydraulics'
 import {MissionMap, type DepositLayout, type MapLayout, type MineLayout, type Point} from '@/game/mission_map'
@@ -380,6 +380,21 @@ export class Mission {
     return this.balance.emergencyLampsOnStrip >= 1
   }
 
+  /**
+   * What the helm's Trim lamp shows: short while the trim can't do what the ballast lever orders, near while the water
+   * that would hold the boat level (not what a dive or a climb has in the tanks now) is within a warning share of empty
+   * or full, ok otherwise.
+   */
+  get trimState(): 'ok' | 'near' | 'short' {
+    if (this.helm.trimShort) {
+      return 'short'
+    }
+    const weights = this.weights
+    const level = (weights.ballast - weights.imbalance) / weights.ballastCapacity
+    const warning = this.balance.trimWarningShare
+    return level < warning || level > 1 - warning ? 'near' : 'ok'
+  }
+
   /** Where the boat is against its depth limit */
   get depthState(): 'safe' | 'near' | 'below' {
     const limit = this.balance.depthLimit
@@ -723,13 +738,13 @@ export class Mission {
         if (!Mission.isIn(member, 'pilot')) {
           return false
         }
-        this.helm.setThrust(input.value)
+        this.helm.setThrust(input.notch)
         return true
       case 'ballast':
         if (!Mission.isIn(member, 'pilot')) {
           return false
         }
-        this.helm.setBallast(input.value)
+        this.helm.setBallast(input.order)
         return true
       case 'ping':
         return Mission.isIn(member, 'control') && this.sendPing(index)
@@ -875,23 +890,23 @@ export class Mission {
 
   /**
    * Sets the thrust lever at the helm.
-   * @param value From -1 (full astern) to 1 (full ahead).
+   * @param notch The notch.
    */
-  setThrust(value: number): void {
+  setThrust(notch: ThrustNotch): void {
     this.actLocally({
       kind: 'thrust',
-      value: value,
+      notch: notch,
     })
   }
 
   /**
    * Sets the ballast lever at the helm.
-   * @param value How full the tanks should be, from 0 (empty) to 1 (full).
+   * @param order The notch: the order the trim carries out.
    */
-  setBallast(value: number): void {
+  setBallast(order: BallastOrder): void {
     this.actLocally({
       kind: 'ballast',
-      value: value,
+      order: order,
     })
   }
 
@@ -1061,10 +1076,12 @@ export class Mission {
       oxygen: this.oxygen.level,
       hydraulics: this.hydraulics.pressure,
       helm: {
-        thrust: this.helm.thrust,
-        ballast: this.helm.ballast,
+        thrustNotch: this.helm.thrustNotch,
+        ballastOrder: this.helm.ballastOrder,
         actualThrust: this.helm.actualThrust,
         actualBallast: this.helm.actualBallast,
+        heldDepth: this.helm.heldDepth,
+        trimShort: this.helm.trimShort,
       },
       body: {
         x: this.body.x,
@@ -1133,6 +1150,8 @@ export class Mission {
     this.oxygen.level = state.oxygen
     this.hydraulics.pressure = state.hydraulics
     Object.assign(this.helm, state.helm)
+    // The shared database drops nulls, so a helm that holds no depth yet comes without one
+    this.helm.heldDepth = state.helm.heldDepth ?? null
     Object.assign(this.body, state.body)
     this.hull.strength = state.hull.strength
     this.hull.water = state.hull.water
@@ -1191,19 +1210,20 @@ export class Mission {
           },
         ]
     })
-    const helmPowered = this.isPowered('helm')
-    const leverRate = this.hydraulics.leverRate
-    const tanksBefore = this.helm.actualBallast
-    const steering = this.helm.step(
-      seconds,
-      this.balance.leverSpeed * leverRate,
-      this.balance.ballastFillPerSecond * leverRate,
-      helmPowered,
-    )
-    // Blowing the tanks takes power; flooding them only opens their vents
-    const blowing = this.helm.actualBallast < tanksBefore
+    const before = this.weights
+    const helmStep = this.helm.step(seconds, this.balance, {
+      depth: this.body.depth,
+      velocityY: this.body.velocityY,
+      mass: before.total,
+      displacement: before.displacement,
+    }, {
+      leverRate: this.hydraulics.leverRate,
+      canBlow: this.isPowered('helm'),
+    })
+    // Blowing the tanks takes power, the harder the more; flooding them only opens their vents
+    const blowing = helmStep.blowShare > 0
     const thrust = this.propellerThrust
-    let draw = Math.abs(thrust) * this.balance.thrustDraw + (blowing ? this.balance.blowDraw : 0)
+    let draw = Math.abs(thrust) * this.balance.thrustDraw + helmStep.blowShare * this.balance.blowDraw
     const busy: SystemId[] = thrust !== 0 || blowing ? ['helm'] : []
     for (const [
       system,
@@ -1279,7 +1299,7 @@ export class Mission {
       })
     }
     this.oxygen.step(seconds, this.fireWatch.totalSize)
-    this.hydraulics.step(seconds, steering)
+    this.hydraulics.step(seconds, helmStep.thrustMoved, helmStep.tonnesMoved)
     this.sonar.step(seconds, this.time, this.isPowered('sonar') && this.grid.battery >= this.balance.sonarPingEnergy)
     // Thrown up, the Auto switch pings once the sonar has stood ready a moment, while anyone stands in the control room, as by hand
     if (this.authority && this.sonar.auto && this.sonar.autoDue && this.crewMembers.some((member) => Mission.isIn(member, 'control'))) {
