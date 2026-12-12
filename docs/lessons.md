@@ -50,10 +50,10 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `hullWarning` and `mineShoveSpeed` in `src/game/balance.ts`; `tests/components/rooms/control_room.test.ts`, "should mark the hull gauge red below the hull warning"; `tests/game/mission.test.ts`, "should set off a mine the boat runs into, …" checks the shove.
 - **Seen:** 2026-12-07
 
-#### When a balancing value changes, rewrite every test name, bound, comment and doc that states its old feel or a limit measured against it
+#### When a balancing value changes, rewrite every test name, bound, fixture, comment and doc that states its old feel or a limit measured against it
 
-- **Slip:** raising a full crew's pump from 1.2 to 2 water a second left a test named "about steady" passing by 0.5 under bounds set for the old rate, a comment's "fails from about 1.2" measured with the old pump, and two reasons in the spec and the rejection log that no longer held; caught by review.
-- **Guard:** search the value's name and its old number across `src/`, `tests/` and `docs/`, and re-measure any threshold a comment quotes; `tests/game/mission.test.ts`, "should gain steadily on an open leak for one person pumping in a full crew, …" fails at the old rate, and "should gain even on two open largest breaches …" holds the mine's two-breach claim (one pump lost on two until the user doubled it, the same day).
+- **Slip:** raising a full crew's pump from 1.2 to 2 water a second left a test named "about steady" passing by 0.5 under bounds set for the old rate, a comment's "fails from about 1.2" measured with the old pump, and two reasons in the spec and the rejection log that no longer held; caught by review. Again when the pump tripled: a crew-play test set a room's water to a plain 30 that the faster pump emptied before its run ended, and only the game and room tests had been run; caught by review.
+- **Guard:** search the value's name and its old number across `src/`, `tests/` and `docs/`, re-measure any threshold a comment quotes, and run every test folder that builds a mission (`tests/game`, `tests/components`, `tests/net`), as a fixture's plain number can lean on a rate it never names; `tests/net/snapshot_follower.test.ts`, "should sound each stroke of the player's pump once, …" now sizes its water from the pump rate; `tests/game/mission.test.ts`, "should gain steadily on an open leak for one person pumping in a full crew, …" fails at the old rate, and "should gain even on two open largest breaches …" holds the mine's two-breach claim (one pump lost on two until the user doubled it, the same day).
 - **Seen:** 2026-12-12
 
 #### When several crew members work in one step, a job checked at the step's start checks again for what it takes before taking it

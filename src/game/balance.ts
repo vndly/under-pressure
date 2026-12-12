@@ -137,7 +137,7 @@ const BALANCE_TABLE = {
   smallestLeakSize: 0.2, // the size of the smallest breach, where 1 is the largest
   burstLeakSize: 0.5, // the size of the breach a burst steam pipe opens
   weldHalfSpeedWater: scaled(60, 30), // water in the leak's room at which welding goes at half speed
-  pumpPerSecond: scaled(24, 12), // water the carried pump takes out of its room each second; a full crew's gains even on a mine's two largest breaches
+  pumpPerSecond: scaled(16.8, 8.4), // water the carried pump takes out of its room each second; a full crew's gains even on a mine's two largest breaches
   waterMassAtFull: 60, // tonnes of water aboard at a flood level of 100
   floodWarning: 40, // flood level (every room's water together) at which the flooding alarm lights
 
@@ -221,8 +221,8 @@ export const SONAR_SCOPE_RANGES: readonly number[] = [
 
 /**
  * How much longer each room takes to cross with a tool in hand: the welder and the extinguisher are heavy to carry.
- * A full crew's welder trip from the far end, two largest breaches sealed and pumped dry, still beats a steam burst
- * left unvented (the repairs tests): it fails from about 1.35.
+ * A full crew's welder trip from the far end, two largest breaches sealed and pumped dry, still beats the flood and a
+ * steam burst left unvented (the repairs tests): from about 1.35 the boat floods during the weld.
  */
 export const TOOL_WALK_FACTORS: Record<ToolId, number> = {
   extinguisher: 1.15,

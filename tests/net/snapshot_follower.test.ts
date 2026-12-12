@@ -301,8 +301,10 @@ describe('SnapshotFollower', () => {
     place(pair, 1, 'damage')
     pair.client.takeTool('pump')
     run(pair, 1)
-    pair.host.hull.water.damage = 30
-    pair.client.hull.water.damage = 30
+    // Enough water to pump for longer than the run, however fast the pump
+    const water = pair.host.balance.pumpPerSecond * 5
+    pair.host.hull.water.damage = water
+    pair.client.hull.water.damage = water
     pair.played.length = 0
 
     pair.client.hold({

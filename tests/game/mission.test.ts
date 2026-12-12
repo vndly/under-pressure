@@ -1314,8 +1314,8 @@ describe('Mission', () => {
       })
 
       expect(pumped[0]).toBeLessThan(5)
-      expect(pumped[1]).toBeGreaterThan(7)
-      expect(pumped[1]).toBeLessThan(12)
+      expect(pumped[1]).toBeGreaterThan(11)
+      expect(pumped[1]).toBeLessThan(15)
     })
 
     it('should gain even on two open largest breaches for one person pumping in a full crew', () => {
