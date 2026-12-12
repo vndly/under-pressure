@@ -5,7 +5,7 @@ const MOST_WORKERS = 4 // the most background threads the pool starts, however m
 
 /** A piece sent to a background thread, waiting for its picture. */
 interface PendingPiece {
-  canvas: HTMLCanvasElement // the piece, encoded on the page instead should its thread fail
+  encodeHere: () => Promise<Blob | null> // encodes the piece on the page instead, should its thread fail
   resolve: (blob: Blob | null) => void // hands its picture on
 }
 
@@ -14,6 +14,9 @@ interface Encoder {
   worker: Worker // the thread
   pending: Map<number, PendingPiece> // its pieces under way, by id
 }
+
+/** A piece sent to a thread, but for the id the pool gives it */
+type UnnumberedRequest = EncodeRequest extends infer Request ? Request extends unknown ? Omit<Request, 'id'> : never : never
 
 let encoders: Encoder[] | null = null // the pool, started on the first piece: empty where the browser has no workers
 let nextId = 0 // the id the next piece sent to a thread gets
@@ -26,6 +29,25 @@ function encodeHere(canvas: HTMLCanvasElement): Promise<Blob | null> {
   return new Promise((resolve) => {
     canvas.toBlob(resolve, 'image/png')
   })
+}
+
+/**
+ * Turns a piece drawn from a picture into a PNG picture on the page's own thread, through a canvas; null where it
+ * can't.
+ * @param picture The picture, the piece from its top left corner.
+ * @param width The piece's width, in pixels.
+ * @param height Its height.
+ */
+function encodePictureHere(picture: ImageBitmap, width: number, height: number): Promise<Blob | null> {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (ctx === null) {
+    return Promise.resolve(null)
+  }
+  ctx.drawImage(picture, 0, 0)
+  return encodeHere(canvas)
 }
 
 /**
@@ -45,7 +67,7 @@ function retire(encoder: Encoder): void {
   encoders = (encoders ?? []).filter((other) => other !== encoder)
   encoder.worker.terminate()
   for (const piece of encoder.pending.values()) {
-    void encodeHere(piece.canvas).then(piece.resolve)
+    void piece.encodeHere().then(piece.resolve)
   }
   encoder.pending.clear()
 }
@@ -72,7 +94,7 @@ function startEncoder(): Encoder | null {
     encoder.pending.delete(event.data.id)
     if (event.data.blob === null) {
       // The thread couldn't encode it: this piece and the rest are encoded on the page
-      void encodeHere(piece.canvas).then(piece.resolve)
+      void piece.encodeHere().then(piece.resolve)
       retire(encoder)
     } else {
       piece.resolve(event.data.blob)
@@ -133,6 +155,35 @@ function pixelsOf(canvas: HTMLCanvasElement): ImageData | null {
 }
 
 /**
+ * Sends a piece to a thread to be turned into a PNG picture; encoded on the page instead where the thread can't take
+ * it or fails.
+ * @param encoder The thread.
+ * @param piece The piece, but for its id.
+ * @param handedOver What the request hands over to the thread: unusable here afterwards.
+ * @param here Encodes the piece on the page instead.
+ */
+function sendToThread(encoder: Encoder, piece: UnnumberedRequest, handedOver: Transferable[], here: () => Promise<Blob | null>): Promise<Blob | null> {
+  const id = nextId
+  nextId += 1
+  return new Promise((resolve) => {
+    encoder.pending.set(id, {
+      encodeHere: here,
+      resolve: resolve,
+    })
+    const request: EncodeRequest = {
+      ...piece,
+      id: id,
+    }
+    try {
+      encoder.worker.postMessage(request, handedOver)
+    } catch {
+      encoder.pending.delete(id)
+      void here().then(resolve)
+    }
+  })
+}
+
+/**
  * Turns a canvas into a PNG picture in a background thread where the browser has one, else on the page; null where it
  * can't be made. Keep the canvas until the picture comes: a thread that fails leaves it to be encoded on the page.
  * @param canvas The painted canvas.
@@ -143,24 +194,43 @@ export function encodePng(canvas: HTMLCanvasElement): Promise<Blob | null> {
   if (encoder === undefined || pixels === null) {
     return encodeHere(canvas)
   }
-  const id = nextId
-  nextId += 1
-  return new Promise((resolve) => {
-    encoder.pending.set(id, {
-      canvas: canvas,
-      resolve: resolve,
-    })
-    const request: EncodeRequest = {
-      id: id,
-      width: pixels.width,
-      height: pixels.height,
-      pixels: pixels.data.buffer,
-    }
+  return sendToThread(encoder, {
+    width: pixels.width,
+    height: pixels.height,
+    pixels: pixels.data.buffer,
+  }, [pixels.data.buffer], () => encodeHere(canvas))
+}
+
+/**
+ * Turns a piece drawn on the graphics card, handed over as a picture, into a PNG picture in a background thread where
+ * the browser has one, else on the page; null where it can't be made. The thread gets a copy of the picture and reads
+ * its pixels itself, sparing the page that work; the picture is kept until the PNG comes, so a thread that fails
+ * leaves it to be encoded on the page, then let go.
+ * @param picture The piece from its top left corner, premultiplied as the graphics card draws it.
+ * @param width The piece's width, in pixels: the picture may be larger, and is cut to it.
+ * @param height Its height.
+ */
+export async function encodePicture(picture: ImageBitmap, width: number, height: number): Promise<Blob | null> {
+  let copy: ImageBitmap | null = null
+  if (leastBusy() !== undefined) {
     try {
-      encoder.worker.postMessage(request, [pixels.data.buffer])
+      copy = await createImageBitmap(picture)
     } catch {
-      encoder.pending.delete(id)
-      void encodeHere(canvas).then(resolve)
+      copy = null
     }
-  })
+  }
+  // Picked once the copy is made: a thread that failed meanwhile has left the pool, and would never answer
+  const encoder = leastBusy()
+  if (encoder === undefined) {
+    copy?.close()
+  }
+  const blob = encoder === undefined || copy === null ?
+    await encodePictureHere(picture, width, height) :
+    await sendToThread(encoder, {
+      width: width,
+      height: height,
+      picture: copy,
+    }, [copy], () => encodePictureHere(picture, width, height))
+  picture.close()
+  return blob
 }

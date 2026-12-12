@@ -209,11 +209,13 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/rooms/control_room.test.ts`, "should keep the ping button's lamps dark through the wait once the sonar loses its power", "… while the battery can't pay for the next ping" and "should put the Auto lamp out while the sonar has no power, the switch still up"; `tests/components/rooms/engine_room.test.ts`, "should dim every panel in a blackout, leaving the valves working by hand" and "should put both reactor lamps out while the reactor gauges have no power"; `tests/components/rooms/pilot_station.test.ts`, "should put the Hydraulics lamp out while the helm has no power, …"; `tests/components/rooms/maintenance_room.test.ts`, "should read zero on both dials in a blackout"; `tests/components/rooms/mining_room.test.ts`, "should put the Steady lamp out while the arm has no power, …", "should darken the arm, its lamps out and its button dead, …" and "should dim the fuel panel in a blackout, leaving the burn and dump buttons working by hand"; `tests/components/rooms/system_panel.test.ts`, "should put its breaker lamp out in a blackout, …".
 - **Seen:** 2026-12-06, 2026-12-08
 
-#### After every await in a screen's handler, check the screen is still there before it navigates, and forget a cached connection that failed
+#### After every await, check that what was picked before it still stands: the screen before it navigates, a thread before it is sent work; and forget a cached connection that failed
 
 - **Bug:** the Join panel's lookup and the home screen's Create crew went on to their crew after the player had already gone elsewhere, holding up the mission they chose with a Leave question; the panel also kept a failed connection, so its "Try again" never tried again. Both caught by review.
 - **Guard:** a `gone` flag checked after the awaits, and a connection promise cleared on failure (`src/components/crew/join_panel.vue`, `src/components/screens/home_screen.vue`); `tests/components/crew/join_panel.test.ts`, "should not go to a crew whose code was looked up after the panel has gone" and "should try the crews' database again after it couldn't be reached, …"; `tests/components/screens/home_screen.test.ts`, "should not go to a crew created after the home screen has gone".
-- **Seen:** 2026-12-11
+- **Bug:** the encoder pool's picture entry picked its thread, then waited for the picture's copy; a thread that failed meanwhile left the pool, and the piece sent to it waited forever, as a stopped thread drops its messages. Caught by review before it shipped.
+- **Guard:** the thread is picked once the copy is made (`encodePicture` in `src/components/rooms/png_encoder.ts`); `tests/components/rooms/png_encoder.test.ts`, "should encode the picture on the page when its thread fails while the picture is being copied", hangs without it.
+- **Seen:** 2026-12-11, 2026-12-12
 
 #### Take a one-off message off the history entry once it is shown: Back and a reload bring the entry's state back
 

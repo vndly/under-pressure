@@ -11,7 +11,7 @@ import {Random} from '@/game/random'
  * How worn the panels are, each amount from 0 to 1: 90% of the panel finish review's amounts, as set for the panels
  * in the wear lab
  */
-const FINISH = {
+export const FINISH = {
   relief: 0.18, // how deep the wrinkle reads: 30% of the review's, as set for the wrinkle paint in the wear lab
   edges: 0.45, // paint rubbed off the edges and corners
   chips: 0.27, // flakes knocked out of the paint
@@ -23,8 +23,8 @@ const FINISH = {
 
 export const TEXTURE_TILE_SIZE = 256 // the wrinkle tile's size on the page, in CSS pixels
 const PATTERN = 1 // which wear of many; the same for every panel, each panel's name sets its own
-const EDGE_REACH = 26 // the furthest in from an edge the paint is worn
-const RUB_REACH = 30 // the furthest from a control the paint is rubbed thin
+export const EDGE_REACH = 26 // the furthest in from an edge the paint is worn
+export const RUB_REACH = 30 // the furthest from a control the paint is rubbed thin
 const TILE_ROWS_A_STEP = 4 // rows of the wrinkle tile worked out between pauses: few, as the first run is slow
 
 /** A control on a panel, in CSS pixels from the panel's top left corner */
@@ -95,6 +95,32 @@ export interface PaintSurface {
   bare: number // bare steel showing through
 }
 
+/** Random values on a lattice that wraps every periodX by periodY cells, which value noise eases between */
+export interface Lattice {
+  periodX: number // cells across before it wraps
+  periodY: number // cells down before it wraps
+  values: Float32Array // each cell's value, from 0 to 1, row by row
+}
+
+/** The lattices the wrinkle tile is worked out from, in the order they are drawn from its seed */
+export interface WrinkleLattices {
+  fine: Lattice // the ridges
+  finer: Lattice // the smaller ridges between them
+  warpX: Lattice // the slow warp across
+  warpY: Lattice // the slow warp down
+  flake: Lattice // the fine flake in the paint
+}
+
+/** What a panel's paint surface and grime are worked out from at each point, for a painter that works them out itself */
+export interface PanelField {
+  noise: Lattice // the coarser noise
+  detail: Lattice // the finer noise
+  offsetX: number // where the panel's noise starts across, in cells
+  offsetY: number // where it starts down
+  corner: number // the radius of the panel's rounded corners
+  controls: ControlSpot[] // where its controls are
+}
+
 /** The wear of one panel */
 export interface PanelWear {
   chips: Chip[]
@@ -103,6 +129,7 @@ export interface PanelWear {
   blooms: Bloom[]
   surfaceAt: (x: number, y: number) => PaintSurface // how the paint at a point is worn
   grimeAt: (x: number, y: number) => number // the grime's opacity at a point, from 0 to 1
+  field: PanelField // what surfaceAt and grimeAt work from
 }
 
 /** A control's centre and reach */
@@ -155,17 +182,32 @@ function cover(under: number, over: number): number {
 }
 
 /**
- * Value noise on a lattice that wraps every `periodX` by `periodY` cells, so a tile made of it repeats seamlessly;
- * gives a number from 0 to 1 at a point measured in cells.
+ * A lattice of random values that wraps every `periodX` by `periodY` cells.
  * @param periodX Cells across before it wraps.
  * @param periodY Cells down before it wraps.
  * @param random Where the lattice's values come from.
  */
-function latticeNoise(periodX: number, periodY: number, random: Random): (u: number, v: number) => number {
+function latticeOf(periodX: number, periodY: number, random: Random): Lattice {
   const values = new Float32Array(periodX * periodY)
   for (let i = 0; i < values.length; i++) {
     values[i] = random.next()
   }
+  return {
+    periodX: periodX,
+    periodY: periodY,
+    values: values,
+  }
+}
+
+/**
+ * Value noise on a lattice, so a tile made of it repeats seamlessly; gives a number from 0 to 1 at a point measured in
+ * cells.
+ * @param lattice The lattice.
+ */
+function noiseOn(lattice: Lattice): (u: number, v: number) => number {
+  const {
+    periodX, periodY, values,
+  } = lattice
   return (u, v) => {
     const cellX = Math.floor(u)
     const cellY = Math.floor(v)
@@ -201,20 +243,37 @@ export function wrinkleTile(pixels: number): Float32Array {
 }
 
 /**
+ * The lattices the wrinkle tile is worked out from: ridges about 4 CSS pixels apart, smaller ones between them, a warp
+ * of about five ridges' cells, and a flake four times as fine; the same every time.
+ */
+export function wrinkleLattices(): WrinkleLattices {
+  const random = new Random(seedOf(`wrinkle-${PATTERN}`))
+  const ridges = Math.round(TEXTURE_TILE_SIZE / 4.2)
+  const warpCells = Math.round(ridges / 5)
+  return {
+    fine: latticeOf(ridges, ridges, random),
+    finer: latticeOf(ridges * 2, ridges * 2, random),
+    warpX: latticeOf(warpCells, warpCells, random),
+    warpY: latticeOf(warpCells, warpCells, random),
+    flake: latticeOf(ridges * 4, ridges * 4, random),
+  }
+}
+
+/**
  * The wrinkle tile worked out a few rows a step, so a caller can let frames go by between steps; returns the tile
  * once done.
  * @param pixels The tile's width and height in device pixels, for TEXTURE_TILE_SIZE CSS pixels.
  */
 export function* wrinkleTileSteps(pixels: number): Generator<undefined, Float32Array, undefined> {
   const size = Math.max(16, Math.round(pixels))
-  const random = new Random(seedOf(`wrinkle-${PATTERN}`))
-  const ridges = Math.round(TEXTURE_TILE_SIZE / 4.2)
-  const fine = latticeNoise(ridges, ridges, random)
-  const finer = latticeNoise(ridges * 2, ridges * 2, random)
-  const warpCells = Math.round(ridges / 5)
-  const warpX = latticeNoise(warpCells, warpCells, random)
-  const warpY = latticeNoise(warpCells, warpCells, random)
-  const flake = latticeNoise(ridges * 4, ridges * 4, random)
+  const lattices = wrinkleLattices()
+  const ridges = lattices.fine.periodX
+  const warpCells = lattices.warpX.periodX
+  const fine = noiseOn(lattices.fine)
+  const finer = noiseOn(lattices.finer)
+  const warpX = noiseOn(lattices.warpX)
+  const warpY = noiseOn(lattices.warpY)
+  const flake = noiseOn(lattices.flake)
 
   const height = new Float32Array(size * size)
   const albedo = new Float32Array(size * size)
@@ -363,10 +422,20 @@ export function wornSpans(y: number, width: number, height: number, controls: Co
 export function panelWear(width: number, height: number, controls: ControlSpot[], name: string, corner: number): PanelWear {
   const random = new Random(seedOf(`${name}-${PATTERN}`))
   const noiseRandom = new Random(seedOf(`${name}-${PATTERN}-noise`))
-  const noise = latticeNoise(97, 89, noiseRandom)
-  const detail = latticeNoise(101, 103, noiseRandom)
+  const noiseLattice = latticeOf(97, 89, noiseRandom)
+  const detailLattice = latticeOf(101, 103, noiseRandom)
+  const noise = noiseOn(noiseLattice)
+  const detail = noiseOn(detailLattice)
   const offsetX = random.next() * 500
   const offsetY = random.next() * 500
+  const field: PanelField = {
+    noise: noiseLattice,
+    detail: detailLattice,
+    offsetX: offsetX,
+    offsetY: offsetY,
+    corner: corner,
+    controls: controls,
+  }
   const reaches: Reach[] = controls.map((spot) => ({
     spot: spot,
     x: spot.x + spot.width / 2,
@@ -471,6 +540,7 @@ export function panelWear(width: number, height: number, controls: ControlSpot[]
       blooms: [],
       surfaceAt: surfaceAt,
       grimeAt: grimeAt,
+      field: field,
     }
   }
 
@@ -480,6 +550,7 @@ export function panelWear(width: number, height: number, controls: ControlSpot[]
     scratches: scratchesOf(width, height, reaches, random),
     surfaceAt: surfaceAt,
     grimeAt: grimeAt,
+    field: field,
   }
 }
 

@@ -1,4 +1,4 @@
-import {describe, it, expect, vi, afterEach, type MockInstance} from 'vitest'
+import {describe, it, expect, vi, afterEach, type Mock, type MockInstance} from 'vitest'
 import type {EncodeAnswer, EncodeRequest} from '@/components/rooms/png_encoder_worker'
 
 const started: FakeWorker[] = [] // every stand-in thread started, in order
@@ -92,6 +92,7 @@ function enableThreads(cores: number): {here: Blob,
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores)
   const context = {
     getImageData: (_: number, __: number, width: number, height: number) => new ImageData(width, height),
+    drawImage: () => undefined,
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
   const here = new Blob(['encoded on the page'])
@@ -114,6 +115,61 @@ function canvasOf(width: number, height: number): HTMLCanvasElement {
   canvas.width = width
   canvas.height = height
   return canvas
+}
+
+/**
+ * The pixels a piece sent to a thread holds, failing the test where it was sent as a picture.
+ * @param request The piece.
+ */
+function pixelsSent(request: EncodeRequest): ArrayBuffer {
+  if (!('pixels' in request)) {
+    throw new Error('The piece was sent as a picture, not as pixels')
+  }
+  return request.pixels
+}
+
+/**
+ * The picture a piece sent to a thread holds, failing the test where it was sent as pixels.
+ * @param request The piece.
+ */
+function pictureSent(request: EncodeRequest): ImageBitmap {
+  if (!('picture' in request)) {
+    throw new Error('The piece was sent as pixels, not as a picture')
+  }
+  return request.picture
+}
+
+/**
+ * A stand-in picture drawn on the graphics card, and the spy that tells whether it was let go.
+ * @param name Tells it from its copies.
+ */
+function pictureOf(name: string): {picture: ImageBitmap,
+  close: Mock} {
+  const close = vi.fn()
+  const picture = {
+    name: name,
+    width: 384,
+    height: 384,
+    close: close,
+  }
+  return {
+    picture: picture,
+    close: close,
+  }
+}
+
+/**
+ * Lets the page copy pictures, each copy a stand-in of its own.
+ * @returns The copies made, in order.
+ */
+function enableCopies(): ImageBitmap[] {
+  const copies: ImageBitmap[] = []
+  vi.stubGlobal('createImageBitmap', () => {
+    const copy = pictureOf(`copy ${copies.length}`).picture
+    copies.push(copy)
+    return Promise.resolve(copy)
+  })
+  return copies
 }
 
 /**
@@ -141,7 +197,7 @@ describe('png_encoder', () => {
       const request = firstRequest(workerAt(0))
       expect(request.width).toBe(30)
       expect(request.height).toBe(20)
-      expect(request.pixels.byteLength).toBe(30 * 20 * 4)
+      expect(pixelsSent(request).byteLength).toBe(30 * 20 * 4)
       const made = new Blob(['encoded in the thread'])
       workerAt(0).answer(request.id, made)
       const blob = await picture
@@ -235,6 +291,111 @@ describe('png_encoder', () => {
       widths.forEach((width, i) => {
         expect(answers[i]).toBe(made.get(width))
       })
+    })
+  })
+
+  describe('encodePicture', () => {
+    it('should hand a copy of the picture to a background thread, letting the page\'s go once encoded', async () => {
+      const {
+        encodeHere,
+      } = enableThreads(8)
+      const copies = enableCopies()
+      const encoder = await freshEncoder()
+      const {
+        picture,
+        close,
+      } = pictureOf('drawn')
+      const encoded = encoder.encodePicture(picture, 300, 200)
+      await vi.waitFor(() => {
+        expect(workerAt(0).received).toHaveLength(1)
+      })
+      const request = firstRequest(workerAt(0))
+      expect(request.width).toBe(300)
+      expect(request.height).toBe(200)
+      expect(pictureSent(request)).toBe(copies[0])
+      expect(close).not.toHaveBeenCalled()
+      const made = new Blob(['encoded in the thread'])
+      workerAt(0).answer(request.id, made)
+      expect(await encoded).toBe(made)
+      expect(close).toHaveBeenCalled()
+      expect(encodeHere).not.toHaveBeenCalled()
+    })
+
+    it('should encode the picture on the page where workers are missing', async () => {
+      const {
+        here,
+      } = enableThreads(8)
+      vi.stubGlobal('Worker', undefined)
+      enableCopies()
+      const encoder = await freshEncoder()
+      const {
+        picture,
+        close,
+      } = pictureOf('drawn')
+      expect(await encoder.encodePicture(picture, 300, 200)).toBe(here)
+      expect(started).toHaveLength(0)
+      expect(close).toHaveBeenCalled()
+    })
+
+    it('should encode the picture on the page when its thread fails', async () => {
+      const {
+        here,
+      } = enableThreads(8)
+      enableCopies()
+      const encoder = await freshEncoder()
+      const {
+        picture,
+        close,
+      } = pictureOf('drawn')
+      const encoded = encoder.encodePicture(picture, 300, 200)
+      await vi.waitFor(() => {
+        expect(workerAt(0).received).toHaveLength(1)
+      })
+      workerAt(0).fail()
+      expect(await encoded).toBe(here)
+      expect(workerAt(0).terminated).toBe(true)
+      expect(close).toHaveBeenCalled()
+    })
+
+    it('should encode the picture on the page when its thread fails while the picture is being copied', async () => {
+      const {
+        here,
+      } = enableThreads(2)
+      const copies: ((copy: ImageBitmap) => void)[] = []
+      vi.stubGlobal('createImageBitmap', () => new Promise<ImageBitmap>((resolve) => {
+        copies.push(resolve)
+      }))
+      const encoder = await freshEncoder()
+      const first = encoder.encodePicture(pictureOf('first').picture, 300, 200)
+      const second = encoder.encodePicture(pictureOf('second').picture, 300, 200)
+      copies[0]?.(pictureOf('first copy').picture)
+      await vi.waitFor(() => {
+        expect(workerAt(0).received).toHaveLength(1)
+      })
+      // The only thread fails on the first picture while the second is still being copied
+      workerAt(0).answer(firstRequest(workerAt(0)).id, null)
+      expect(await first).toBe(here)
+      copies[1]?.(pictureOf('second copy').picture)
+      expect(await second).toBe(here)
+      expect(workerAt(0).received).toHaveLength(1)
+    })
+
+    it('should encode the picture on the page where it can\'t be copied for a thread', async () => {
+      const {
+        here,
+      } = enableThreads(8)
+      vi.stubGlobal('createImageBitmap', () => Promise.reject(new Error('no copy')))
+      const encoder = await freshEncoder()
+      expect(await encoder.encodePicture(pictureOf('drawn').picture, 300, 200)).toBe(here)
+      expect(workerAt(0).received).toHaveLength(0)
+    })
+
+    it('should give no picture where the page can\'t paint it and has no workers', async () => {
+      enableThreads(8)
+      vi.stubGlobal('Worker', undefined)
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      const encoder = await freshEncoder()
+      expect(await encoder.encodePicture(pictureOf('drawn').picture, 300, 200)).toBeNull()
     })
   })
 })

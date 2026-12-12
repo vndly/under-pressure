@@ -1,9 +1,14 @@
-/** A piece's pixels sent to a background thread to be turned into a PNG picture. */
-export interface EncodeRequest {
+/** A piece sent to a background thread to be turned into a PNG picture: its pixels, or a picture to draw them from. */
+export type EncodeRequest = {
   id: number // tells the piece's answer from the others under way
   width: number // pixels across
   height: number // pixels down
   pixels: ArrayBuffer // the piece's pixels, four bytes each (red, green, blue, alpha), row by row, transferred
+} | {
+  id: number // tells the piece's answer from the others under way
+  width: number // pixels across
+  height: number // pixels down
+  picture: ImageBitmap // the piece from its top left corner, cut to its width and height, transferred
 }
 
 /** A background thread's answer to a piece: its PNG picture, or null where it couldn't be made. */
@@ -19,8 +24,9 @@ interface WorkerScope {
 }
 
 /**
- * Turns a piece's pixels into a PNG picture on a canvas of its own; null where the thread can't.
- * @param request The piece's pixels and size.
+ * Turns a piece's pixels, or the picture it is drawn from, into a PNG picture on a canvas of its own; null where the
+ * thread can't.
+ * @param request The piece's pixels or picture, and its size.
  */
 async function encode(request: EncodeRequest): Promise<Blob | null> {
   try {
@@ -29,7 +35,12 @@ async function encode(request: EncodeRequest): Promise<Blob | null> {
     if (ctx === null) {
       return null
     }
-    ctx.putImageData(new ImageData(new Uint8ClampedArray(request.pixels), request.width, request.height), 0, 0)
+    if ('picture' in request) {
+      ctx.drawImage(request.picture, 0, 0)
+      request.picture.close()
+    } else {
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(request.pixels), request.width, request.height), 0, 0)
+    }
     return await canvas.convertToBlob({
       type: 'image/png',
     })

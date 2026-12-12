@@ -1,8 +1,5 @@
-11. **What'Sub** — Crew a rusting submarine, manage its systems and bring seafloor treasure back. Diving outside and upgrading the boat are a bigger part of the loop. [Steam](https://store.steampowered.com/app/4269100/)
-12. **Darkwater** — Hands-on piloting, sonar and repairs between outpost scavenging and submarine fights. [Steam](https://store.steampowered.com/app/619540/Darkwater/)
 13. **Sunken Choir** — Crewmates split helm, sonar and system upkeep while gathering resources, repairing damage and fighting floods. [Steam](https://store.steampowered.com/app/5512970)
-14. **Magnavis** — A crew splits steering, radar, engine and oxygen duties and welds leaks during cave expeditions. [Steam](https://store.steampowered.com/app/3474070/Magnavis/)
-15. **Sub Optimal Co.** — Separate consoles, sonar-guided cave navigation and a retrieve-and-return objective, with lighter repair demands. [Steam](https://store.steampowered.com/app/3103040/Sub_Optimal_Co/)
+
 16. **SpaceCoop — Mission 01: The Last Way Home** — One to four players operate and repair a spacecraft through a single trip home. [Developer page](https://dgenit.itch.io/spacecoop)
 17. **Airship** — The announced design splits piloting, navigation, boiler operation and mining across stations, with rewards tied to getting back to port. [Steam](https://store.steampowered.com/app/2985860/Airship/)
 18. **Pressure Express** — Co-op submarine freight with pressure, flooding, fires and maintenance during delivery. [Steam](https://store.steampowered.com/app/5136410/Pressure_Express/) · [Prototype](https://eugola.itch.io/pressure-express-prototype)

@@ -353,6 +353,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user had it taken off both, the joining card included, once option C was built.
 - **Instead:** the card alone over the photograph: the loading screen's bar and status line, and the lobby's sonar while joining, then its chart, code and seats, with Leave under the card. Only the home and name screens show the game's name.
 
+### A shorter hold of the full loading bar (100 ms), or keeping today's run-out after the last room
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over when planning the faster loading (stage 3); 200 ms is the hold the lessons' guard was set at so the bar is seen full, and today's glide of about 0.35 s after the last room wastes time.
+- **Instead:** the bar reaches the end about 0.1–0.15 s after the last room and still shows full for 200 ms; a loading that never showed its card skips the hold.
+
 ### A red mark on each cargo gauge that moves with the hold's free space
 
 - **Date:** 2026-12-09
