@@ -836,6 +836,24 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wanted words a player without a navy glossary understands; Astern is jargon, and Ahead beside Full doesn't say which is faster.
 - **Instead:** Reverse, Stop, Forward, Full. Passed over: Astern · Stop · Ahead · Full (the first build), Reverse · Stop · Slow · Fast, Reverse · Stop · Forward · Fast, Back · Stop · Slow · Full, Reverse · Stop · Half · Full, Back · Stop · Go · Fast, and Reverse · Idle · Cruise · Full.
 
+### Other kinds of helm control: order telegraph dials, one gated quadrant plate, a thrust lever lying on its side, rotary selector knobs
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over in the helm levers review (https://claude.ai/artifact/MiTMDUdexJrsusziMqGErb, round 1); the user likes today's vertical quadrant levers best and wants only their handle and details varied, not another kind of control.
+- **Instead:** the two notched quadrant levers stay; a second round varies their handles and the plate around the notches.
+
+### Other handles on the quadrant levers: today's bar grip, a wide T-grip with finger ridges, a toothed slot with a brass latch, a different grip per lever, a cream scale card
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over in the helm levers review (https://claude.ai/artifact/MiTMDUdexJrsusziMqGErb, round 2); the user took the ball knob as the base for the next round.
+- **Instead:** a round bakelite ball knob on both levers, with a third round varying its details.
+
+### Details on the helm's ball knob: a brass collar, a cream index band, a knob on a brass stem, a flattened knob, a red ballast knob
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over in the helm levers review (https://claude.ai/artifact/MiTMDUdexJrsusziMqGErb, round 3, mixer included); the user chose the plain ball knob.
+- **Instead:** option A, a plain round bakelite knob of the same size on both levers, with nothing added.
+
 ### A light boat as fast as its weight allows
 
 - **Date:** 2026-12-07
