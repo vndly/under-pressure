@@ -137,7 +137,7 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Warn on what would last, not on a swing the game makes on purpose
 
 - **Bug:** the Trim lamp went amber whenever the tanks neared full, which every solo dive takes them to for a moment, so the warning lit on every dive; found in the browser check.
-- **Guard:** the lamp reads the water that would hold the boat level, not the water a dive has in the tanks (`trimState` in `src/game/mission.ts`); `tests/game/mission.test.ts`, "should warn on the Trim lamp once holding the boat level would take the tanks near empty, not while a dive floods them".
+- **Guard:** the lamp read the water that would hold the boat level, not the water a dive had in the tanks, with a test that a dive left it dark; both went with the lamp, which the user removed the same day, so no code holds this rule now.
 - **Seen:** 2026-12-12
 
 ### Interface
@@ -256,8 +256,8 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 #### Size a fixed-width text column, or anything set beside text, for the widest value it can show, not the one on screen
 
 - **Bug:** the dev readout's columns were 14 characters wide, so a frame time of 100 ms or more ("Frame 100.0 ms") would have run straight into the "Step" label beside it. Caught in the browser before it shipped.
-- **Guard:** the readout always puts a space between its columns, whatever the first one holds (`src/components/dev/performance_view.vue`); `tests/components/dev/performance_view.test.ts`, "should keep a space between the columns for the longest frame time", checks 1000 ms, the longest gap a sample keeps. In the lobby, below 30rem the sonar sits above the code (`src/components/crew/crew_lobby.vue`), checked in frames 320 and 360 px wide with "WWWW", as happy-dom lays out no CSS. Again on 2026-12-09, when the columns were laid out anew 15 characters wide on the assumption that 999.9 ms was the longest: a sample keeps gaps of exactly 1000 ms; caught by review. Again when the crew lobby, while joining, set the code's plate beside the sonar, sized by "HF7M": a code of wide letters ("WWWW", 211 px) overflowed the card on a 360 px phone; caught by review and measured for every letter a code can hold.
-- **Seen:** 2026-12-09, 2026-12-11
+- **Guard:** the readout always puts a space between its columns, whatever the first one holds (`src/components/dev/performance_view.vue`); `tests/components/dev/performance_view.test.ts`, "should keep a space between the columns for the longest frame time", checks 1000 ms, the longest gap a sample keeps. In the lobby, below 30rem the sonar sits above the code (`src/components/crew/crew_lobby.vue`), checked in frames 320 and 360 px wide with "WWWW", as happy-dom lays out no CSS. Again on 2026-12-09, when the columns were laid out anew 15 characters wide on the assumption that 999.9 ms was the longest: a sample keeps gaps of exactly 1000 ms; caught by review. Again when the crew lobby, while joining, set the code's plate beside the sonar, sized by "HF7M": a code of wide letters ("WWWW", 211 px) overflowed the card on a 360 px phone; caught by review and measured for every letter a code can hold. Again on 2026-12-12, when the thrust lever's notches were renamed Reverse and Forward: the lever's engraved names were sized for Astern, so Forward ran past the quadrant plate's left edge; caught in the browser and measured for every name, now set at 9 px (`src/components/controls/control_lever.vue`).
+- **Seen:** 2026-12-09, 2026-12-11, 2026-12-12
 
 #### When a change alters what a component shows, search every test for that text and its classes, not only the component's own tests
 

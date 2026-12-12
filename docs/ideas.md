@@ -11,6 +11,7 @@
 ---
 
 - apocalypse review
+- when mining, the gauge only moves at the end
 - improve map selector to see the map bigger
 - nickel and cobalt?
 - create new maps (create labyrinth map)
@@ -64,5 +65,6 @@ If a mission is completed, the cargo can be sold.
 - Better cooling
 - Faster mining
 - Buy an automatic crew member
+- Longer reach to mine
 - Repair the boath from the previous mission
 - Increase max depth (to be able to play some missions)

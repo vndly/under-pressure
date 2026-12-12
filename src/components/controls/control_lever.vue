@@ -7,7 +7,7 @@ import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 
-/** A named setting engraved beside the slot, such as Ahead, Stop or Astern */
+/** A named setting engraved beside the slot, such as Forward, Stop or Reverse */
 interface LeverMark {
   value: number // the setting it names
   label: string // the name, engraved beside the slot
@@ -288,7 +288,7 @@ const actualStyle = computed(() => ({
 
       <g v-for="mark in placedMarks" :key="mark.label">
         <line class="control-lever-mark-tick" x1="42" :y1="mark.y" x2="53" :y2="mark.y" />
-        <text class="control-lever-mark-label" x="39" :y="mark.y">{{ mark.label }}</text>
+        <text class="control-lever-mark-label" x="40" :y="mark.y">{{ mark.label }}</text>
       </g>
 
       <WearPieces :pieces="wear.fixed" />
@@ -375,7 +375,8 @@ const actualStyle = computed(() => ({
 .control-lever-mark-label {
   fill: var(--color-engraving);
   font-family: var(--font-label);
-  font-size: 10px;
+  /* Small enough that the longest name, Forward, stays on the quadrant plate */
+  font-size: 9px;
   letter-spacing: 0.04em;
   text-anchor: end;
   dominant-baseline: central;

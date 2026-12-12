@@ -380,21 +380,6 @@ export class Mission {
     return this.balance.emergencyLampsOnStrip >= 1
   }
 
-  /**
-   * What the helm's Trim lamp shows: short while the trim can't do what the ballast lever orders, near while the water
-   * that would hold the boat level (not what a dive or a climb has in the tanks now) is within a warning share of empty
-   * or full, ok otherwise.
-   */
-  get trimState(): 'ok' | 'near' | 'short' {
-    if (this.helm.trimShort) {
-      return 'short'
-    }
-    const weights = this.weights
-    const level = (weights.ballast - weights.imbalance) / weights.ballastCapacity
-    const warning = this.balance.trimWarningShare
-    return level < warning || level > 1 - warning ? 'near' : 'ok'
-  }
-
   /** Where the boat is against its depth limit */
   get depthState(): 'safe' | 'near' | 'below' {
     const limit = this.balance.depthLimit
@@ -1081,7 +1066,6 @@ export class Mission {
         actualThrust: this.helm.actualThrust,
         actualBallast: this.helm.actualBallast,
         heldDepth: this.helm.heldDepth,
-        trimShort: this.helm.trimShort,
       },
       body: {
         x: this.body.x,

@@ -1455,7 +1455,7 @@ describe('Mission', () => {
       expect(mission.helm.actualBallast).toBeGreaterThan(mission.balance.ballastStartFill)
     })
 
-    it('should let the boat sink once the tanks are empty and still can\'t make up for the flood water, and say so', () => {
+    it('should let the boat sink once the tanks are empty and still can\'t make up for the flood water', () => {
       const mission = testMission()
       const start = mission.body.depth
       // A full hold and more flood water than all the water in the tanks, though not enough to lose the boat
@@ -1469,28 +1469,7 @@ describe('Mission', () => {
       run(mission, 10)
 
       expect(mission.helm.actualBallast).toBe(0)
-      expect(mission.trimState).toBe('short')
       expect(mission.body.depth).toBeGreaterThan(start + 5)
-    })
-
-    it('should warn on the Trim lamp once holding the boat level would take the tanks near empty, not while a dive floods them', () => {
-      const mission = testMission()
-      walk(mission, 'pilot')
-      mission.setBallast('dive')
-      run(mission, 10)
-      expect(mission.helm.actualBallast).toBeGreaterThan(1 - mission.balance.trimWarningShare)
-      expect(mission.trimState).toBe('ok')
-
-      // A full hold and flood water leave under a tenth of the tanks to hold the boat level with
-      mission.setBallast('level')
-      mission.cargo.add('uranium')
-      mission.cargo.add('uranium')
-      mission.cargo.add('uranium')
-      mission.cargo.add('platinum')
-      mission.hull.water.engine = 25
-      run(mission, 10)
-      expect(mission.helm.actualBallast).toBeLessThan(mission.balance.trimWarningShare)
-      expect(mission.trimState).toBe('near')
     })
 
     it('should dive and climb at the dive rate on the ballast lever\'s orders', () => {

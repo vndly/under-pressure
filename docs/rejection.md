@@ -813,8 +813,8 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Instead:** for each question, the choice made, over the ones passed over:
   - Level: holds the depth with an automatic trim, limited only by the tanks, hydraulic pressure and the power to blow, over Level shutting the tanks so weight still drifts the boat, and over a trim slow enough that a sudden load or leak pulls the boat down for a while.
   - Reaching a depth: Dive and Rise at a steady rate, with Level holding where the boat comes to rest so it must be thrown early, over Level stopping the boat dead, and over a depth dial the boat goes to by itself.
-  - Thrust: Astern (half astern), Stop, Ahead (half) and Full, over Reverse at full astern, and over five notches with a Full astern.
-  - Gauges: a tank fill gauge in the buoyancy gauge's place and a Trim lamp, over keeping the buoyancy gauge with the lamp, and over the tank gauge with no lamp.
+  - Thrust: Astern (half astern), Stop, Ahead (half) and Full (renamed Reverse, Stop, Forward, Full the same day: see the thrust names entry), over Reverse at full astern, and over five notches with a Full astern.
+  - Gauges: a tank fill gauge in the buoyancy gauge's place and a Trim lamp (the lamp cut once built, the same day: see the next entry), over keeping the buoyancy gauge with the lamp, and over the tank gauge with no lamp.
   - Trim cost: hydraulic pressure and power by the water moved, over the flat drain while the tanks move, and over a free trim at Level.
   - Ballast names: Dive, Level, Rise, over Down, Level, Up, and over Flood, Hold, Blow.
 
@@ -823,6 +823,18 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-12
 - **Why cut:** passed over in the helm orders review (https://claude.ai/artifact/3C4PVtzYAuBUv9g1gdEQAo); the user wants the control room to order a true depth ("level at 250").
 - **Instead:** true depth lines across the scope that scroll as the boat dives (option D), and Dive and Rise at 1.5 m/s with a 3 s stopping time, from its mixer.
+
+### A brass pointer on the notched thrust lever, and a Trim lamp at the helm
+
+- **Date:** 2026-12-12
+- **Why cut:** the user had both removed from the notched helm once built; the pointer showed the thrust lagging its notch, and the lamp warned while the water holding the boat level neared empty or full and flashed while the trim couldn't hold.
+- **Instead:** notched levers with no pointer, and only the Hydraulics lamp under them; the speed, Tanks and depth gauges show what the thrust and the trim have done.
+
+### Other names for the thrust lever's notches: Astern, Stop, Ahead, Full and others
+
+- **Date:** 2026-12-12
+- **Why cut:** the user wanted words a player without a navy glossary understands; Astern is jargon, and Ahead beside Full doesn't say which is faster.
+- **Instead:** Reverse, Stop, Forward, Full. Passed over: Astern · Stop · Ahead · Full (the first build), Reverse · Stop · Slow · Fast, Reverse · Stop · Forward · Fast, Back · Stop · Slow · Full, Reverse · Stop · Half · Full, Back · Stop · Go · Fast, and Reverse · Idle · Cruise · Full.
 
 ### A light boat as fast as its weight allows
 

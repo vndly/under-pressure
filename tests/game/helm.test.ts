@@ -202,17 +202,16 @@ describe('Helm', () => {
       expect(subject.helm.heldDepth).toBeNull()
     })
 
-    it('should let the boat sink once the tanks are empty and still can\'t make up for the weight, and say so', () => {
+    it('should let the boat sink once the tanks are empty and still can\'t make up for the weight', () => {
       const subject = boat()
 
       run(subject, 30, () => 100)
 
       expect(subject.helm.actualBallast).toBe(0)
-      expect(subject.helm.trimShort).toBe(true)
       expect(subject.body.depth).toBeGreaterThan(230)
     })
 
-    it('should flood the tanks but not blow them without power, and say when it can\'t hold', () => {
+    it('should flood the tanks but not blow them without power, letting a heavier boat sink', () => {
       const subject = boat()
       const noPower = {
         leverRate: 1,
@@ -221,17 +220,15 @@ describe('Helm', () => {
 
       run(subject, 5, () => -10, noPower)
       expect(subject.helm.actualBallast).toBeGreaterThan(subject.balance.ballastStartFill)
-      expect(subject.helm.trimShort).toBe(false)
 
       const flooded = subject.helm.actualBallast
       const blown = run(subject, 20, () => 10, noPower)
       expect(subject.helm.actualBallast).toBe(flooded)
       expect(blown.moved).toBe(0)
-      expect(subject.helm.trimShort).toBe(true)
       expect(subject.body.depth).toBeGreaterThan(220)
     })
 
-    it('should move no water with no hydraulic pressure, and say so once the boat needs it', () => {
+    it('should move no water with no hydraulic pressure, letting a heavier boat sink', () => {
       const subject = boat()
       const frozen = {
         leverRate: 0,
@@ -241,7 +238,7 @@ describe('Helm', () => {
       const moved = run(subject, 10, () => 10, frozen)
 
       expect(moved.moved).toBe(0)
-      expect(subject.helm.trimShort).toBe(true)
+      expect(subject.body.depth).toBeGreaterThan(214)
     })
 
     it('should report the water moved and blow at most at full speed', () => {

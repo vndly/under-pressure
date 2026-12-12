@@ -1,5 +1,5 @@
 /**
- * The helm's two notched levers: thrust (Astern, Stop, Ahead, Full) and ballast (Dive, Level, Rise), and the automatic
+ * The helm's two notched levers: thrust (Reverse, Stop, Forward, Full) and ballast (Dive, Level, Rise), and the automatic
  * trim that moves water in and out of the ballast tanks to carry out the ballast lever's order.
  */
 import type {Balance} from '@/game/balance'
@@ -27,9 +27,9 @@ export type BallastOrder = (typeof BALLAST_ORDERS)[number]
 
 /** Each notch's name, engraved beside the lever's slot */
 export const NOTCH_NAMES: Record<ThrustNotch | BallastOrder, string> = {
-  astern: 'Astern',
+  astern: 'Reverse',
   stop: 'Stop',
-  ahead: 'Ahead',
+  ahead: 'Forward',
   full: 'Full',
   dive: 'Dive',
   level: 'Level',
@@ -69,7 +69,6 @@ export class Helm {
   actualThrust = 0 // where the hydraulics have got the thrust to, from -1 (full astern) to 1 (full ahead)
   actualBallast: number // how full the tanks really are, from 0 (empty) to 1 (full)
   heldDepth: number | null = null // the depth Level holds, once the boat has come to rest; null until it has
-  trimShort = false // whether, on its last step, the trim wanted the tanks somewhere they couldn't go
 
   /**
    * Starts on Stop and Level, with the tanks at a fill.
@@ -136,7 +135,6 @@ export class Helm {
     if (drive.leverRate <= 0) {
       reachable = water
     }
-    this.trimShort = Math.abs(wanted - reachable) > balance.trimSlack
     const fullSpeed = balance.ballastFillPerSecond * capacity * seconds
     const moved = Helm.approach(water, reachable, fullSpeed * drive.leverRate) - water
     this.actualBallast = (water + moved) / capacity

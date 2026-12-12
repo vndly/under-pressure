@@ -130,18 +130,19 @@ function dialReading(wrapper: ReturnType<typeof mountStation>, label: string): n
 }
 
 describe('PilotStation', () => {
-  it('should set the thrust from its notched lever, Astern to Full from the bottom, Stop at the start', async () => {
+  it('should set the thrust from its notched lever, Reverse to Full from the bottom, Stop at the start, with no pointer', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
     const thrust = lever(wrapper, 'Thrust')
     expect(thrust.props('notched')).toBe(true)
     expect((thrust.props('marks') ?? []).map((mark) => mark.label)).toEqual([
-      'Astern',
+      'Reverse',
       'Stop',
-      'Ahead',
+      'Forward',
       'Full',
     ])
     expect(thrust.props('modelValue')).toBe(1)
+    expect(thrust.props('actual')).toBeUndefined()
 
     thrust.vm.$emit('update:modelValue', 3)
     await wrapper.vm.$nextTick()
@@ -150,31 +151,6 @@ describe('PilotStation', () => {
 
     thrust.vm.$emit('update:modelValue', 0)
     expect(mission.helm.thrustNotch).toBe('astern')
-  })
-
-  it('should show the thrust the hydraulics reached on the thrust lever\'s pointer, notch by notch', async () => {
-    const mission = reactiveMission()
-    const wrapper = mountStation(mission)
-    const pointers: number[] = []
-    for (const thrust of [
-      -0.5,
-      0,
-      0.25,
-      0.5,
-      1,
-    ]) {
-      mission.helm.actualThrust = thrust
-      await wrapper.vm.$nextTick()
-      pointers.push(lever(wrapper, 'Thrust').props('actual') ?? Number.NaN)
-    }
-
-    expect(pointers).toEqual([
-      0,
-      1,
-      1.5,
-      2,
-      3,
-    ])
   })
 
   it('should give the ballast lever its orders, Dive at the bottom to Rise at the top, Level at the start', async () => {
@@ -225,32 +201,6 @@ describe('PilotStation', () => {
     const dial = wrapper.findAllComponents(AnalogDial).find((candidate) => candidate.props('label') === 'Tanks')
     expect(dial?.props('min')).toBe(0)
     expect(dial?.props('max')).toBe(mission.balance.ballastCapacity)
-  })
-
-  it('should light the Trim lamp amber while holding level needs the tanks near empty and flash it red while the trim can\'t hold', async () => {
-    const mission = reactiveMission()
-    const wrapper = mountStation(mission)
-    const lamp = () => wrapper.get('section[aria-label="Helm"] [aria-label^="Trim"]')
-    expect(lamp().attributes('aria-label')).toBe('Trim, off')
-
-    // A full hold and flood water leave under a tenth of the tanks to hold the boat level with
-    mission.cargo.add('uranium')
-    mission.cargo.add('uranium')
-    mission.cargo.add('uranium')
-    mission.cargo.add('platinum')
-    mission.hull.water.engine = 25
-    await wrapper.vm.$nextTick()
-    expect(lamp().attributes('aria-label')).toBe('Trim, on')
-    expect(lamp().get('.indicator-lamp-light').attributes('style')).toContain('--color-lamp')
-
-    mission.helm.trimShort = true
-    await wrapper.vm.$nextTick()
-    expect(lamp().attributes('aria-label')).toBe('Trim, flashing')
-    expect(lamp().get('.indicator-lamp-light').attributes('style')).toContain('--color-alarm')
-
-    trip(mission, 'helm')
-    await wrapper.vm.$nextTick()
-    expect(lamp().attributes('aria-label')).toBe('Trim, off')
   })
 
   it('should light the Hydraulics lamp amber while low pressure slows the levers and flash it red while none sticks them', async () => {

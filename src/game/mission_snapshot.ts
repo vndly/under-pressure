@@ -55,7 +55,6 @@ export interface MissionSnapshot {
     actualThrust: number,
     actualBallast: number,
     heldDepth?: number | null, // missing while Level holds no depth yet
-    trimShort: boolean,
   }
   body: {
     x: number,

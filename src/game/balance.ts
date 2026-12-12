@@ -40,7 +40,7 @@ const BALANCE_TABLE = {
 
   // ==== Movement ====
   thrustAcceleration: 1.5, // m/s² at full thrust while the boat weighs what it displaces; heavier is slower, lighter quicker
-  halfThrust: 0.5, // the thrust at the Ahead and Astern notches, as a share of Full's
+  halfThrust: 0.5, // the thrust at the Forward and Reverse notches, as a share of Full's
   horizontalDrag: 0.25, // share of the forward speed lost each second
   verticalDrag: 0.4, // share of the vertical speed lost each second
   sinkAcceleration: scaled(4, 8), // m/s² a boat with no buoyancy would sink at; an imbalance pulls by its share of the weight
@@ -61,8 +61,6 @@ const BALANCE_TABLE = {
   trimStoppingSeconds: 3, // how long the trim takes to bring the boat's vertical speed to what the ballast lever orders
   trimHoldPerMetre: 0.3, // m/s the trim climbs or dives back for each metre the boat strays from the depth Level holds
   trimSettleSpeed: 0.05, // m/s: once the boat is this slow on Level, the trim holds the depth it has come to rest at
-  trimSlack: 2, // tonnes of water the trim may want and be unable to move before the Trim lamp says it can't hold
-  trimWarningShare: 0.1, // share of the tanks, empty or full, within which the water holding the boat level lights the Trim lamp
 
   // ==== Hull ====
   hullWarning: 30, // hull strength below which its gauge reads red

@@ -1,5 +1,5 @@
-<!-- The pilot station: the helm's notched thrust and ballast levers with their Hydraulics and Trim lamps, and the speed,
-     tanks and depth gauges. No view of the chart. -->
+<!-- The pilot station: the helm's notched thrust and ballast levers with their Hydraulics lamp, and the speed, tanks and
+     depth gauges. No view of the chart. -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -56,30 +56,7 @@ const hydraulicsLamp = computed(() => {
     } as const
 })
 
-/** The helm's Trim lamp: dark while the trim has room, amber while holding level needs the tanks near empty or full, flashing red
- * while it can't do what the ballast lever orders; out while the helm has no power */
-const trimLamp = computed(() => {
-  const state = props.mission.isPowered('helm') ? props.mission.trimState : 'ok'
-  switch (state) {
-    case 'short':
-      return {
-        state: 'blink',
-        color: 'red',
-      } as const
-    case 'near':
-      return {
-        state: 'on',
-        color: 'amber',
-      } as const
-    default:
-      return {
-        state: 'off',
-        color: 'amber',
-      } as const
-  }
-})
-
-/** The thrust lever's notches from the bottom of its slot, each a whole step up: Astern at 0 to Full at 3 */
+/** The thrust lever's notches from the bottom of its slot, each a whole step up: Reverse at 0 to Full at 3 */
 const THRUST_MARKS = THRUST_NOTCHES.map((notch, index) => ({
   value: index,
   label: NOTCH_NAMES[notch],
@@ -91,17 +68,9 @@ const BALLAST_MARKS = BALLAST_ORDERS.map((order, index) => ({
   label: NOTCH_NAMES[order],
 }))
 
-/** Where the thrust the hydraulics have reached sits along the thrust lever's notches, for its brass pointer */
-const thrustPointer = computed(() => {
-  const half = props.mission.balance.halfThrust
-  const thrust = props.mission.helm.actualThrust
-  // Astern, Stop and Ahead lie half a full thrust apart; Full lies the rest of the way above Ahead
-  return thrust <= half ? 1 + thrust / half : 2 + (thrust - half) / (1 - half)
-})
-
 /**
  * Sets the thrust lever to the notch at a position along its slot.
- * @param position The notch's position, from 0 (Astern).
+ * @param position The notch's position, from 0 (Reverse).
  */
 function setThrust(position: number): void {
   const notch = THRUST_NOTCHES[position]
@@ -143,7 +112,6 @@ function setBallast(position: number): void {
             :step="1"
             notched
             :marks="THRUST_MARKS"
-            :actual="thrustPointer"
             @update:model-value="setThrust"
           />
           <CrewPin :crewmate="toucher('thrust')" />
@@ -162,10 +130,7 @@ function setBallast(position: number): void {
           <CrewPin :crewmate="toucher('ballast')" />
         </div>
       </div>
-      <div class="pilot-helm-lamps">
-        <IndicatorLamp v-bind="hydraulicsLamp" label="Hydraulics" />
-        <IndicatorLamp v-bind="trimLamp" label="Trim" />
-      </div>
+      <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" label="Hydraulics" />
     </SystemPanel>
     <SystemPanel
       :mission="mission"
@@ -239,10 +204,8 @@ function setBallast(position: number): void {
   gap: 1.25rem;
 }
 
-.pilot-helm-lamps {
-  display: flex;
-  justify-content: center;
-  gap: 1.5rem;
+.pilot-hydraulics-lamp {
+  align-self: center;
 }
 
 .pilot-depth-lamp {
