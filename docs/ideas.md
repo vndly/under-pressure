@@ -1,12 +1,8 @@
 ## Todo
 
-- Forward thrust: reverse, stop, normal, fast
-- Ballast: same idea? What happens to the mining and burning fuel?
-- show depth in sonar so the navigator and pilot can agree
-
----
-
 - How does the battery load work? can we get rid of it?
+- how does the circuit breaker failures work?
+- circuit breakers fail too often
 
 ---
 

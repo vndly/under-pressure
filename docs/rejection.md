@@ -557,6 +557,48 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** the user wanted a unit on every gauge, a physical one wherever it is honest, so a boat upgrade only raises a gauge's top. Fuel by weight matches what it does to buoyancy; MPa would suggest the hull sets the depth limit, which it doesn't; the power valve is a setting, which a share says best, and its 3 kW at full would sit oddly beside a load reaching 12 kW; the load dial runs past the breaker limit, so a share of it would read over 100%.
 - **Instead:** battery and charge in kWh, fuel in tonnes, steam and hydraulic pressure in bar, oxygen in m³, flooding in tonnes of water, load in kW, cargo, buoyancy, speed and depth as before; hull strength and the reactor's power in %.
 
+### Drawing whole rooms on the graphics card with real lighting: a red emergency light, a lamp that swings after a hit, smoke you can see through
+
+- **Date:** 2026-12-12
+- **Why cut:** it means rewriting every HTML and SVG room and control; the red emergency light already exists; the smoke hides 90% of a room on purpose, as a hazard.
+- **Instead:** only the wear's painting moves to the graphics card (WebGL2).
+
+### A swinging-lamp light overlay, without the graphics card
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over.
+- **Instead:** no swinging lamp; the room's light stays as it is.
+
+### WebGPU for the wear
+
+- **Date:** 2026-12-12
+- **Why cut:** Chrome on Linux offers no WebGPU adapter.
+- **Instead:** WebGL2.
+
+### Removing the loading screen entirely, or always showing it
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over.
+- **Instead (planned):** all six rooms still painted before the mission starts, the card with its bar shown only when painting runs past about 300 ms.
+
+### Wear at the screen's full density, or kept at 1×
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over.
+- **Instead (planned):** the wear drawn at up to 2 pixels per CSS pixel.
+
+### Re-tuning the wear for the graphics card, or matching today's wear pixel for pixel
+
+- **Date:** 2026-12-12
+- **Why cut:** passed over.
+- **Instead (planned):** the same formulas and settings, so the same look, approved side by side with today's.
+
+### Keeping the wear pictures as raw pixels: canvases on the page or an uncompressed format, for all rooms or for the room on screen
+
+- **Date:** 2026-12-12
+- **Why cut:** memory: kept for all six rooms they would take about 74 MB at 1× and about 300 MB at 2×, against about 9 MB as PNG, and browsers have already run short of canvases here.
+- **Instead:** compressed PNG pictures at blob: addresses, encoded in background threads.
+
 ## Controls
 
 ### A helm that moves the boat only while held

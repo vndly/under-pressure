@@ -6,6 +6,7 @@
 import {colorChannels, colorWithAlpha, tokenColor} from '@/components/displays/canvas_support'
 import {panelWear, TEXTURE_TILE_SIZE, wornSpans, wrinkleTileSteps, type Chip, type ControlSpot, type PaintSurface, type PanelWear, type Scratch, type Streak} from '@/components/rooms/panel_wear'
 import {countPainting, freePieces, PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
+import {encodePng} from '@/components/rooms/png_encoder'
 
 export const WEAR_PICTURES_KEPT = 48 // wear pictures kept once no panel shows them, the most recently used first
 const MOST_PIXELS_PER_CSS_PIXEL = 1 // sharper screens get the wear at this density: twice as fine took four times as long to paint
@@ -167,15 +168,12 @@ function palette(): Palette {
 }
 
 /**
- * Turns a canvas into a picture at a blob: address.
+ * Turns a canvas into a picture at a blob: address, encoded in a background thread where the browser has one.
  * @param canvas The painted canvas.
  */
-function pictureOf(canvas: HTMLCanvasElement): Promise<string | null> {
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => {
-      resolve(blob === null ? null : URL.createObjectURL(blob))
-    }, 'image/png')
-  })
+async function pictureOf(canvas: HTMLCanvasElement): Promise<string | null> {
+  const blob = await encodePng(canvas)
+  return blob === null ? null : URL.createObjectURL(blob)
 }
 
 /**

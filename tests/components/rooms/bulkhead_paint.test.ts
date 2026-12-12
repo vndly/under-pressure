@@ -1,4 +1,4 @@
-import {describe, it, expect, vi, afterEach} from 'vitest'
+import {describe, it, expect, vi, afterEach, type MockInstance} from 'vitest'
 import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
 
 const MOST_FRAMES = 200 // the most frames a test lets go by waiting for a painting to get somewhere
@@ -27,14 +27,15 @@ function drawingContext(): CanvasRenderingContext2D {
 
 /**
  * Lets canvases draw and turn into pictures, each picture at an address of its own.
- * @returns The addresses made and freed.
+ * @returns The addresses made and freed, and the encodings started (each piece's, a moment before its address).
  */
 function enableDrawing(): {made: string[],
-  freed: string[]} {
+  freed: string[],
+  encodings: MockInstance<HTMLCanvasElement['toBlob']>} {
   const made: string[] = []
   const freed: string[] = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
-  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+  const encodings = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
     callback(new Blob(['png']))
   })
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
@@ -48,6 +49,7 @@ function enableDrawing(): {made: string[],
   return {
     made: made,
     freed: freed,
+    encodings: encodings,
   }
 }
 
@@ -324,6 +326,7 @@ describe('bulkhead_paint', () => {
       const {
         made,
         freed,
+        encodings,
       } = enableDrawing()
       const letFramesGo = frameByFrame()
       const {
@@ -335,15 +338,16 @@ describe('bulkhead_paint', () => {
       // Let go of once its first piece is painted, so it is given up part way through its pieces
       await letFramesGoUntil(letFramesGo, () => made.length > 0)
       wanted = false
-      const madeWhenGivenUp = made.length
+      // Counted as started: a piece started just before the wall was let go of gets its address a moment after
+      const startedWhenGivenUp = encodings.mock.calls.length
       // Frames enough for the rest of the wall, were it still painted
       await letFramesGo(MOST_FRAMES)
       const hold = await givenUp
 
       expect(hold.layers).toBeNull()
-      expect(madeWhenGivenUp).toBeGreaterThan(0)
-      expect(madeWhenGivenUp).toBeLessThan(6 * 4)
-      expect(made).toHaveLength(madeWhenGivenUp)
+      expect(startedWhenGivenUp).toBeGreaterThan(0)
+      expect(startedWhenGivenUp).toBeLessThan(6 * 4)
+      expect(made).toHaveLength(startedWhenGivenUp)
       expect([...freed].sort()).toEqual([...made].sort())
 
       const again = holdWall(1000, 600, 'mining')

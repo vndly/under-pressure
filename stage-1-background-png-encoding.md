@@ -30,6 +30,10 @@ Whole plan: shorten the loading screen and make the wear sharper by moving its p
 - **Pool size:** at most 4 threads, and never more than `navigator.hardwareConcurrency - 1` (at least 1). This choice changes nothing else.
 - **Fallback:** where `Worker` or `OffscreenCanvas.convertToBlob` is missing, or a worker errors, the piece is encoded with `canvas.toBlob` on the main thread, as today.
 - **Pieces stay at most 192 CSS pixels.** The existing turns, give-up rules and painting order are unchanged.
+- **The worker file is checked by a throwaway build in Phase 2.** Until Phase 3 wires the pool in, nothing imports it, so `npm run build` leaves it out; building the pool alone into the scratchpad shows the worker bundles, and Phase 3's build checks `dist/assets/` again.
+- **One wall test counts pieces started, not pictures finished.** "should give up a wall nothing wants any more, …" in `tests/components/rooms/bulkhead_paint.test.ts` counted finished pictures at the give-up. Through the pool, a piece's picture gets its address a moment after the piece starts, so a piece started just before the give-up finished just after it, and the test failed although no piece started after the give-up (checked 2026-12-12: two started, one finished at the give-up, two in the end). The test now counts the encodings started at the give-up and keeps every check. Chosen over giving the encoder a second, callback interface only for test timing.
+- **The pool is kept; the loading time is measured again on a quiet machine.** Measured 2026-12-12 on a busy machine, it saved about 0.5 s (see Go/no-go), above the 0.3 s bar. The user re-measured three runs on a quiet machine and confirmed them (2026-12-12).
+- **Logged choices not built yet are marked planned.** The loading card shown only past about 300 ms, wear up to 2× and the same look approved side by side come in stage 3, so their rejection entries read "Instead (planned):". Otherwise the log would state behaviour the app doesn't have if the user stops before stage 3.
 
 ## Facts checked in the code
 
@@ -64,7 +68,7 @@ Read and measured 2026-12-12.
 
 `docs/rejection.md` records every design option the user passed over while planning this work.
 
-- [ ] **Log the ideas.** Add entries dated 2026-12-12 to `docs/rejection.md`, in its format (idea, date, why cut, what was chosen instead), under "Screens and look":
+- [x] **Log the ideas.** Add entries dated 2026-12-12 to `docs/rejection.md`, in its format (idea, date, why cut, what was chosen instead), under "Screens and look":
   - **Drawing whole rooms on the graphics card with real lighting** (a red emergency light, a lamp that swings after a hit, smoke you can see through). Why cut: it means rewriting every HTML/SVG room and control; the red emergency light already exists; the smoke hides 90% of a room on purpose, as a hazard. Instead: only the wear moves to the graphics card.
   - **A swinging-lamp light overlay, without the graphics card.** Why cut: passed over.
   - **WebGPU.** Why cut: no adapter in Chrome on Linux. Instead: WebGL2.
@@ -72,36 +76,37 @@ Read and measured 2026-12-12.
   - **Wear at the screen's full density, or kept at 1×.** Instead: up to 2×.
   - **Re-tuning the wear, or matching it pixel for pixel.** Instead: the same look, approved side by side.
   - **Keeping the pictures as raw pixels** (canvases on the page or an uncompressed format), for all rooms or for the room on screen. Why cut: memory, about 300 MB at 2×. Instead: compressed PNG, encoded in background threads.
-- [ ] **Verify.** Re-read the new entries against the file's header rules. Each has a date, why it was cut, and what was chosen instead.
+  - The "300 ms" card, "up to 2×" and "side by side" choices are not built until stage 3: their lines read "Instead (planned):".
+- [x] **Verify.** Re-read the new entries against the file's header rules. Each has a date, why it was cut, and what was chosen instead.
 
 ## Phase 2 — The encoder pool
 
 A tested module turns a piece's pixels into a PNG blob: in a background thread where it can, on the main thread otherwise.
 
-- [ ] **Worker file.** Add `src/components/rooms/png_encoder_worker.ts`. It receives `{id, width, height, pixels}` (an `ArrayBuffer`, transferred), puts the pixels on an `OffscreenCanvas`, calls `convertToBlob({type: 'image/png'})` and posts back `{id, blob}`, or `{id, blob: null}` on failure. Follow the house style: JSDoc on every function, no semicolons, full names.
-- [ ] **Pool module.** Add `src/components/rooms/png_encoder.ts`, exporting `encodePng(canvas: HTMLCanvasElement): Promise<Blob | null>`.
+- [x] **Worker file.** Add `src/components/rooms/png_encoder_worker.ts`. It receives `{id, width, height, pixels}` (an `ArrayBuffer`, transferred), puts the pixels on an `OffscreenCanvas`, calls `convertToBlob({type: 'image/png'})` and posts back `{id, blob}`, or `{id, blob: null}` on failure. Follow the house style: JSDoc on every function, no semicolons, full names.
+- [x] **Pool module.** Add `src/components/rooms/png_encoder.ts`, exporting `encodePng(canvas: HTMLCanvasElement): Promise<Blob | null>`.
   - It reads the canvas's pixels with `getImageData` and transfers the buffer to the least busy worker.
   - It starts at most 4 workers (and at most `hardwareConcurrency - 1`, at least 1), lazily, on the first call. The worker is imported with `import PngEncoderWorker from '@/components/rooms/png_encoder_worker?worker'`.
   - It falls back to `canvas.toBlob(..., 'image/png')` where `Worker` or `OffscreenCanvas` is missing, or a worker errors. After a worker error, the pool stops using that worker.
-- [ ] **Tests.** Add `tests/components/rooms/png_encoder.test.ts`, with a stubbed `Worker` class that answers messages. Cases:
+- [x] **Tests.** Add `tests/components/rooms/png_encoder.test.ts`, with a stubbed `Worker` class that answers messages. Cases:
   - "should encode on a background thread where workers exist";
   - "should fall back to the main thread where workers are missing";
   - "should fall back to the main thread for a piece whose worker failed";
   - "should start no more workers than the machine has cores to spare, and at most 4";
   - "should answer each piece with its own picture when several are under way".
-- [ ] **Verify.** `npx vitest run tests/components/rooms/png_encoder.test.ts` passes; `npm run build` type-checks and builds the worker chunk (check `dist/assets/` for a separate worker file).
+- [x] **Verify.** `npx vitest run tests/components/rooms/png_encoder.test.ts` passes; `npm run build` type-checks; a throwaway build of the pool alone, into the scratchpad, emits a separate worker file (the app's own build drops the pool until Phase 3 uses it; its worker file is checked there).
 
 ## Phase 3 — Wire the pool into the painters
 
 Every wear picture is encoded through the pool, and nothing that shows pictures changes.
 
-- [ ] **Use the pool.** In `src/components/rooms/panel_paint.ts`, change `pictureOf` to `await encodePng(canvas)`, then `URL.createObjectURL(blob)`. Keep its signature, so `paintPiece`, `paintTexture` and their callers stay unchanged.
-- [ ] **Existing tests.** Run `npx vitest run tests/components/rooms/panel_paint.test.ts tests/components/rooms/part_paint.test.ts tests/components/rooms/bulkhead_paint.test.ts tests/components/rooms/station_panel.test.ts tests/components/rooms/bulkhead.test.ts tests/components/rooms/picture_shelf.test.ts`. They stub `toBlob`, which the main-thread fallback still calls under happy-dom. Fix any failure by repairing the code, never by weakening a test.
-- [ ] **Docs.**
+- [x] **Use the pool.** In `src/components/rooms/panel_paint.ts`, change `pictureOf` to `await encodePng(canvas)`, then `URL.createObjectURL(blob)`. Keep its signature, so `paintPiece`, `paintTexture` and their callers stay unchanged.
+- [x] **Existing tests.** Run `npx vitest run tests/components/rooms/panel_paint.test.ts tests/components/rooms/part_paint.test.ts tests/components/rooms/bulkhead_paint.test.ts tests/components/rooms/station_panel.test.ts tests/components/rooms/bulkhead.test.ts tests/components/rooms/picture_shelf.test.ts`. They stub `toBlob`, which the main-thread fallback still calls under happy-dom. Fix any failure by repairing the code, never by weakening a test. The one exception is the wall give-up test (see Decisions).
+- [x] **Docs.**
   - In `AGENTS.md`'s layout, add `png_encoder.ts` and `png_encoder_worker.ts` to the `components/rooms/` line ("the pool of background threads that turns the painted pieces into PNG pictures").
   - In `docs/lessons.md`, update the guard that says pieces are "turned into pictures" on the page, if its wording becomes untrue.
-- [ ] **Project checks.** Run `npm run lint:fix` and fix what remains, then `npm test` and `npm run build`. Then run the `delta-review` skill on the changed files, and re-run the targeted tests if it applies fixes.
-- [ ] **Verify in the browser.**
+- [x] **Project checks.** Run `npm run lint:fix` and fix what remains, then `npm test` and `npm run build`, and check `dist/assets/` for a separate worker file. Then run the `delta-review` skill on the changed files, and re-run the targeted tests if it applies fixes.
+- [x] **Verify in the browser.**
   - Run `npm run dev -- --port 5199` in the background and open a new Chrome tab at `http://localhost:5199/play`.
   - Measure navigation-to-mission three times on a quiet machine, and compare with the 8.5–8.9 s baseline.
   - Walk every room and check that the wear shows on panels, walls, plates, buttons, dials, levers, the tool cabinet and the screens' glass. The console shows no errors.
@@ -126,16 +131,20 @@ Every wear picture is encoded through the pool, and nothing that shows pictures 
 
 ## Done when
 
-- [ ] `docs/rejection.md` lists the passed-over ideas from Phase 1.
-- [ ] Every wear picture is encoded in a worker where the browser has one, and on the main thread otherwise.
-- [ ] `tests/components/rooms/png_encoder.test.ts` passes, and so do the existing painter tests, unchanged.
-- [ ] `npm run lint`, `npm test` and `npm run build` pass.
-- [ ] Every room's wear shows in Chrome, with no console errors.
-- [ ] The loading time is measured three times and recorded below.
-- [ ] `AGENTS.md` names the two new files.
+- [x] `docs/rejection.md` lists the passed-over ideas from Phase 1.
+- [x] Every wear picture is encoded in a worker where the browser has one, and on the main thread otherwise.
+- [x] `tests/components/rooms/png_encoder.test.ts` passes, and so do the existing painter tests, unchanged but for the wall give-up test (see Decisions).
+- [x] `npm run lint`, `npm test` and `npm run build` pass.
+- [x] Every room's wear shows in Chrome, with no console errors.
+- [x] The loading time is measured three times and recorded below.
+- [x] `AGENTS.md` names the two new files.
 
 ## Go/no-go points
 
-- **Measured loading time after this stage:** _(record here)_.
+- **Measured loading time after this stage:** 2026-12-12, same machine and window as the baseline, dev server, warm, but **not a quiet machine** (load average 2.4–3.5), so the times sit above the 8.5–8.9 s baseline. Measured side by side, alternating:
+  - with the pool: 10.45, 9.95, 10.15 s (mean 10.18 s);
+  - with the pool switched off, encoding on the page as before: 10.58, 10.72, 10.76 s (mean 10.69 s);
+  - saving about 0.5 s. A test picture with semi-transparent pixels came out byte-identical from a worker and from `toBlob`.
+- **On a quiet machine:** the user timed three loadings on 2026-12-12 and confirmed them, with no figures recorded.
 - If the saving is under about 0.3 s, keep the pool anyway: stage 3 needs it. Stage 2's investigation then matters more.
 - If workers make the loading slower, keep the module but encode on the main thread by default, and reconsider before stage 3.
