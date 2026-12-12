@@ -8,7 +8,7 @@ import type {Balance} from '@/game/balance'
  * and costs more energy the lower the level has fallen.
  */
 export class OxygenSupply {
-  level = 100 // from 0 (the crew suffocates) to 100
+  level: number // oxygen aboard in m³, from 0 (the crew suffocates) to the oxygen capacity
   private readonly balance: Balance // the mission's balance values
 
   /**
@@ -17,11 +17,12 @@ export class OxygenSupply {
    */
   constructor(balance: Balance) {
     this.balance = balance
+    this.level = balance.oxygenCapacity
   }
 
   /** Energy per second the generator draws now: the later it runs, the more it costs */
   get generatorDraw(): number {
-    return this.balance.oxygenDraw * (1 + (100 - this.level) * this.balance.oxygenLateCostPerPercent)
+    return this.balance.oxygenDraw * (1 + (this.balance.oxygenCapacity - this.level) * this.balance.oxygenLateCostPerMissing)
   }
 
   /**
@@ -39,6 +40,6 @@ export class OxygenSupply {
    * @param seconds The length of the step.
    */
   generate(seconds: number): void {
-    this.level = Math.min(100, this.level + this.balance.oxygenFillPerSecond * seconds)
+    this.level = Math.min(this.balance.oxygenCapacity, this.level + this.balance.oxygenFillPerSecond * seconds)
   }
 }

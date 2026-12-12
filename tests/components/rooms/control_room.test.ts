@@ -7,6 +7,7 @@ import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
+import type {Balance} from '@/game/balance'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
@@ -158,8 +159,86 @@ function dialReading(wrapper: ReturnType<typeof mountRoom>, label: string): numb
   return Number(wrapper.get(`[role="meter"][aria-label="${label}"]`).attributes('aria-valuenow'))
 }
 
+/**
+ * Raises every capacity a gauge's top shows, as a bigger battery, tanks or pipes would.
+ * @param mission The mission.
+ */
+function raiseCapacities(mission: Mission): void {
+  Object.assign(mission.balance, {
+    batteryCapacity: 150,
+    fuelCapacity: 200,
+    pressureLimit: 150,
+    oxygenCapacity: 150,
+    hydraulicsCapacity: 150,
+  } satisfies Partial<Balance>)
+}
+
+/**
+ * A dial's top and the unit it reads in, as assistive technology reads them.
+ * @param wrapper The mounted room.
+ * @param label The dial's name.
+ */
+function dialScale(wrapper: ReturnType<typeof mountRoom>, label: string): {
+  max: number
+  unit: string
+} {
+  const dial = wrapper.get(`[role="meter"][aria-label="${label}"]`)
+  return {
+    max: Number(dial.attributes('aria-valuemax')),
+    unit: (dial.attributes('aria-valuetext') ?? '').split(' ').slice(1).join(' '),
+  }
+}
+
 describe('ControlRoom', () => {
   enableAutoUnmount(afterEach)
+
+  it('should read each gauge in its unit, up to the capacity it shows', () => {
+    const mission = reactiveMission()
+    raiseCapacities(mission)
+    const wrapper = mountRoom(mission)
+
+    expect(dialScale(wrapper, 'Battery')).toEqual({
+      max: 150,
+      unit: 'kWh',
+    })
+    expect(dialScale(wrapper, 'Fuel')).toEqual({
+      max: 20,
+      unit: 't',
+    })
+    expect(dialScale(wrapper, 'Steam pressure')).toEqual({
+      max: 150,
+      unit: 'bar',
+    })
+    expect(dialScale(wrapper, 'Oxygen')).toEqual({
+      max: 150,
+      unit: 'm³',
+    })
+    expect(dialScale(wrapper, 'Hydraulics')).toEqual({
+      max: 150,
+      unit: 'bar',
+    })
+    expect(dialScale(wrapper, 'Hull')).toEqual({
+      max: 100,
+      unit: '%',
+    })
+    expect(dialScale(wrapper, 'Flooding')).toEqual({
+      max: mission.balance.waterMassAtFull,
+      unit: 't',
+    })
+  })
+
+  it('should read the flooding gauge as the water\'s weight, red from the flood level that lights the alarm', () => {
+    const mission = reactiveMission()
+    mission.hull.water.engine = 50
+    const wrapper = mountRoom(mission)
+
+    const flooding = wrapper.findAllComponents(AnalogDial).find((dial) => dial.props('label') === 'Flooding')
+    if (flooding === undefined) {
+      throw new Error('No flooding gauge')
+    }
+    expect(flooding.props('value')).toBeCloseTo(mission.balance.waterMassAtFull / 2)
+    expect(flooding.props('dangerAbove')).toBeCloseTo(mission.balance.floodWarning / 100 * mission.balance.waterMassAtFull)
+  })
 
   it('should show the chart and the sonar scope of the mission', () => {
     const mission = reactiveMission()

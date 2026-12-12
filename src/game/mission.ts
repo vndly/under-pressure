@@ -93,7 +93,8 @@ export type MissionEvent =
     member?: number}
   | {kind: 'vented',
     turn: number, // the part of the vent valve's turn that let steam out, in radians
-    pressure: number, // the steam pressure left after it
+    pressure: number, // the steam pressure left after it, in bar, which a crewmate on the game's last version still reads
+    fullness: number, // that pressure as a share of the pressure that bursts a pipe
     member?: number}
   | {kind: 'footstep',
     foot: 'left' | 'right', // a foot landing on the walk between rooms, on each stride
@@ -296,9 +297,14 @@ export class Mission {
     return this.crewMembers.flatMap((member) => member.tools)
   }
 
+  /** Tonnes one unit of fuel weighs: the fuel gauges read the fuel by its weight */
+  get tonnesPerFuel(): number {
+    return this.balance.fuelMassAtFull / 100
+  }
+
   /** What the boat weighs, part by part, against the water it displaces */
   get weights(): BoatWeights {
-    const fuelPerLevel = this.balance.fuelMassAtFull / 100
+    const fuelPerLevel = this.tonnesPerFuel
     const ballast = this.helm.actualBallast * this.balance.ballastCapacity
     const fuel = this.reactor.fuel * fuelPerLevel
     const cargo = this.cargo.mass
@@ -359,7 +365,7 @@ export class Mission {
     return this.balance.walkSecondsPerRoom * factor / this.lowOxygenShare(this.balance.lowOxygenWorkSpeed)
   }
 
-  /** How much the crew feels the lack of air: 0 at or above the oxygen's red mark, rising in a straight line to 1 at 0% */
+  /** How much the crew feels the lack of air: 0 at or above the oxygen's red mark, rising in a straight line to 1 with none left */
   get breathlessness(): number {
     return Math.min(1, Math.max(0, 1 - this.oxygen.level / this.balance.oxygenWarning))
   }
@@ -506,10 +512,10 @@ export class Mission {
     switch (action.kind) {
       case 'oxygen':
         return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker('oxygenGenerator')
-          ?? (this.oxygen.level >= 100 ? 'The supply is full' : null)
+          ?? (this.oxygen.level >= this.balance.oxygenCapacity ? 'The supply is full' : null)
       case 'hydraulics':
         return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker('hydraulicPump')
-          ?? (this.hydraulics.pressure >= 100 ? 'The pressure is full' : null)
+          ?? (this.hydraulics.pressure >= this.balance.hydraulicsCapacity ? 'The pressure is full' : null)
       case 'pump': {
         const room = member.room
         if (room === null) {
@@ -978,6 +984,7 @@ export class Mission {
         kind: 'vented',
         turn: (released / this.balance.ventPerTurn) * Math.PI * 2,
         pressure: this.reactor.pressure,
+        fullness: this.reactor.pressure / this.balance.pressureLimit,
         member: member,
       })
     }
@@ -1369,8 +1376,8 @@ export class Mission {
 
   /**
    * The share of its normal speed something runs at for how breathless the crew is: all of it above the oxygen's red
-   * mark, down to its share at 0% oxygen.
-   * @param shareAtZero Its share of normal speed at 0% oxygen.
+   * mark, down to its share with no oxygen left.
+   * @param shareAtZero Its share of normal speed with no oxygen left.
    */
   private lowOxygenShare(shareAtZero: number): number {
     return 1 - this.breathlessness * (1 - shareAtZero)

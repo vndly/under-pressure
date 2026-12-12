@@ -87,6 +87,7 @@ const EVENTS: MissionEvent[] = [
     kind: 'vented',
     turn: 0.5,
     pressure: 60,
+    fullness: 0.6,
   },
   {
     kind: 'footstep',
@@ -543,6 +544,7 @@ describe('SoundBoard', () => {
         kind: 'vented',
         turn: 0.2,
         pressure: 80,
+        fullness: 0.8,
       }
 
       sound.play(vented)
@@ -556,6 +558,20 @@ describe('SoundBoard', () => {
       expect(audioLog.started).toHaveLength(hiss * 2)
     })
 
+    it('should hiss at a finite volume for a vent an older version of the game sent, which tells no fullness', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      // What a host on the game's last version sends: the steam pressure left, and no fullness
+      const fromOlderHost = JSON.parse('{"kind": "vented", "turn": 0.3, "pressure": 70}') as MissionEvent
+
+      sound.play(fromOlderHost)
+
+      const ramps = latestContext().gains.flatMap((gain) => gain.gain.linearRampToValueAtTime.mock.calls)
+      expect(ramps.length).toBeGreaterThan(0)
+      expect(ramps.every(([value]) => Number.isFinite(value))).toBe(true)
+    })
+
     it('should start each hiss from silence, setting its volume again after clearing what was scheduled', () => {
       vi.stubGlobal('AudioContext', FakeAudioContext)
       const sound = new SoundBoard()
@@ -565,6 +581,7 @@ describe('SoundBoard', () => {
         kind: 'vented',
         turn: 0.3,
         pressure: 70,
+        fullness: 0.7,
       })
 
       const volume = latestContext().gains.find((gain) => gain.gain.linearRampToValueAtTime.mock.calls.length > 0)
@@ -595,6 +612,7 @@ describe('SoundBoard', () => {
             kind: 'vented',
             turn: (turnsPerSecond * Math.PI * 2) / updatesPerSecond,
             pressure: 70,
+            fullness: 0.7,
           })
         }
         const volume = context.gains.find((gain) => gain.gain.linearRampToValueAtTime.mock.calls.length >= updatesPerSecond)
@@ -948,6 +966,7 @@ describe('SoundBoard', () => {
         kind: 'vented',
         turn: 0.5,
         pressure: 60,
+        fullness: 0.6,
       })
       const loops = audioLog.started.length
       const muffle = latestContext().filters[0]

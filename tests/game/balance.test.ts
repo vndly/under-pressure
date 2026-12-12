@@ -102,7 +102,7 @@ describe('balance', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const balance = resolveBalance(crewSize)
 
-        const oxygenAtEmptySupply = balance.oxygenDraw * (1 + 100 * balance.oxygenLateCostPerPercent)
+        const oxygenAtEmptySupply = balance.oxygenDraw * (1 + balance.oxygenCapacity * balance.oxygenLateCostPerMissing)
         const biggestHeldJob = Math.max(oxygenAtEmptySupply, balance.armDraw, balance.hydraulicPumpDraw)
         const load = alwaysOnDraw(balance) + balance.thrustDraw + balance.blowDraw + biggestHeldJob
 
@@ -128,7 +128,7 @@ describe('balance', () => {
       }
     })
 
-    it('should let one pump gain on the largest breach at 0% oxygen, at every crew size', () => {
+    it('should let one pump gain on the largest breach with no oxygen left, at every crew size', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const balance = resolveBalance(crewSize)
 
@@ -136,7 +136,7 @@ describe('balance', () => {
       }
     })
 
-    it('should let the extinguisher put out a fire faster than it grows at 0% oxygen, at every crew size', () => {
+    it('should let the extinguisher put out a fire faster than it grows with no oxygen left, at every crew size', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const balance = resolveBalance(crewSize)
 

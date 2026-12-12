@@ -1,6 +1,6 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {reactive} from 'vue'
-import {MAX_CREW, RESOURCE_BALANCE, SONAR_SCOPE_RANGES, TOOL_WALK_FACTORS} from '@/game/balance'
+import {MAX_CREW, RESOURCE_BALANCE, SONAR_SCOPE_RANGES, TOOL_WALK_FACTORS, type Balance} from '@/game/balance'
 import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
 import type {CrewInput} from '@/game/crew_input'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -199,10 +199,10 @@ function runAtOxygen(mission: Mission, seconds: number, oxygen: number, beforeSt
 }
 
 /**
- * The share of normal speed a job runs at, at an oxygen level, from its share at 0% oxygen.
+ * The share of normal speed a job runs at, at an oxygen level, from its share with no oxygen left.
  * @param mission The mission, for its oxygen red mark.
  * @param oxygen The oxygen level.
- * @param shareAtZero The job's share of normal speed at 0% oxygen.
+ * @param shareAtZero The job's share of normal speed with no oxygen left.
  */
 function speedAt(mission: Mission, oxygen: number, shareAtZero: number): number {
   const strength = Math.max(0, 1 - oxygen / mission.balance.oxygenWarning)
@@ -544,7 +544,7 @@ describe('Mission', () => {
   })
 
   describe('turnVentValve', () => {
-    it('should report the part of a turn that let steam out, with the pressure left, and nothing once none is left', () => {
+    it('should report the part of a turn that let steam out, with the pressure left and its share of the bursting pressure, and nothing once none is left', () => {
       const mission = testMission()
       walk(mission, 'engine')
       mission.takeEvents()
@@ -562,8 +562,10 @@ describe('Mission', () => {
       ] = events
       expect(whole?.kind === 'vented' && whole.turn).toBeCloseTo(Math.PI * 2)
       expect(whole?.kind === 'vented' && whole.pressure).toBeCloseTo(mission.balance.ventPerTurn * 0.5)
+      expect(whole?.kind === 'vented' && whole.fullness).toBeCloseTo(mission.balance.ventPerTurn * 0.5 / mission.balance.pressureLimit)
       expect(half?.kind === 'vented' && half.turn).toBeCloseTo(Math.PI)
       expect(half?.kind === 'vented' && half.pressure).toBe(0)
+      expect(half?.kind === 'vented' && half.fullness).toBe(0)
     })
   })
 
@@ -914,6 +916,32 @@ describe('Mission', () => {
       mission.release()
 
       expect(mission.oxygen.level).toBeGreaterThan(53)
+    })
+
+    it('should keep the oxygen generator and the hydraulic pump going up to raised capacities, and stop them there', () => {
+      const mission = testMission()
+      walk(mission, 'maintenance')
+      Object.assign(mission.balance, {
+        oxygenCapacity: 150,
+        hydraulicsCapacity: 150,
+      } satisfies Partial<Balance>)
+      mission.oxygen.level = 100
+      mission.hydraulics.pressure = 100
+      const oxygen = {
+        kind: 'oxygen',
+      } as const
+      const hydraulics = {
+        kind: 'hydraulics',
+      } as const
+
+      expect(mission.blocker(oxygen)).toBeNull()
+      expect(mission.blocker(hydraulics)).toBeNull()
+
+      mission.oxygen.level = 150
+      mission.hydraulics.pressure = 150
+
+      expect(mission.blocker(oxygen)).toBe('The supply is full')
+      expect(mission.blocker(hydraulics)).toBe('The pressure is full')
     })
 
     it('should explain why a held action is blocked', () => {

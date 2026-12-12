@@ -9,7 +9,6 @@
 
 ---
 
-- what does the fuel gauge measures? percentage or liters?
 - show depth in sonar so the navigator and pilot can agree
 - apocalypse review
 - improve map selector to see the map bigger

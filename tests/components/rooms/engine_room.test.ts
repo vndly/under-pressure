@@ -7,6 +7,7 @@ import ValveWheel from '@/components/controls/valve_wheel.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import EngineRoom from '@/components/rooms/engine_room.vue'
+import type {Balance} from '@/game/balance'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
@@ -126,7 +127,57 @@ function dialReading(wrapper: ReturnType<typeof mountRoom>, label: string): numb
   return Number(wrapper.get(`[role="meter"][aria-label="${label}"]`).attributes('aria-valuenow'))
 }
 
+/**
+ * Raises every capacity a gauge's top shows, as a bigger battery, tanks or pipes would.
+ * @param mission The mission.
+ */
+function raiseCapacities(mission: Mission): void {
+  Object.assign(mission.balance, {
+    batteryCapacity: 150,
+    fuelCapacity: 200,
+    pressureLimit: 150,
+    oxygenCapacity: 150,
+    hydraulicsCapacity: 150,
+  } satisfies Partial<Balance>)
+}
+
+/**
+ * A dial's top and the unit it reads in, as assistive technology reads them.
+ * @param wrapper The mounted room.
+ * @param label The dial's name.
+ */
+function dialScale(wrapper: ReturnType<typeof mountRoom>, label: string): {
+  max: number
+  unit: string
+} {
+  const dial = wrapper.get(`[role="meter"][aria-label="${label}"]`)
+  return {
+    max: Number(dial.attributes('aria-valuemax')),
+    unit: (dial.attributes('aria-valuetext') ?? '').split(' ').slice(1).join(' '),
+  }
+}
+
 describe('EngineRoom', () => {
+  it('should read each gauge in its unit, up to the capacity it shows', () => {
+    const mission = reactiveMission()
+    raiseCapacities(mission)
+    const wrapper = mountRoom(mission)
+
+    expect(dialScale(wrapper, 'Charge')).toEqual({
+      max: 150,
+      unit: 'kWh',
+    })
+    expect(dialScale(wrapper, 'Fuel')).toEqual({
+      max: 20,
+      unit: 't',
+    })
+    expect(dialScale(wrapper, 'Steam pressure')).toEqual({
+      max: 150,
+      unit: 'bar',
+    })
+    expect(dialScale(wrapper, 'Load').unit).toBe('kW')
+  })
+
   it('should raise the reactor power when the power valve turns clockwise', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'engine')
@@ -173,7 +224,7 @@ describe('EngineRoom', () => {
 
     expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
     expect(wrapper.find('button[aria-label="Burn methane"]').exists()).toBe(false)
-    expect(dialReading(wrapper, 'Fuel')).toBe(mission.reactor.fuel)
+    expect(dialReading(wrapper, 'Fuel')).toBeCloseTo(mission.reactor.fuel * mission.tonnesPerFuel)
   })
 
   it('should show whether the reactor is running, shut down or stopped on two lamps whose plates never change', async () => {

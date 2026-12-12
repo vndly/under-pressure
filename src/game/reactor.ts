@@ -5,12 +5,12 @@ import type {Balance} from '@/game/balance'
 
 /**
  * Turns fuel into energy at the power valve's setting. Power builds steam pressure, which the crew vents
- * by hand; if it reaches 100 a pipe bursts and the reactor shuts down for a while.
+ * by hand; if it reaches the pressure limit a pipe bursts and the reactor shuts down for a while.
  */
 export class Reactor {
   power: number // the power valve's setting, from 0 to 1
   fuel: number // fuel left in the tanks
-  pressure: number // steam pressure, from 0 to 100
+  pressure: number // steam pressure in bar, from 0 to the pressure limit
   shutdownSeconds = 0 // seconds left before the reactor restarts after a burst
   burnSeconds = 0 // seconds spent feeding the current unit of methane
   private readonly balance: Balance // the mission's balance values
@@ -70,7 +70,7 @@ export class Reactor {
     }
     const rise = running ? this.balance.pressureRiseAtFullPower * this.power * this.power : 0
     this.pressure = Math.max(0, this.pressure + (rise - this.balance.pressureBleedPerSecond) * seconds)
-    if (this.pressure < 100) {
+    if (this.pressure < this.balance.pressureLimit) {
       return false
     }
     this.pressure = this.balance.pressureAfterBurst

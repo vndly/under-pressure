@@ -8,7 +8,7 @@ import type {Balance} from '@/game/balance'
  * room refills it. Low pressure slows the helm, and none freezes it.
  */
 export class Hydraulics {
-  pressure = 100 // from 0 to 100
+  pressure: number // in bar, from 0 to the hydraulic capacity
   private readonly balance: Balance // the mission's balance values
 
   /**
@@ -17,6 +17,7 @@ export class Hydraulics {
    */
   constructor(balance: Balance) {
     this.balance = balance
+    this.pressure = balance.hydraulicsCapacity
   }
 
   /** How fast the helm's levers can move, from 0 (frozen) to 1 (full speed) */
@@ -42,6 +43,6 @@ export class Hydraulics {
    * @param seconds The length of the step.
    */
   pump(seconds: number): void {
-    this.pressure = Math.min(100, this.pressure + this.balance.hydraulicsPumpPerSecond * seconds)
+    this.pressure = Math.min(this.balance.hydraulicsCapacity, this.pressure + this.balance.hydraulicsPumpPerSecond * seconds)
   }
 }

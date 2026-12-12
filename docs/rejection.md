@@ -551,6 +551,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the sonar boat silhouettes review (https://claude.ai/artifact/2AxBwAQJbg1PwVh71bHBzF, round 2); the user set the proportions in its mixer.
 - **Instead:** the mixer's `sail 2.2, stretch 2.2, thickness 2.8, tail 2.8`: a low sail, a hull 4 m longer and 2 m slimmer, small tail fins, no propeller.
 
+### Other units on the gauges: fuel by volume, oxygen in kg, pressures in psi, hull strength in MPa, the reactor's power in kW, the load as a share of the breaker limit, and gauges with no unit
+
+- **Date:** 2026-12-12
+- **Why cut:** the user wanted a unit on every gauge, a physical one wherever it is honest, so a boat upgrade only raises a gauge's top. Fuel by weight matches what it does to buoyancy; MPa would suggest the hull sets the depth limit, which it doesn't; the power valve is a setting, which a share says best, and its 3 kW at full would sit oddly beside a load reaching 12 kW; the load dial runs past the breaker limit, so a share of it would read over 100%.
+- **Instead:** battery and charge in kWh, fuel in tonnes, steam and hydraulic pressure in bar, oxygen in m³, flooding in tonnes of water, load in kW, cargo, buoyancy, speed and depth as before; hull strength and the reactor's power in %.
+
 ## Controls
 
 ### A helm that moves the boat only while held

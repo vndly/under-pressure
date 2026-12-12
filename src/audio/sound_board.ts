@@ -593,7 +593,7 @@ export class SoundBoard {
         this.plungerStroke()
         return
       case 'vented':
-        this.vent(event.turn, event.pressure)
+        this.vent(event.turn, event.fullness)
         return
       case 'footstep':
         this.footstep(event.foot)
@@ -1111,9 +1111,10 @@ export class SoundBoard {
    * Lets steam out through the vent valve: a hiss that each turn feeds and that dies away within moments once the
    * valve stops, louder and sharper at higher pressure.
    * @param turn The part of the turn that let steam out, in radians.
-   * @param pressure The steam pressure left, 0 to 100.
+   * @param fullness The steam pressure left, as a share of the pressure that bursts a pipe; missing from a host on the
+   * game's last version, which then counts as none.
    */
-  private vent(turn: number, pressure: number): void {
+  private vent(turn: number, fullness: number): void {
     const context = this.context
     if (context === null || this.output() === null) {
       return
@@ -1130,7 +1131,7 @@ export class SoundBoard {
     // it at a loudness that follows the turning's speed, however often the turns come. The loudness reckoned here is
     // the one the volume is at, so the volume carries on from it without a jump
     const now = context.currentTime
-    const level = Math.min(1, pressure / 100)
+    const level = Number.isFinite(fullness) ? Math.min(1, fullness) : 0
     const faded = this.ventVolume * Math.exp(-Math.max(0, now - this.ventAt) / VENT_FADE_SECONDS)
     const fed = turn * VENT_VOLUME_PER_RADIAN * (0.35 + 0.65 * level)
     const next = Math.min(VENT_MAX_VOLUME, faded * Math.exp(-VENT_RISE_SECONDS / VENT_FADE_SECONDS) + fed)

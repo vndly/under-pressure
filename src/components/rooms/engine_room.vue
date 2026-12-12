@@ -101,8 +101,9 @@ function reading(system: SystemId, value: number): number {
         <AnalogDial
           :value="reading('steamGauges', mission.reactor.pressure)"
           :min="0"
-          :max="100"
+          :max="mission.balance.pressureLimit"
           label="Steam pressure"
+          unit="bar"
           :danger-above="mission.balance.pressureWarning"
         />
       </div>
@@ -116,11 +117,12 @@ function reading(system: SystemId, value: number): number {
     >
       <div class="engine-pair">
         <AnalogDial
-          :value="reading('fuelGauges', mission.reactor.fuel)"
+          :value="reading('fuelGauges', mission.reactor.fuel * mission.tonnesPerFuel)"
           :min="0"
-          :max="mission.balance.fuelCapacity"
+          :max="mission.balance.fuelCapacity * mission.tonnesPerFuel"
           label="Fuel"
-          :danger-below="mission.balance.fuelWarning"
+          unit="t"
+          :danger-below="mission.balance.fuelWarning * mission.tonnesPerFuel"
         />
       </div>
     </SystemPanel>
@@ -137,6 +139,7 @@ function reading(system: SystemId, value: number): number {
           :min="0"
           :max="mission.balance.batteryCapacity"
           label="Charge"
+          unit="kWh"
           :danger-below="mission.balance.batteryWarning"
         />
         <AnalogDial
@@ -144,6 +147,7 @@ function reading(system: SystemId, value: number): number {
           :min="0"
           :max="Math.ceil(mission.balance.breakerLoadLimit / 4) * 4 + 4"
           label="Load"
+          unit="kW"
           :danger-above="mission.balance.breakerLoadLimit"
           :divisions="4"
         />

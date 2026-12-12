@@ -88,7 +88,7 @@ const levels = computed<Level[]>(() => {
     {
       id: 'battery',
       label: 'Battery',
-      unit: '',
+      unit: ' kWh',
       min: 0,
       max: balance.batteryCapacity,
       read: () => mission.grid.battery,
@@ -110,9 +110,9 @@ const levels = computed<Level[]>(() => {
     {
       id: 'steam',
       label: 'Steam pressure',
-      unit: '%',
+      unit: ' bar',
       min: 0,
-      max: 100,
+      max: balance.pressureLimit,
       read: () => mission.reactor.pressure,
       write: (value) => {
         mission.reactor.pressure = value
@@ -121,9 +121,9 @@ const levels = computed<Level[]>(() => {
     {
       id: 'oxygen',
       label: 'Oxygen',
-      unit: '%',
+      unit: ' m³',
       min: 0,
-      max: 100,
+      max: balance.oxygenCapacity,
       read: () => mission.oxygen.level,
       write: (value) => {
         mission.oxygen.level = value
@@ -132,9 +132,9 @@ const levels = computed<Level[]>(() => {
     {
       id: 'hydraulics',
       label: 'Hydraulics',
-      unit: '%',
+      unit: ' bar',
       min: 0,
-      max: 100,
+      max: balance.hydraulicsCapacity,
       read: () => mission.hydraulics.pressure,
       write: (value) => {
         mission.hydraulics.pressure = value

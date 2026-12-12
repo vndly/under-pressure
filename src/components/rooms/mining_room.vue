@@ -102,11 +102,12 @@ function startExtract(): void {
     >
       <div class="mining-fuel-layout">
         <AnalogDial
-          :value="mission.isPowered('holdFuelGauge') ? mission.reactor.fuel : 0"
+          :value="mission.isPowered('holdFuelGauge') ? mission.reactor.fuel * mission.tonnesPerFuel : 0"
           :min="0"
-          :max="mission.balance.fuelCapacity"
+          :max="mission.balance.fuelCapacity * mission.tonnesPerFuel"
           label="Fuel"
-          :danger-below="mission.balance.fuelWarning"
+          unit="t"
+          :danger-below="mission.balance.fuelWarning * mission.tonnesPerFuel"
         />
         <HoldButton
           label="Burn methane"

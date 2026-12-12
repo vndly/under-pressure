@@ -207,7 +207,7 @@ function tick(now: number): void {
     }
   }
   const running = !halted.value && current.outcome === null
-  sound.work(running ? jobsWithinEarshot(current) : [], current.hydraulics.pressure / 100)
+  sound.work(running ? jobsWithinEarshot(current) : [], current.hydraulics.pressure / current.balance.hydraulicsCapacity)
   sound.run(running ? boatMotion(current) : null)
   // Short of air every sound is muffled, paused or not; the heart beats only while the mission runs
   const breathlessness = current.breathlessness

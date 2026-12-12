@@ -71,6 +71,21 @@ describe('Reactor', () => {
       reactor.step(balance.scramSeconds)
       expect(reactor.running).toBe(true)
     })
+
+    it('should hold past 100 under a raised pressure limit and burst a pipe only at the limit', () => {
+      const reactor = new Reactor({
+        ...balance,
+        pressureLimit: 150,
+      })
+      reactor.power = 1
+      reactor.pressure = 120
+
+      expect(reactor.step(0.1)).toBe(false)
+      expect(reactor.pressure).toBeGreaterThan(120)
+
+      reactor.pressure = 149.99
+      expect(reactor.step(0.1)).toBe(true)
+    })
   })
 
   describe('vent', () => {

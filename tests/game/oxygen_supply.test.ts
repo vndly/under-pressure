@@ -37,9 +37,41 @@ describe('OxygenSupply', () => {
       oxygen.generate(1000)
       expect(oxygen.level).toBe(100)
     })
+
+    it('should refill up to a raised capacity', () => {
+      const oxygen = new OxygenSupply({
+        ...balance,
+        oxygenCapacity: 150,
+      })
+      oxygen.level = 50
+
+      oxygen.generate(1000)
+
+      expect(oxygen.level).toBe(150)
+    })
+  })
+
+  describe('constructor', () => {
+    it('should start with the whole of a raised capacity', () => {
+      const oxygen = new OxygenSupply({
+        ...balance,
+        oxygenCapacity: 150,
+      })
+
+      expect(oxygen.level).toBe(150)
+    })
   })
 
   describe('generatorDraw', () => {
+    it('should cost no more than its plain draw with a full supply, whatever the capacity', () => {
+      const oxygen = new OxygenSupply({
+        ...balance,
+        oxygenCapacity: 150,
+      })
+
+      expect(oxygen.generatorDraw).toBeCloseTo(balance.oxygenDraw)
+    })
+
     it('should cost more the later the generator runs', () => {
       const oxygen = new OxygenSupply(balance)
       oxygen.level = 90

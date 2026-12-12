@@ -3,7 +3,9 @@
  *
  * A value written as `scaled(solo, fullCrew)` slides from its solo value (one player, forgiving)
  * to its full-crew value (MAX_CREW players, demanding); crews in between get a value in between.
- * Plain numbers are the same for every crew size. Units: seconds, metres, tonnes; gauges run 0–100.
+ * Plain numbers are the same for every crew size. Units: seconds, metres, tonnes; energy in kWh, oxygen in m³, steam
+ * and hydraulic pressure in bar, and fuel in units of its own (fuelMassAtFull / 100 tonnes each, as its gauges read it).
+ * A gauge's top is the capacity it shows, so a bigger tank or a stronger pipe changes only that capacity.
  * A crew's tweaks then make the hazards worse or milder, and the fuel, the charge and the hold bigger or smaller.
  */
 import type {ResourceKind, ToolId} from '@/game/catalog'
@@ -50,7 +52,7 @@ const BALANCE_TABLE = {
 
   // ==== Weight and ballast ====
   emptyMass: 100, // tonnes the boat weighs with dry ballast tanks, an empty hold, no fuel and no flood water
-  fuelMassAtFull: 10, // tonnes the fuel weighs at a level of 100
+  fuelMassAtFull: 10, // tonnes 100 units of fuel weigh
   ballastCapacity: 120, // tonnes of water the ballast tanks hold
   ballastStartFill: 0.7, // share of the tanks full at the start, which leaves the boat neutral with full fuel and an empty hold
   ballastFillPerSecond: scaled(0.1, 0.05), // share of the tanks filled or emptied each second at full hydraulic pressure
@@ -97,7 +99,7 @@ const BALANCE_TABLE = {
   sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
   armDraw: 1.2, // energy per second while the arm extracts
   oxygenDraw: 0.8, // energy per second while the oxygen generator runs with a full supply
-  oxygenLateCostPerPercent: 0.02, // the generator's draw grows by this share for each percent of oxygen missing
+  oxygenLateCostPerMissing: 0.02, // the generator's draw grows by this share for each m³ of oxygen missing from a full supply
   hydraulicPumpDraw: 1, // energy per second while the hydraulic pump runs
 
   // ==== Reactor ====
@@ -112,20 +114,23 @@ const BALANCE_TABLE = {
   pressureBleedPerSecond: scaled(0.25, 0.1), // pressure lost each second on its own
   ventPerTurn: scaled(3.75, 2.25), // pressure released by one full turn of the vent valve
   pressureWarning: 80, // pressure at which the pressure alarm lights
+  pressureLimit: 100, // pressure at which a pipe bursts, the top of the steam gauges
   scramSeconds: scaled(6, 12), // how long the reactor stays shut down after a pipe bursts
   pressureAfterBurst: 40, // pressure left after a pipe bursts
   burnSecondsPerUnit: scaled(2, 3.5), // seconds of feeding one unit of methane into the reactor
   fuelPerMethane: 12, // fuel one unit of methane gives
 
   // ==== Oxygen ====
+  oxygenCapacity: 100, // the most oxygen the boat holds, all of it at the start of a mission
   oxygenDrainPerSecond: scaled(0.15, 0.45), // oxygen the crew breathes each second
   oxygenPerFirePerSecond: scaled(0.15, 0.3), // extra oxygen a fully grown fire burns each second
   oxygenFillPerSecond: 5, // oxygen the generator adds each second
   oxygenWarning: 30, // oxygen below which the oxygen alarm lights, and the crew starts to feel the lack of air
-  lowOxygenWorkSpeed: 0.6, // share of normal speed for walking, welding, the extinguisher and the carried pump at 0% oxygen
-  lowOxygenFireGrowth: 0.4, // share of normal growth for fires at 0% oxygen, starved of air
+  lowOxygenWorkSpeed: 0.6, // share of normal speed for walking, welding, the extinguisher and the carried pump with no oxygen left
+  lowOxygenFireGrowth: 0.4, // share of normal growth for fires with no oxygen left, starved of air
 
   // ==== Hydraulics ====
+  hydraulicsCapacity: 100, // the most hydraulic pressure the pump builds, all of it at the start of a mission
   hydraulicsSteeringDrain: 2, // pressure used each second while the thrust or the ballast tanks move
   hydraulicsLeakPerSecond: scaled(0.12, 0.6), // pressure lost each second on its own
   hydraulicsSlowBelow: 30, // below this pressure the thrust and the ballast tanks move slowly; at 0 they freeze

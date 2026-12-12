@@ -6,7 +6,7 @@ import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import MiningRoom from '@/components/rooms/mining_room.vue'
-import {RESOURCE_BALANCE} from '@/game/balance'
+import {RESOURCE_BALANCE, type Balance} from '@/game/balance'
 import {RESOURCE_NAMES, RESOURCES, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
@@ -121,8 +121,49 @@ function extractButtons(wrapper: ReturnType<typeof mountRoom>) {
   return wrapper.findAllComponents(HoldButton).filter((button) => button.props('label').startsWith('Extract'))
 }
 
+/**
+ * Raises every capacity a gauge's top shows, as a bigger battery, tanks or pipes would.
+ * @param mission The mission.
+ */
+function raiseCapacities(mission: Mission): void {
+  Object.assign(mission.balance, {
+    batteryCapacity: 150,
+    fuelCapacity: 200,
+    pressureLimit: 150,
+    oxygenCapacity: 150,
+    hydraulicsCapacity: 150,
+  } satisfies Partial<Balance>)
+}
+
+/**
+ * A dial's top and the unit it reads in, as assistive technology reads them.
+ * @param wrapper The mounted room.
+ * @param label The dial's name.
+ */
+function dialScale(wrapper: ReturnType<typeof mountRoom>, label: string): {
+  max: number
+  unit: string
+} {
+  const dial = wrapper.get(`[role="meter"][aria-label="${label}"]`)
+  return {
+    max: Number(dial.attributes('aria-valuemax')),
+    unit: (dial.attributes('aria-valuetext') ?? '').split(' ').slice(1).join(' '),
+  }
+}
+
 describe('MiningRoom', () => {
   enableAutoUnmount(afterEach)
+
+  it('should read each gauge in its unit, up to the capacity it shows', () => {
+    const mission = reactiveMission()
+    raiseCapacities(mission)
+    const wrapper = mountRoom(mission)
+
+    expect(dialScale(wrapper, 'Fuel')).toEqual({
+      max: 20,
+      unit: 't',
+    })
+  })
 
   it('should show no view outside, with its Extract button dead and its In reach lamp dark while nothing is within reach', () => {
     const mission = reactiveMission()
@@ -397,7 +438,7 @@ describe('MiningRoom', () => {
     mission.cargo.units.methane = 1
     mission.reactor.fuel = 50
     const wrapper = mountRoom(mission)
-    expect(dialReading(wrapper, 'Fuel')).toBe(50)
+    expect(dialReading(wrapper, 'Fuel')).toBeCloseTo(50 * mission.tonnesPerFuel)
 
     await wrapper.get('button[aria-label="Burn methane"]').trigger('pointerdown', {
       pointerId: 1,
@@ -410,7 +451,7 @@ describe('MiningRoom', () => {
     await wrapper.vm.$nextTick()
 
     expect(mission.cargo.units.methane).toBe(0)
-    expect(dialReading(wrapper, 'Fuel')).toBeGreaterThan(50 + mission.balance.fuelPerMethane - 1)
+    expect(dialReading(wrapper, 'Fuel')).toBeGreaterThan((50 + mission.balance.fuelPerMethane - 1) * mission.tonnesPerFuel)
     expect(mission.holding).toBeNull()
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
   })

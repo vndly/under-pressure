@@ -43,5 +43,18 @@ describe('Hydraulics', () => {
       hydraulics.pump(100)
       expect(hydraulics.pressure).toBe(100)
     })
+
+    it('should start at and refill up to a raised capacity', () => {
+      const hydraulics = new Hydraulics({
+        ...balance,
+        hydraulicsCapacity: 150,
+      })
+      expect(hydraulics.pressure).toBe(150)
+      hydraulics.pressure = 10
+
+      hydraulics.pump(1000)
+
+      expect(hydraulics.pressure).toBe(150)
+    })
   })
 })
