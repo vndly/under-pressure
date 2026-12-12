@@ -3,6 +3,7 @@
 import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
+import StationPanel from '@/components/rooms/station_panel.vue'
 import SystemPanel from '@/components/rooms/system_panel.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
@@ -74,13 +75,7 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
         </li>
       </ol>
     </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="welder"
-      title="Tool rack"
-      class="damage-tools-panel"
-      hand-controls
-    >
+    <StationPanel title="Tool rack" class="damage-tools-panel">
       <ToolCabinet
         class="damage-tools-cabinet"
         :in-hand="mission.crew.tools"
@@ -88,7 +83,7 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
         @take="mission.takeTool($event)"
         @put-back="mission.returnTool($event)"
       />
-    </SystemPanel>
+    </StationPanel>
   </div>
 </template>
 

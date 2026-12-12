@@ -1,7 +1,7 @@
 ## Todo
 
-- Remove breakers from the tool rack (tools do not need energy/battery)
-- Remove the light "Hold full"
+- Forward thrust: reverse, stop, normal, fast
+- Ballast: same idea? What happens to the mining and burning fuel?
 
 ---
 
@@ -10,7 +10,7 @@
 - apocalypse review
 - improve map selector to see the map bigger
 - why the label says "Running\*"?
-- nickel and coal?
+- nickel and cobalt?
 - create new maps (create labyrinth map)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french

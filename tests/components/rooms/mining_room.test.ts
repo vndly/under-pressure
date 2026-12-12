@@ -84,7 +84,7 @@ function mountRoom(mission: Mission) {
 }
 
 /**
- * What the arm panel's lamps read out, Steady, In reach and Hold full, in that order.
+ * What the arm panel's lamps read out, Steady and In reach, in that order.
  * @param wrapper The mounted room.
  */
 function armLamps(wrapper: ReturnType<typeof mountRoom>): string[] {
@@ -135,7 +135,6 @@ describe('MiningRoom', () => {
     expect(armLamps(wrapper)).toEqual([
       'Steady, on',
       'In reach, off',
-      'Hold full, off',
     ])
     expect(wrapper.find('.room-note').exists()).toBe(false)
   })
@@ -152,7 +151,6 @@ describe('MiningRoom', () => {
     expect(armLamps(wrapper)).toEqual([
       'Steady, on',
       'In reach, on',
-      'Hold full, off',
     ])
   })
 
@@ -196,7 +194,6 @@ describe('MiningRoom', () => {
     expect(armLamps(wrapper)).toEqual([
       'Steady, off',
       'In reach, on',
-      'Hold full, off',
     ])
     expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
     expect(wrapper.find('.room-note').exists()).toBe(false)
@@ -210,7 +207,7 @@ describe('MiningRoom', () => {
     expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
   })
 
-  it('should block the arm and light the Hold full lamp once its target won\'t fit in the hold', () => {
+  it('should block the arm once its target won\'t fit in the hold, with no lamp to say why', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     hoverOverMethane(mission)
@@ -221,7 +218,6 @@ describe('MiningRoom', () => {
     expect(armLamps(wrapper)).toEqual([
       'Steady, on',
       'In reach, on',
-      'Hold full, on',
     ])
   })
 
@@ -234,7 +230,6 @@ describe('MiningRoom', () => {
     const dark = [
       'Steady, off',
       'In reach, off',
-      'Hold full, off',
     ]
 
     mission.breakers.tripped.push({

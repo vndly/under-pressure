@@ -45,12 +45,6 @@ const extract = computed((): HeldAction | null => {
 /** Whether the arm has power, to light its lamps */
 const armLive = computed(() => props.mission.isPowered('miningArm'))
 
-/** Whether the arm's target won't fit in the hold */
-const holdFull = computed(() => {
-  const target = props.mission.armTarget
-  return target !== null && !props.mission.cargo.fits(target.resource, props.mission.balance.cargoCapacity)
-})
-
 /** Every resource the hold carries, cheapest first, each with the job of dumping it */
 const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
   resource: resource,
@@ -95,7 +89,6 @@ function startExtract(): void {
         <div class="mining-status">
           <IndicatorLamp :state="armLive && mission.steady ? 'on' : 'off'" color="green" label="Steady" />
           <IndicatorLamp :state="armLive && extract !== null ? 'on' : 'off'" color="green" label="In reach" />
-          <IndicatorLamp :state="armLive && holdFull ? 'on' : 'off'" color="amber" label="Hold full" />
         </div>
       </div>
     </SystemPanel>
@@ -194,7 +187,7 @@ function startExtract(): void {
   align-content: center;
 }
 
-/* The Extract button beside the arm's Steady, In reach and Hold full lamps */
+/* The Extract button beside the arm's Steady and In reach lamps */
 .mining-controls {
   display: flex;
   align-items: center;

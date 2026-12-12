@@ -533,7 +533,7 @@ export class Mission {
         if (leak === undefined) {
           return 'Sealed'
         }
-        return Mission.roomBlocker(member, leak.room) ?? Mission.toolBlocker(member, 'welder') ?? this.powerBlocker('welder')
+        return Mission.roomBlocker(member, leak.room) ?? Mission.toolBlocker(member, 'welder')
       }
       case 'extinguish': {
         const fire = this.fireWatch.fires.find((candidate) => candidate.id === action.fireId)
@@ -1335,10 +1335,9 @@ export class Mission {
         return this.oxygen.generatorDraw
       case 'hydraulics':
         return this.balance.hydraulicPumpDraw
-      case 'weld':
-        return this.balance.welderDraw
       case 'extract':
         return this.balance.armDraw
+      case 'weld':
       case 'burn':
       case 'dump':
       case 'extinguish':
@@ -1348,7 +1347,7 @@ export class Mission {
   }
 
   /**
-   * The system a held action runs on, or null for one done by hand.
+   * The system a held action runs on, or null for one that needs no power from the boat: done by hand, or welding on the welder's own battery.
    * @param action The action.
    */
   private static actionSystem(action: HeldAction): SystemId | null {
@@ -1357,10 +1356,9 @@ export class Mission {
         return 'oxygenGenerator'
       case 'hydraulics':
         return 'hydraulicPump'
-      case 'weld':
-        return 'welder'
       case 'extract':
         return 'miningArm'
+      case 'weld':
       case 'burn':
       case 'dump':
       case 'extinguish':

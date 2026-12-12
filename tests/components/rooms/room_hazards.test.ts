@@ -319,24 +319,15 @@ describe('RoomHazards', () => {
     expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([0.3])
   })
 
-  it('should leave Weld dead while the welder has no power, in hand as it is', async () => {
+  it('should keep Weld live in a blackout, as the welder runs on its own battery', async () => {
     const mission = reactiveMission()
     mission.crew.tools.push('welder')
     mission.hull.openLeak('pilot')
     const wrapper = mountHazards(mission)
-    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(false)
 
-    mission.breakers.tripped.push({
-      system: 'welder',
-      puzzleSeed: 1,
-    })
-    await wrapper.vm.$nextTick()
-    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
-
-    mission.breakers.tripped = []
     mission.grid.blackout = true
     await wrapper.vm.$nextTick()
-    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(true)
+    expect(wrapper.getComponent(HoldButton).props('disabled')).toBe(false)
   })
 
   it('should show a fire a crewmate sprays on its Spray button, pushed in and lit at full brightness, with their name plate', () => {

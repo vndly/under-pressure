@@ -3,7 +3,6 @@ import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
-import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import DamageControl from '@/components/rooms/damage_control.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
@@ -192,19 +191,17 @@ describe('DamageControl', () => {
     expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
   })
 
-  it('should keep the tool rack usable, with the welder\'s wires under it, while the welder breaker is tripped', async () => {
+  it('should carry no breaker on the tool rack, as the welder runs on its own battery', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'damage')
+    mission.grid.blackout = true
     const wrapper = mountRoom(mission)
 
-    trip(mission, 'welder')
-    await wrapper.vm.$nextTick()
-
     const rack = wrapper.get('section[aria-label="Tool rack"]')
-    expect(rack.find('[aria-label="Welder breaker, tripped"]').exists()).toBe(true)
-    expect(rack.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
-    await rackButton(wrapper, 'Take the extinguisher').trigger('click')
-    expect(mission.crew.tools).toEqual(['extinguisher'])
+    expect(rack.findComponent(IndicatorLamp).exists()).toBe(false)
+    expect(rack.classes()).not.toContain('is-dark')
+    await rackButton(wrapper, 'Take the welder').trigger('click')
+    expect(mission.crew.tools).toEqual(['welder'])
   })
 
   it('should light each room\'s fire, leak and breaker lamps on the board', async () => {

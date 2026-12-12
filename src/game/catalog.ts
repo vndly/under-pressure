@@ -56,7 +56,6 @@ export type SystemId =
   | 'miningArm'
   | 'holdFuelGauge'
   | 'damageBoard'
-  | 'welder'
   | 'oxygenGenerator'
   | 'hydraulicPump'
   | 'reactorGauges'
@@ -74,7 +73,6 @@ export const SYSTEMS: readonly SystemId[] = [
   'miningArm',
   'holdFuelGauge',
   'damageBoard',
-  'welder',
   'oxygenGenerator',
   'hydraulicPump',
   'reactorGauges',
@@ -93,7 +91,6 @@ export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
   miningArm: 'mining',
   holdFuelGauge: 'mining',
   damageBoard: 'damage',
-  welder: 'damage',
   oxygenGenerator: 'maintenance',
   hydraulicPump: 'maintenance',
   reactorGauges: 'engine',
@@ -112,7 +109,6 @@ export const SYSTEM_NAMES: Record<SystemId, string> = {
   miningArm: 'Robotic arm',
   holdFuelGauge: 'Hold fuel gauge',
   damageBoard: 'Damage board',
-  welder: 'Welder',
   oxygenGenerator: 'Oxygen generator',
   hydraulicPump: 'Hydraulic pump',
   reactorGauges: 'Reactor gauge',

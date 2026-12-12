@@ -1296,7 +1296,7 @@ describe('Mission', () => {
       expect(mission.takeEvents().filter((event) => event.kind === 'pumped')).toHaveLength(3)
     })
 
-    it('should hold an open leak about steady for one person pumping in a full crew, and gain on it alone', () => {
+    it('should gain steadily on an open leak for one person pumping in a full crew, and faster alone', () => {
       const pumped = [
         1,
         MAX_CREW,
@@ -1314,8 +1314,23 @@ describe('Mission', () => {
       })
 
       expect(pumped[0]).toBeLessThan(5)
-      expect(pumped[1]).toBeGreaterThan(15)
-      expect(pumped[1]).toBeLessThan(20)
+      expect(pumped[1]).toBeGreaterThan(14)
+      expect(pumped[1]).toBeLessThan(17)
+    })
+
+    it('should lose ground on two open largest breaches for one person pumping in a full crew', () => {
+      const mission = testMission(MAX_CREW)
+      walk(mission, 'damage')
+      mission.takeTool('pump')
+      walk(mission, 'maintenance')
+      mission.hull.openLeak('maintenance')
+      mission.hull.openLeak('maintenance')
+      mission.hull.water.maintenance = 20
+
+      mission.hold(PUMP)
+      run(mission, 5)
+
+      expect(mission.hull.water.maintenance).toBeGreaterThan(20)
     })
   })
 

@@ -402,7 +402,7 @@ describe('ControlRoom', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    trip(mission, 'welder')
+    trip(mission, 'damageBoard')
     await wrapper.vm.$nextTick()
 
     expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])

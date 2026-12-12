@@ -399,7 +399,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-10
 - **Why cut:** passed over; a resource lamp would take the choice away from the sonar, and no In reach lamp would leave the miner guessing.
-- **Instead:** the arm camera goes; the Extract button and its Steady, In reach and Hold full lamps stay as they are.
+- **Instead:** the arm camera goes; the Extract button and its Steady, In reach and Hold full lamps stay as they are (the Hold full lamp went on 2026-12-12).
 
 ### Sonar deposit echoes left unnamed, or without the arm's reach ring
 
@@ -442,6 +442,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** the user had both lamps taken off the panels.
 - **Instead:** Ping with too little charge and Burn methane with full tanks are simply disabled, with no lamp to say why; the battery and fuel gauges show it.
+
+### A Hold full lamp beside the arm's Extract button
+
+- **Date:** 2026-12-12
+- **Why cut:** the user had it taken off the arm panel.
+- **Instead:** Extract is simply dead while the arm's target won't fit in the hold, with no lamp to say why; the cargo hold's gauges show it. The Steady and In reach lamps stay.
 
 ### A "Section along the passage, depths in metres" line under the chart's title
 
@@ -697,7 +703,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over; the user wanted pumping to hold an open leak steady with a full crew and gain on it alone.
-- **Instead:** with a full crew one person pumping only just gains on the largest breach (faster on a smaller one) while another welds; a solo player's pumping gains on it.
+- **Instead:** with a full crew one person pumping only just gains on the largest breach (faster on a smaller one) while another welds; a solo player's pumping gains on it. On 2026-12-12 the user found a full crew's pump too slow beside welding and the extinguisher: it now gains steadily on the largest breach (2 water a second against 1.1) and still loses on a mine's two.
 
 ### Other ways to show a room's water: a sight-glass plate, water drawn rising in the room
 
@@ -784,6 +790,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-08
 - **Why cut:** passed over; a full crew's pump only just gains on the largest breach, so one shared limit would leave a full crew barely slowed, and dropping the guarantee would let one player lose the boat to that breach.
 - **Instead:** the pump has its own low-oxygen limit, gentler the bigger the crew; walking, welding and the extinguisher share another.
+- **Changed:** 2026-12-12, the full crew's pump went from 1.2 to 2 water a second, so at the shared 60% it would still gain on the largest breach (1.2 against 1.1): the reason for the pump's own limit no longer holds, and the limit stays until the user decides.
 
 ### Low oxygen slowing the hydraulic pump button, the mining arm, the crank wheel or a breaker's wires
 
@@ -858,6 +865,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Instead:** echoes still fade after about 4 s, but the next ping waits about 10 s, so the scope is dark most of the time.
 - **Brought back:** 2026-12-10, by the user in the blind rooms review (https://claude.ai/artifact/5B8LMJy3Nf444tfkdwWMZp, round 2): echoes fade after 5 s and the next ping waits 5 s, with the range cut to 100 m, so the small range keeps the control room blind instead of dark gaps.
 - **Changed:** 2026-12-11, by the user while planning the sonar's range switch: pings reach 200 m, so the switch's widest stops show real seabed. Passed over: a ping reaching as far as the switch's stop, keeping 100 m with a dark band round the picture at the wide stops, and stops only up to 100 m.
+
+### The welder drawing the boat's power, behind a breaker on the tool rack
+
+- **Date:** 2026-12-12
+- **Why cut:** the user wants no tool to need the boat's energy or battery.
+- **Instead:** the welder runs on its own battery, which never runs out, so a tripped breaker or a blackout never stops welding; the tool rack has no breaker, and a ping while welding no longer adds to the load that trips one.
 
 ## Sound
 
