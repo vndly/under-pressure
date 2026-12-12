@@ -250,13 +250,13 @@ describe('EngineRoom', () => {
       'Running, off',
       'Shut down, off',
     ])
-    expect(wrapper.get('section[aria-label="Reactor"]').text()).not.toContain('Stopped')
+    expect(wrapper.get('section[aria-label="Engine"]').text()).not.toContain('Stopped')
   })
 
   it.each([
     [
       'reactorGauges',
-      'Reactor',
+      'Engine',
       ['Power'],
     ],
     [
@@ -354,7 +354,7 @@ describe('EngineRoom', () => {
     await wrapper.vm.$nextTick()
 
     for (const panel of [
-      'Reactor',
+      'Engine',
       'Steam',
     ]) {
       const section = wrapper.get(`section[aria-label="${panel}"]`)
@@ -370,7 +370,7 @@ describe('EngineRoom', () => {
   it.each([
     [
       'reactorGauges',
-      'Reactor',
+      'Engine',
     ],
     [
       'steamGauges',
@@ -395,7 +395,7 @@ describe('EngineRoom', () => {
     await wrapper.vm.$nextTick()
 
     for (const other of [
-      'Reactor',
+      'Engine',
       'Steam',
       'Fuel',
       'Battery',
@@ -415,7 +415,7 @@ describe('EngineRoom', () => {
     await wrapper.vm.$nextTick()
 
     for (const panel of [
-      'Reactor',
+      'Engine',
       'Steam',
       'Fuel',
       'Battery',

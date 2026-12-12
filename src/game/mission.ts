@@ -438,7 +438,7 @@ export class Mission {
       list.push(this.emergency('depth', 'critical', 'pilot', 'Below the depth limit'))
     }
     if (this.reactor.shutdownSeconds > 0) {
-      list.push(this.emergency('shutdown', 'critical', 'engine', 'Reactor shut down'))
+      list.push(this.emergency('shutdown', 'critical', 'engine', 'Engine shut down'))
     }
     if (this.reactor.pressure >= this.balance.pressureWarning) {
       list.push(this.emergency('pressure', 'warning', 'engine', 'Steam pressure high'))

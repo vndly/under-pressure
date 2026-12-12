@@ -111,7 +111,7 @@ export const SYSTEM_NAMES: Record<SystemId, string> = {
   damageBoard: 'Damage board',
   oxygenGenerator: 'Oxygen generator',
   hydraulicPump: 'Hydraulic pump',
-  reactorGauges: 'Reactor gauge',
+  reactorGauges: 'Engine gauge',
   steamGauges: 'Steam gauge',
   fuelGauges: 'Fuel gauge',
   batteryGauges: 'Battery gauges',

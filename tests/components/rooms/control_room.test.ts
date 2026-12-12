@@ -467,7 +467,7 @@ describe('ControlRoom', () => {
       'Flooding, clear',
       'Breaker, clear',
       'Depth, clear',
-      'Reactor, clear',
+      'Engine, clear',
       'Steam, clear',
       'Battery, clear',
       'Fuel, clear',
@@ -512,14 +512,14 @@ describe('ControlRoom', () => {
     await wrapper.vm.$nextTick()
 
     expect(soundingAlarms(wrapper)).toEqual([
-      'Reactor, alarm',
+      'Engine, alarm',
       'Oxygen, warning',
       'Hydraulics, warning',
     ])
     const panel = wrapper.get('section[aria-label="Indicators"]')
     expect(panel.findAll('li')).toHaveLength(0)
     expect(panel.text()).not.toContain('Oxygen low')
-    expect(panel.text()).not.toContain('Reactor shut down')
+    expect(panel.text()).not.toContain('Engine shut down')
   })
 
   it('should zero the gauges while the status panel has no power, leaving the alarm lamps lit', async () => {

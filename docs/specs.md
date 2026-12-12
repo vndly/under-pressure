@@ -79,11 +79,11 @@ The control room has no view outside but its sonar: the navigator pings to learn
 ## Pilot station
 
 - Helm: two notched levers, orders a crew can call out. Thrust has four notches: Reverse (half astern), Stop, Forward (half ahead) and Full; the hydraulics take a few seconds to bring the thrust to its notch, with nothing on the lever to show it. Ballast has three: Dive, Level and Rise. On Dive or Rise the automatic trim dives or climbs the boat at 1.5 m/s, straight down or up without going ahead. On Level it stops the boat, which coasts on about 5 m before it comes to rest, so the pilot throws Level early to catch an ordered depth; then it holds that depth through every change of weight (ore loaded, cargo dumped, fuel burnt, water let in or pumped out) while it can. The trim fails when the tanks are full or empty, when there is no hydraulic pressure, or when it needs to blow them without power. The levers stay where they are set, so the boat keeps its course and its depth while the pilot is elsewhere. Without power the tanks can be flooded but not blown, and the thrust lever moves but drives nothing. A Hydraulics lamp under the levers lights amber while low hydraulic pressure slows the thrust and the tanks and flashes red while none leaves them stuck; it is out without the helm's power. No lamp says the trim can't hold: the depth gauge and the Tanks gauge show it.
-- Indicators: speed, tanks (the water in the ballast tanks, in tonnes) and depth. The depth dial is red past the depth limit, and the lamp beside it is steady near the limit and flashes below it.
+- Indicators, left to right: speed, depth and tanks (the water in the ballast tanks, in tonnes). The depth dial is red past the depth limit, and the lamp under it is steady near the limit and flashes below it.
 
 ## Engine room
 
-- Reactor: the power valve is a crank wheel, turned by dragging in circles, clockwise for more power. A dial shows the power, and two lamps right of it, one over the other, the reactor's state: Running, green, and Shut down, flashing red; both are dark while it is stopped, and while the reactor gauges have no power.
+- Engine: the reactor's panel, so named on its plate, its breaker (Engine gauge) and its alarm lamp. The power valve is a crank wheel, turned by dragging in circles, clockwise for more power. A dial shows the power, and two lamps right of it, one over the other, the reactor's state: Running, green, and Shut down, flashing red; both are dark while it is stopped, and while the reactor gauges have no power.
 - Steam: the pressure gauge and the vent valve, a handwheel.
 - Fuel: the fuel gauge.
 - Battery: the charge (kWh), and the load (kW) with its red zone where breakers trip.

@@ -57,7 +57,7 @@ const ALARMS: {kind: EmergencyKind,
   },
   {
     kind: 'shutdown',
-    label: 'Reactor',
+    label: 'Engine',
   },
   {
     kind: 'pressure',

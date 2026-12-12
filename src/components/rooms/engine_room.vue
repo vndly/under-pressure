@@ -51,7 +51,7 @@ function reading(system: SystemId, value: number): number {
     <SystemPanel
       :mission="mission"
       system="reactorGauges"
-      title="Reactor"
+      title="Engine"
       class="engine-reactor"
       :dark="!mission.isPowered('reactorGauges')"
       hand-controls

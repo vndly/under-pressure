@@ -1,5 +1,5 @@
-<!-- The pilot station: the helm's notched thrust and ballast levers with their Hydraulics lamp, and the speed, tanks and
-     depth gauges. No view of the chart. -->
+<!-- The pilot station: the helm's notched thrust and ballast levers with their Hydraulics lamp, and the speed, depth and
+     tanks gauges. No view of the chart. -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -149,14 +149,6 @@ function setBallast(position: number): void {
           :divisions="4"
         />
         <AnalogDial
-          :value="gaugesLive ? mission.weights.ballast : 0"
-          :min="0"
-          :max="mission.balance.ballastCapacity"
-          label="Tanks"
-          unit="t"
-          :divisions="4"
-        />
-        <AnalogDial
           :value="gaugesLive ? mission.body.depth : 0"
           :min="0"
           :max="600"
@@ -164,6 +156,14 @@ function setBallast(position: number): void {
           unit="m"
           :danger-above="mission.balance.depthLimit"
           :divisions="6"
+        />
+        <AnalogDial
+          :value="gaugesLive ? mission.weights.ballast : 0"
+          :min="0"
+          :max="mission.balance.ballastCapacity"
+          label="Tanks"
+          unit="t"
+          :divisions="4"
         />
       </div>
       <IndicatorLamp class="pilot-depth-lamp" :state="gaugesLive ? depthLamp : 'off'" color="red" label="Depth limit" />
