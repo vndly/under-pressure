@@ -80,7 +80,7 @@ function firstRequest(worker: FakeWorker): EncodeRequest {
 }
 
 /**
- * Gives the page background threads and a machine with this many cores, canvases whose pixels can be read, and an
+ * Gives the page background threads and a machine with this many cores, canvases that can be drawn on, and an
  * encoding on the page that answers with a picture of its own.
  * @param cores The machine's cores.
  * @returns The picture the page's own encoding gives, and the encoding's spy.
@@ -91,7 +91,6 @@ function enableThreads(cores: number): {here: Blob,
   vi.stubGlobal('Worker', FakeWorker)
   vi.spyOn(navigator, 'hardwareConcurrency', 'get').mockReturnValue(cores)
   const context = {
-    getImageData: (_: number, __: number, width: number, height: number) => new ImageData(width, height),
     drawImage: () => undefined,
   }
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
@@ -103,40 +102,6 @@ function enableThreads(cores: number): {here: Blob,
     here: here,
     encodeHere: encodeHere,
   }
-}
-
-/**
- * A canvas of a size in pixels.
- * @param width Pixels across.
- * @param height Pixels down.
- */
-function canvasOf(width: number, height: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
-  return canvas
-}
-
-/**
- * The pixels a piece sent to a thread holds, failing the test where it was sent as a picture.
- * @param request The piece.
- */
-function pixelsSent(request: EncodeRequest): ArrayBuffer {
-  if (!('pixels' in request)) {
-    throw new Error('The piece was sent as a picture, not as pixels')
-  }
-  return request.pixels
-}
-
-/**
- * The picture a piece sent to a thread holds, failing the test where it was sent as pixels.
- * @param request The piece.
- */
-function pictureSent(request: EncodeRequest): ImageBitmap {
-  if (!('picture' in request)) {
-    throw new Error('The piece was sent as pixels, not as a picture')
-  }
-  return request.picture
 }
 
 /**
@@ -186,114 +151,6 @@ describe('png_encoder', () => {
     vi.restoreAllMocks()
   })
 
-  describe('encodePng', () => {
-    it('should encode on a background thread where workers exist', async () => {
-      const {
-        here,
-        encodeHere,
-      } = enableThreads(8)
-      const encoder = await freshEncoder()
-      const picture = encoder.encodePng(canvasOf(30, 20))
-      const request = firstRequest(workerAt(0))
-      expect(request.width).toBe(30)
-      expect(request.height).toBe(20)
-      expect(pixelsSent(request).byteLength).toBe(30 * 20 * 4)
-      const made = new Blob(['encoded in the thread'])
-      workerAt(0).answer(request.id, made)
-      const blob = await picture
-      expect(blob).toBe(made)
-      expect(blob).not.toBe(here)
-      expect(encodeHere).not.toHaveBeenCalled()
-    })
-
-    it('should fall back to the main thread where workers are missing', async () => {
-      const {
-        here,
-      } = enableThreads(8)
-      vi.stubGlobal('Worker', undefined)
-      const encoder = await freshEncoder()
-      expect(await encoder.encodePng(canvasOf(30, 20))).toBe(here)
-      expect(started).toHaveLength(0)
-    })
-
-    it('should fall back to the main thread for a piece whose worker failed', async () => {
-      const {
-        here,
-      } = enableThreads(3)
-      const encoder = await freshEncoder()
-      const answeredNothing = encoder.encodePng(canvasOf(30, 20))
-      const crashed = encoder.encodePng(canvasOf(40, 20))
-      expect(started).toHaveLength(2)
-      workerAt(0).answer(firstRequest(workerAt(0)).id, null)
-      workerAt(1).fail()
-      expect(await answeredNothing).toBe(here)
-      expect(await crashed).toBe(here)
-      expect(workerAt(0).terminated).toBe(true)
-      expect(workerAt(1).terminated).toBe(true)
-      // With both threads stopped, a later piece is encoded on the page, and no thread is sent it
-      expect(await encoder.encodePng(canvasOf(50, 20))).toBe(here)
-      expect(workerAt(0).received).toHaveLength(1)
-      expect(workerAt(1).received).toHaveLength(1)
-      expect(started).toHaveLength(2)
-    })
-
-    it('should start no more workers than the machine has cores to spare, and at most 4', async () => {
-      const cases = [
-        {
-          cores: 1,
-          threads: 1,
-        },
-        {
-          cores: 3,
-          threads: 2,
-        },
-        {
-          cores: 16,
-          threads: 4,
-        },
-      ]
-      for (const machine of cases) {
-        enableThreads(machine.cores)
-        const encoder = await freshEncoder()
-        expect(started).toHaveLength(0)
-        void encoder.encodePng(canvasOf(10, 10))
-        void encoder.encodePng(canvasOf(10, 10))
-        expect(started).toHaveLength(machine.threads)
-        vi.restoreAllMocks()
-      }
-    })
-
-    it('should answer each piece with its own picture when several are under way', async () => {
-      enableThreads(4)
-      const encoder = await freshEncoder()
-      const widths = [
-        10,
-        20,
-        30,
-        40,
-      ]
-      const pictures = widths.map((width) => encoder.encodePng(canvasOf(width, 10)))
-      // The pieces are spread over the three threads, the least busy taking the next
-      expect(started.map((worker) => worker.received.length)).toEqual([
-        2,
-        1,
-        1,
-      ])
-      const made = new Map<number, Blob>()
-      for (const worker of [...started].reverse()) {
-        for (const request of [...worker.received].reverse()) {
-          const blob = new Blob([`piece ${request.width} wide`])
-          made.set(request.width, blob)
-          worker.answer(request.id, blob)
-        }
-      }
-      const answers = await Promise.all(pictures)
-      widths.forEach((width, i) => {
-        expect(answers[i]).toBe(made.get(width))
-      })
-    })
-  })
-
   describe('encodePicture', () => {
     it('should hand a copy of the picture to a background thread, letting the page\'s go once encoded', async () => {
       const {
@@ -312,7 +169,7 @@ describe('png_encoder', () => {
       const request = firstRequest(workerAt(0))
       expect(request.width).toBe(300)
       expect(request.height).toBe(200)
-      expect(pictureSent(request)).toBe(copies[0])
+      expect(request.picture).toBe(copies[0])
       expect(close).not.toHaveBeenCalled()
       const made = new Blob(['encoded in the thread'])
       workerAt(0).answer(request.id, made)
@@ -396,6 +253,91 @@ describe('png_encoder', () => {
       vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
       const encoder = await freshEncoder()
       expect(await encoder.encodePicture(pictureOf('drawn').picture, 300, 200)).toBeNull()
+    })
+
+    it('should encode on the page each piece of a thread that failed, and every piece once no thread is left', async () => {
+      const {
+        here,
+      } = enableThreads(3)
+      enableCopies()
+      const encoder = await freshEncoder()
+      const answeredNothing = encoder.encodePicture(pictureOf('first').picture, 300, 200)
+      const crashed = encoder.encodePicture(pictureOf('second').picture, 400, 200)
+      expect(started).toHaveLength(2)
+      await vi.waitFor(() => {
+        expect(workerAt(1).received).toHaveLength(1)
+      })
+      workerAt(0).answer(firstRequest(workerAt(0)).id, null)
+      workerAt(1).fail()
+      expect(await answeredNothing).toBe(here)
+      expect(await crashed).toBe(here)
+      expect(workerAt(0).terminated).toBe(true)
+      expect(workerAt(1).terminated).toBe(true)
+      // With both threads stopped, a later piece is encoded on the page, and no thread is sent it
+      expect(await encoder.encodePicture(pictureOf('third').picture, 500, 200)).toBe(here)
+      expect(workerAt(0).received).toHaveLength(1)
+      expect(workerAt(1).received).toHaveLength(1)
+      expect(started).toHaveLength(2)
+    })
+
+    it('should start no more workers than the machine has cores to spare, and at most 4', async () => {
+      const cases = [
+        {
+          cores: 1,
+          threads: 1,
+        },
+        {
+          cores: 3,
+          threads: 2,
+        },
+        {
+          cores: 16,
+          threads: 4,
+        },
+      ]
+      for (const machine of cases) {
+        enableThreads(machine.cores)
+        enableCopies()
+        const encoder = await freshEncoder()
+        expect(started).toHaveLength(0)
+        void encoder.encodePicture(pictureOf('first').picture, 10, 10)
+        void encoder.encodePicture(pictureOf('second').picture, 10, 10)
+        expect(started).toHaveLength(machine.threads)
+        vi.restoreAllMocks()
+      }
+    })
+
+    it('should answer each piece with its own picture when several are under way', async () => {
+      enableThreads(4)
+      enableCopies()
+      const encoder = await freshEncoder()
+      const widths = [
+        10,
+        20,
+        30,
+        40,
+      ]
+      const pictures = widths.map((width) => encoder.encodePicture(pictureOf(`${width} wide`).picture, width, 10))
+      // The pieces are spread over the three threads, the least busy taking the next
+      await vi.waitFor(() => {
+        expect(started.map((worker) => worker.received.length)).toEqual([
+          2,
+          1,
+          1,
+        ])
+      })
+      const made = new Map<number, Blob>()
+      for (const worker of [...started].reverse()) {
+        for (const request of [...worker.received].reverse()) {
+          const blob = new Blob([`piece ${request.width} wide`])
+          made.set(request.width, blob)
+          worker.answer(request.id, blob)
+        }
+      }
+      const answers = await Promise.all(pictures)
+      widths.forEach((width, i) => {
+        expect(answers[i]).toBe(made.get(width))
+      })
     })
   })
 })

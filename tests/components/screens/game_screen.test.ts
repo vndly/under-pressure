@@ -245,6 +245,9 @@ describe('GameScreen', () => {
 
     it('should hold the mission behind the loading screen until its bar is full', async () => {
       const wrapper = await openMission('', false, false)
+      // The time runs on while the painting waits, so the loading runs past the moment its card shows
+      await wait(400)
+      expect(loadingScreen(wrapper).find('.loading-screen-card').classes()).toContain('is-shown')
       for (let i = 0; i < 500 && loadingScreen(wrapper).find('[role="progressbar"]').attributes('aria-valuenow') !== '6'; i++) {
         vi.advanceTimersByTime(16)
         await flushPromises()
@@ -264,6 +267,20 @@ describe('GameScreen', () => {
       expect(lastLevel).toBe('1')
       // Painting alone ends within a few frames of the last room; the bar takes longer to run out
       expect(framesAfterLastRoom).toBeGreaterThan(10)
+    })
+
+    it('should start the mission without the bar\'s hold when every room was painted before the card showed', async () => {
+      const wrapper = await openMission('', false, false)
+      let milliseconds = 0
+      for (; milliseconds < 1000 && loadingScreen(wrapper).exists(); milliseconds += 16) {
+        expect(loadingScreen(wrapper).find('.loading-screen-card').classes()).not.toContain('is-shown')
+        vi.advanceTimersByTime(16)
+        await flushPromises()
+      }
+
+      expect(loadingScreen(wrapper).exists()).toBe(false)
+      expect(milliseconds).toBeLessThan(300)
+      expect(missionOf(wrapper).here).toBe('control')
     })
 
     it('should show the control room once loaded, the mission only then starting', async () => {

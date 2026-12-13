@@ -1,11 +1,12 @@
 /**
  * How the loading screen's bar moves. Painting only tells when a whole room is done, so the bar follows an estimate
  * (the rooms done, plus a creep into the room under way) on a critically damped spring that never moves backwards: a
- * room finishing early speeds the bar up rather than making it jump.
+ * room finishing early speeds the bar up rather than making it jump. Once every room is done, the bar glides on to the
+ * end at an even speed, getting there soon after.
  */
 
 const CATCH_UP = 4 // the spring's stiffness, in radians a second: how quickly the bar closes in on the estimate
-const FINISH_CATCH_UP = 10 // the stiffness once every room is done, so the bar runs out to the end in about half a second
+const RUN_OUT_SECONDS = 0.12 // once every room is done, the bar glides to the end in at most this long
 const CREEP = 0.8 // how far into the share of the room under way the estimate creeps before that room is done
 const CREEP_SECONDS = 1 // the time the creep takes to cover about two thirds of that way
 const STEP_SECONDS = 1 / 240 // the longest step the spring is moved in, so a slow frame can't shake it
@@ -33,23 +34,29 @@ export function estimateLoaded(roomsDone: number, rooms: number, secondsIntoRoom
 }
 
 /**
- * Moves the bar towards the estimate on a critically damped spring, stiffer once every room is done. The bar never
- * moves backwards nor past the end, and shows full once it is nearly there.
+ * Moves the bar towards the estimate on a critically damped spring; once every room is done, on to the end at an even
+ * speed, never slower than it was going, so it gets there within RUN_OUT_SECONDS. The bar never moves backwards nor
+ * past the end, and shows full once it is nearly there.
  * @param motion The bar's place and speed.
  * @param estimate Where the bar is headed, from 0 to 1.
  * @param seconds The time gone since the last move.
  * @returns The bar's new place and speed.
  */
 export function followEstimate(motion: GaugeMotion, estimate: number, seconds: number): GaugeMotion {
-  const stiffness = estimate >= 1 ? FINISH_CATCH_UP : CATCH_UP
   let position = motion.position
   let velocity = motion.velocity
-  let left = Math.max(0, seconds)
-  while (left > 0 && position < 1) {
-    const step = Math.min(STEP_SECONDS, left)
-    velocity = Math.max(0, velocity + (stiffness * stiffness * (estimate - position) - 2 * stiffness * velocity) * step)
-    position = Math.min(1, position + velocity * step)
-    left -= step
+  if (estimate >= 1) {
+    // The speed is set by what is left on the first move after the last room, then kept, so the glide is even
+    velocity = Math.max(velocity, (1 - position) / RUN_OUT_SECONDS)
+    position = Math.min(1, position + velocity * Math.max(0, seconds))
+  } else {
+    let left = Math.max(0, seconds)
+    while (left > 0 && position < 1) {
+      const step = Math.min(STEP_SECONDS, left)
+      velocity = Math.max(0, velocity + (CATCH_UP * CATCH_UP * (estimate - position) - 2 * CATCH_UP * velocity) * step)
+      position = Math.min(1, position + velocity * step)
+      left -= step
+    }
   }
   if (estimate >= 1 && position >= FULL) {
     return {

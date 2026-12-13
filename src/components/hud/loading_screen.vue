@@ -1,6 +1,6 @@
-<!-- The loading screen: covers the game with the home screen's photograph while every room's wear is painted, a
-     card like the home screen's, where a bar of phosphor blocks on a small screen glides towards the
-     end as the rooms get done -->
+<!-- The loading screen: covers the game with the home screen's photograph while every room's wear is painted and,
+     once the loading has run a moment, a card like the home screen's, where a bar of phosphor blocks on a small screen
+     glides towards the end as the rooms get done -->
 <script setup lang="ts">
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {estimateLoaded, followEstimate, type GaugeMotion} from '@/components/hud/loading_gauge'
@@ -10,16 +10,20 @@ import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 const BLOCKS = 20 // the blocks across the bar
 const LONGEST_FRAME = 0.1 // seconds: a longer gap between frames moves the bar only this far
 const FULL_HOLD = 200 // milliseconds the full bar shows before the game screen is told, so it is seen full
+const CARD_DELAY = 300 // milliseconds the photograph shows alone before the card does, so a quick loading never shows it
 
 const props = defineProps<{
   ready: readonly RoomId[] // the rooms whose wear is painted
 }>()
 
 const emit = defineEmits<{
+  card: [] // the card has shown, so the game screen waits for its bar to show full
   full: [] // the bar has shown full for a moment, once every room is done
 }>()
 
 const filled = ref(0) // how much of the bar shows filled, from 0 to 1
+const cardShown = ref(false) // whether the card shows: only once the loading has run CARD_DELAY
+const startedAt = performance.now() // when the loading screen came up, in milliseconds
 let motion: GaugeMotion = {
   position: 0,
   velocity: 0,
@@ -50,7 +54,8 @@ watch(() => props.ready.length, (count, previous) => {
 })
 
 /**
- * Moves the bar on each frame, and tells the game screen once it has shown full for a moment.
+ * Moves the bar on each frame, shows the card once the loading has run a moment, and tells the game screen once the
+ * card's bar has shown full for a moment.
  * @param now The frame's time, in milliseconds.
  */
 function tick(now: number): void {
@@ -58,7 +63,12 @@ function tick(now: number): void {
   lastFrameAt = now
   motion = followEstimate(motion, estimateLoaded(props.ready.length, ROOMS_BOW_TO_STERN.length, (now - roomStartedAt) / 1000), seconds)
   filled.value = motion.position
-  if (motion.position >= 1) {
+  if (!cardShown.value && now - startedAt >= CARD_DELAY) {
+    cardShown.value = true
+    emit('card')
+  }
+  // The hold counts from when the full bar can be seen, the card showing
+  if (motion.position >= 1 && cardShown.value) {
     fullSince ??= now
   }
   if (fullSince !== null && now - fullSince >= FULL_HOLD && !toldFull) {
@@ -80,7 +90,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="loading-screen photo-screen" role="dialog" aria-modal="true" aria-labelledby="loading-screen-title">
     <div class="loading-screen-main photo-screen-main">
-      <div class="photo-card">
+      <div class="loading-screen-card photo-card" :class="{'is-shown': cardShown}">
         <div
           v-worn:glass="'loading-screen-scope'"
           class="loading-screen-scope"
@@ -123,6 +133,11 @@ onBeforeUnmount(() => {
   gap: 1.5rem;
   padding: 1rem;
   overflow-y: auto;
+}
+
+/* The card waits unseen, laid out so its glass's wear is painted meanwhile, until the loading has run a moment */
+.loading-screen-card:not(.is-shown) {
+  visibility: hidden;
 }
 
 /* A small phosphor screen in a bakelite bezel, its blocks in a row (as many columns as BLOCKS) */

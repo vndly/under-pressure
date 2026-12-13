@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {panelWear, wornSpans, wrinkleTile, wrinkleTileSteps, type ControlSpot, type PanelWear, type Scratch} from '@/components/rooms/panel_wear'
+import {panelWear, type ControlSpot, type PanelWear, type Scratch} from '@/components/rooms/panel_wear'
 
 const WIDTH = 600 // a panel's size, as the engine room's lays out on a desktop
 const HEIGHT = 260
@@ -80,104 +80,6 @@ function wornPanels(): PanelWear[] {
 }
 
 describe('panel_wear', () => {
-  describe('wrinkleTile', () => {
-    it('should repeat without a seam: its opposite edges are as alike as any two neighbouring columns or rows', () => {
-      const size = 64
-      const tile = wrinkleTile(size)
-      let seamAcross = 0
-      let seamDown = 0
-      let neighbours = 0
-      for (let i = 0; i < size; i++) {
-        seamAcross += Math.abs((tile[i * size] ?? 0) - (tile[i * size + size - 1] ?? 0))
-        seamDown += Math.abs((tile[i] ?? 0) - (tile[(size - 1) * size + i] ?? 0))
-        for (let j = 0; j < size - 1; j++) {
-          neighbours += Math.abs((tile[i * size + j] ?? 0) - (tile[i * size + j + 1] ?? 0))
-        }
-      }
-      const typical = neighbours / (size * (size - 1))
-
-      expect(seamAcross / size).toBeLessThan(typical * 2)
-      expect(seamDown / size).toBeLessThan(typical * 2)
-    })
-
-    it('should give the same relief every time, with light and shade both in it', () => {
-      const first = wrinkleTile(256)
-      const second = wrinkleTile(256)
-
-      expect([...first]).toEqual([...second])
-      // The tile is as deep as the panels' relief, 30% of the review's since the wear lab: 0.05 at the review's depth
-      expect(first.some((tone) => tone > 0.015)).toBe(true)
-      expect(first.some((tone) => tone < -0.015)).toBe(true)
-    })
-  })
-
-  describe('wrinkleTileSteps', () => {
-    it('should work the tile out a few rows a step, ending with the same tile as at once', () => {
-      const steps = wrinkleTileSteps(128)
-      let count = 0
-      let step = steps.next()
-      while (!step.done) {
-        count++
-        step = steps.next()
-      }
-
-      expect(count).toBeGreaterThan(4)
-      expect([...step.value]).toEqual([...wrinkleTile(128)])
-    })
-  })
-
-  describe('wornSpans', () => {
-    it('should name every stretch of a row where the paint is worn, so the rest can be skipped', () => {
-      for (const wear of wornPanels()) {
-        for (let y = 0.5; y < HEIGHT; y += 3) {
-          const spans = wornSpans(y, WIDTH, HEIGHT, [
-            WHEEL,
-            LEVER,
-          ])
-          for (let x = 0.5; x < WIDTH; x += 3) {
-            const surface = wear.surfaceAt(x, y)
-            const worn = surface.rub + surface.sheen + surface.rim + surface.bare > 0
-            if (worn) {
-              expect(spans.some(([
-                from,
-                to,
-              ]) => x >= from && x <= to)).toBe(true)
-            }
-          }
-        }
-      }
-    })
-
-    it('should leave out the open paint away from the edges and the controls', () => {
-      const spans = wornSpans(HEIGHT / 2, WIDTH, HEIGHT, [WHEEL])
-      const covered = spans.reduce((sum, [
-        from,
-        to,
-      ]) => sum + to - from, 0)
-
-      expect(spans.some(([
-        from,
-        to,
-      ]) => 360 >= from && 360 <= to)).toBe(false)
-      expect(covered).toBeLessThan(WIDTH / 2)
-    })
-
-    it('should take in the whole of a row near the top or the bottom edge', () => {
-      expect(wornSpans(3, WIDTH, HEIGHT, [])).toEqual([
-        [
-          0,
-          WIDTH,
-        ],
-      ])
-      expect(wornSpans(HEIGHT - 3, WIDTH, HEIGHT, [])).toEqual([
-        [
-          0,
-          WIDTH,
-        ],
-      ])
-    })
-  })
-
   describe('panelWear', () => {
     it('should wear the same panel the same way every time', () => {
       const first = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
@@ -186,7 +88,7 @@ describe('panel_wear', () => {
       expect(second.chips).toEqual(first.chips)
       expect(second.scratches).toEqual(first.scratches)
       expect(second.streaks).toEqual(first.streaks)
-      expect(second.surfaceAt(300, HEIGHT - 2)).toEqual(first.surfaceAt(300, HEIGHT - 2))
+      expect(second.field).toEqual(first.field)
     })
 
     it('should wear each panel its own way', () => {
@@ -322,46 +224,6 @@ describe('panel_wear', () => {
 
       expect(total).toBeGreaterThan(0)
       expect(near / total).toBeGreaterThan(0.8)
-    })
-
-    it('should wear the bottom edge, knocked by knees and boots, more than the top', () => {
-      for (const wear of wornPanels()) {
-        let bottom = 0
-        let top = 0
-        for (let x = 30; x < WIDTH - 30; x++) {
-          bottom += wear.surfaceAt(x, HEIGHT - 1.5).bare
-          top += wear.surfaceAt(x, 1.5).bare
-        }
-
-        expect(bottom).toBeGreaterThan(top)
-      }
-    })
-
-    it('should rub the paint thin round a control and leave it whole far from any', () => {
-      const wear = panelWear(WIDTH, HEIGHT, [WHEEL], 'Reactor', CORNER)
-
-      expect(wear.surfaceAt(WHEEL.x + WHEEL.width + 4, WHEEL.y + WHEEL.height / 2).rub).toBeGreaterThan(0.1)
-      expect(wear.surfaceAt(520, 130)).toEqual({
-        rub: 0,
-        sheen: 0,
-        rim: 0,
-        bare: 0,
-      })
-    })
-
-    it('should gather more grime low on the panel than high', () => {
-      for (const wear of wornPanels()) {
-        let low = 0
-        let high = 0
-        for (let x = 20; x < WIDTH - 20; x += 4) {
-          for (let y = 20; y < 70; y += 4) {
-            high += wear.grimeAt(x, y)
-            low += wear.grimeAt(x, HEIGHT - y)
-          }
-        }
-
-        expect(low).toBeGreaterThan(high)
-      }
     })
 
     it('should leave a panel with no size untouched', () => {

@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {edgeDistances, materialOf, MATERIALS, PART_FINISH, partFinishOf, partWearSteps, type Channels, type Material, type PartColors, type PartDrawing, type PartWear} from '@/components/rooms/part_wear'
+import {edgeDistances, materialOf, MATERIALS, PART_FINISH, partFinishOf, partMarksSteps, type Channels, type Material, type PartColors, type PartDrawing, type PartWear} from '@/components/rooms/part_wear'
 
 const PAINT: Channels = [
   108,
@@ -128,13 +128,13 @@ function solidPart(color: Channels, width: number, height: number, ratio = 1, ma
 }
 
 /**
- * Works a part's wear out to the end.
+ * Works a part's marks out to the end.
  * @param drawing The part.
  * @param name Its name.
  * @param forced A material every pixel is taken for.
  */
 function wearOf(drawing: PartDrawing, name: string, forced?: Material): PartWear | null {
-  const steps = partWearSteps(drawing, name, COLORS, forced === undefined ? {} : {
+  const steps = partMarksSteps(drawing, name, COLORS, forced === undefined ? {} : {
     forced: forced,
   })
   let step = steps.next()
@@ -142,35 +142,6 @@ function wearOf(drawing: PartDrawing, name: string, forced?: Material): PartWear
     step = steps.next()
   }
   return step.value
-}
-
-/**
- * The mean of one channel of a picture over the pixels it covers.
- * @param pixels The picture.
- * @param channel 0 red, 1 green, 2 blue.
- */
-function meanOf(pixels: Uint8ClampedArray, channel: number): number {
-  let sum = 0
-  let count = 0
-  for (let index = 0; index < pixels.length; index += 4) {
-    if ((pixels[index + 3] ?? 0) > 0) {
-      sum += pixels[index + channel] ?? 0
-      count++
-    }
-  }
-  return count === 0 ? 0 : sum / count
-}
-
-/**
- * How much of a part its wear covers, summed over its pixels, each from 0 to 1.
- * @param wear The part's wear.
- */
-function coverageOf(wear: PartWear | null): number {
-  let sum = 0
-  for (let index = 3; index < (wear?.pixels.length ?? 0); index += 4) {
-    sum += (wear?.pixels[index] ?? 0) / 255
-  }
-  return sum
 }
 
 describe('part_wear', () => {
@@ -285,40 +256,23 @@ describe('part_wear', () => {
     })
   })
 
-  describe('partWearSteps', () => {
+  describe('partMarksSteps', () => {
     it('should wear a part the same way every time, and two parts each their own way', () => {
       const first = wearOf(solidPart(PAINT, 60, 40), 'Steam')
       const again = wearOf(solidPart(PAINT, 60, 40), 'Steam')
       const other = wearOf(solidPart(PAINT, 60, 40), 'Hull')
 
-      expect(again?.pixels).toEqual(first?.pixels)
-      expect(again?.chips).toEqual(first?.chips)
-      expect(other?.pixels).not.toEqual(first?.pixels)
+      expect(again).toEqual(first)
+      expect(other).not.toEqual(first)
     })
 
     it('should leave a part too small to wear alone', () => {
       expect(wearOf(solidPart(PAINT, 3, 3, 1, 0), 'Tiny')).toBeNull()
     })
 
-    it('should leave clear what is not the part', () => {
-      const wear = wearOf(solidPart(PAINT, 40, 30), 'Plate')
-
-      expect(wear?.pixels[3]).toBe(0)
-    })
-
-    it('should mark painted parts for the wrinkle, and nothing else', () => {
-      const paint = wearOf(solidPart(PAINT, 40, 30), 'Panel')
-      const glass = wearOf(solidPart(GLASS, 40, 30), 'Screen')
-
-      expect(paint?.painted.includes(1)).toBe(true)
-      expect(glass?.painted.includes(1)).toBe(false)
-    })
-
-    it('should yellow a cream face, and spot it', () => {
+    it('should spot a cream face', () => {
       const wear = wearOf(solidPart(DIAL, 100, 100), 'Speed')
 
-      // The aged tone is warmer than the grime: more red than blue
-      expect(meanOf(wear?.pixels ?? new Uint8ClampedArray(), 0) - meanOf(wear?.pixels ?? new Uint8ClampedArray(), 2)).toBeGreaterThan(30)
       expect(wear?.spots.length).toBeGreaterThan(0)
     })
 
@@ -340,7 +294,6 @@ describe('part_wear', () => {
     it('should take every pixel for the material it is told, whatever its colour', () => {
       const wear = wearOf(solidPart(PAINT, 60, 40), 'Glass', 'glass')
 
-      expect(wear?.painted.includes(1)).toBe(false)
       expect(wear?.chips).toEqual([])
     })
 
@@ -352,13 +305,10 @@ describe('part_wear', () => {
       }) => chip.x <= 60 && chip.y <= 40)).toBe(true)
     })
 
-    it('should wear a screen\'s glass, read as glass outright, about half as much as glass read by its colour', () => {
+    it('should scratch a screen\'s glass, read as glass outright, less than glass read by its colour', () => {
       const lens = wearOf(solidPart(GLASS, 160, 120), 'Glass')
       const screen = wearOf(solidPart(GLASS, 160, 120), 'Glass', 'glass')
-      const share = coverageOf(screen) / coverageOf(lens)
 
-      expect(share).toBeGreaterThan(0.4)
-      expect(share).toBeLessThan(0.6)
       expect(screen?.scratches.length).toBeLessThan(lens?.scratches.length ?? 0)
     })
   })

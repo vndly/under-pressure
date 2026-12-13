@@ -16,7 +16,7 @@ interface Encoder {
 }
 
 /** A piece sent to a thread, but for the id the pool gives it */
-type UnnumberedRequest = EncodeRequest extends infer Request ? Request extends unknown ? Omit<Request, 'id'> : never : never
+type UnnumberedRequest = Omit<EncodeRequest, 'id'>
 
 let encoders: Encoder[] | null = null // the pool, started on the first piece: empty where the browser has no workers
 let nextId = 0 // the id the next piece sent to a thread gets
@@ -143,18 +143,6 @@ function leastBusy(): Encoder | undefined {
 }
 
 /**
- * A canvas's pixels, read for a thread to encode; null where they can't be read.
- * @param canvas The painted canvas.
- */
-function pixelsOf(canvas: HTMLCanvasElement): ImageData | null {
-  try {
-    return canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height) ?? null
-  } catch {
-    return null
-  }
-}
-
-/**
  * Sends a piece to a thread to be turned into a PNG picture; encoded on the page instead where the thread can't take
  * it or fails.
  * @param encoder The thread.
@@ -181,24 +169,6 @@ function sendToThread(encoder: Encoder, piece: UnnumberedRequest, handedOver: Tr
       void here().then(resolve)
     }
   })
-}
-
-/**
- * Turns a canvas into a PNG picture in a background thread where the browser has one, else on the page; null where it
- * can't be made. Keep the canvas until the picture comes: a thread that fails leaves it to be encoded on the page.
- * @param canvas The painted canvas.
- */
-export function encodePng(canvas: HTMLCanvasElement): Promise<Blob | null> {
-  const encoder = leastBusy()
-  const pixels = encoder === undefined ? null : pixelsOf(canvas)
-  if (encoder === undefined || pixels === null) {
-    return encodeHere(canvas)
-  }
-  return sendToThread(encoder, {
-    width: pixels.width,
-    height: pixels.height,
-    pixels: pixels.data.buffer,
-  }, [pixels.data.buffer], () => encodeHere(canvas))
 }
 
 /**

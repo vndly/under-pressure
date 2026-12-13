@@ -16,6 +16,7 @@ a few questions about the game
 
 ---
 
+- make sonar grains finer
 - apocalypse review
 - add sound for steam valve (squaking sound)
 - improve map selector to see the map bigger

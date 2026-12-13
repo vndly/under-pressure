@@ -91,6 +91,15 @@ describe('loading_gauge', () => {
       expect((fullAtFrame - doneAtFrame) * FRAME).toBeLessThan(0.8)
     })
 
+    it('should reach the end within 0.15 s of the last room being done', () => {
+      const {
+        positions,
+        doneAtFrame,
+      } = runLoad(ROOM_SECONDS)
+
+      expect((positions.indexOf(1) - doneAtFrame) * FRAME).toBeLessThanOrEqual(0.15)
+    })
+
     it('should still reach the end when every room is done at once', () => {
       const {
         positions,

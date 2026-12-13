@@ -4,8 +4,8 @@
  * by the encoder pool. A panel's wear picture is kept for a while after the panel goes, so walking back into a room
  * doesn't paint it again. Holds the painting line every wear painting takes its turns in.
  */
-import {colorWithAlpha, tokenColor} from '@/components/displays/canvas_support'
-import {panelWear, type Chip, type ControlSpot, type Scratch, type Streak} from '@/components/rooms/panel_wear'
+import {tokenColor} from '@/components/displays/canvas_support'
+import {panelWear, type ControlSpot} from '@/components/rooms/panel_wear'
 import {countPainting, freePieces, PictureShelf, type Piece, type WearHold} from '@/components/rooms/picture_shelf'
 import {encodePicture} from '@/components/rooms/png_encoder'
 import {panelWearOnGl, wearDrawable, wrinkleTileOnGl, type GlPicture} from '@/components/rooms/wear_gl'
@@ -475,70 +475,5 @@ async function drawWear(
     return await paintPieces(width, height, glPieces(picture))
   } finally {
     picture.free()
-  }
-}
-
-/**
- * Paints a streak running down the paint, wide at its source and fading away.
- * @param ctx The wear canvas, in CSS pixels.
- * @param streak The streak.
- * @param color Its colour.
- */
-export function drawStreak(ctx: CanvasRenderingContext2D, streak: Streak, color: string): void {
-  const {
-    x, y, length, width, drift,
-  } = streak
-  const fading = ctx.createLinearGradient(x, y, x, y + length)
-  fading.addColorStop(0, colorWithAlpha(color, streak.alpha))
-  fading.addColorStop(0.35, colorWithAlpha(color, streak.alpha * 0.6))
-  fading.addColorStop(1, colorWithAlpha(color, 0))
-  ctx.fillStyle = fading
-  ctx.beginPath()
-  ctx.moveTo(x - width / 2, y)
-  ctx.quadraticCurveTo(x - width / 2 + drift, y + length * 0.5, x + drift - width * 0.15, y + length)
-  ctx.lineTo(x + drift + width * 0.15, y + length)
-  ctx.quadraticCurveTo(x + width / 2 + drift, y + length * 0.5, x + width / 2, y)
-  ctx.closePath()
-  ctx.fill()
-}
-
-/**
- * Traces a chip's irregular outline.
- * @param ctx The wear canvas, in CSS pixels.
- * @param chip The chip.
- * @param size Its reach from the centre.
- * @param drop How far below the chip's centre to trace it.
- */
-export function traceChip(ctx: CanvasRenderingContext2D, chip: Chip, size: number, drop: number): void {
-  const count = chip.corners.length
-  ctx.beginPath()
-  for (let i = 0; i <= count; i++) {
-    const angle = (i / count) * Math.PI * 2
-    const reach = size * (chip.corners[i % count] ?? 1)
-    const localX = Math.cos(angle) * reach
-    const localY = Math.sin(angle) * reach * chip.squash
-    const pointX = chip.x + localX * Math.cos(chip.turn) - localY * Math.sin(chip.turn)
-    const pointY = chip.y + drop + localX * Math.sin(chip.turn) + localY * Math.cos(chip.turn)
-    if (i === 0) {
-      ctx.moveTo(pointX, pointY)
-    } else {
-      ctx.lineTo(pointX, pointY)
-    }
-  }
-  ctx.closePath()
-}
-
-/**
- * Traces a scratch.
- * @param ctx The wear canvas, in CSS pixels.
- * @param scratch The scratch.
- */
-export function traceScratch(ctx: CanvasRenderingContext2D, scratch: Scratch): void {
-  ctx.beginPath()
-  if (scratch.shape === 'arc') {
-    ctx.arc(scratch.x, scratch.y, scratch.radius, scratch.start, scratch.end, scratch.end < scratch.start)
-  } else {
-    ctx.moveTo(scratch.x1, scratch.y1)
-    ctx.quadraticCurveTo(scratch.bendX, scratch.bendY, scratch.x2, scratch.y2)
   }
 }

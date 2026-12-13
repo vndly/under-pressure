@@ -114,6 +114,7 @@ let knownEmergencies = new Set<string>() // emergencies already announced, each 
 let answerLeaving: ((leave: boolean) => void) | null = null // lets the navigation waiting on the Leave the mission? dialog go on, or stops it
 let loadingRun = 0 // numbers each loading, so one overtaken by a new mission or the screen going stops
 let barFull = false // whether the loading screen's bar has run out to the end, this loading
+let cardShown = false // whether the loading screen's card has shown, this loading
 let onBarFull: (() => void) | null = null // lets the loading waiting for the bar go on once it is full
 const crewMatch = shallowRef<CrewMatch | null>(null) // the crew as the database holds it, in crew play
 const crewUid = ref('') // this browser's user id in the crews' database, once connected
@@ -473,13 +474,15 @@ function nextFrame(): Promise<void> {
 /**
  * Paints every room's wear before the mission starts, behind the loading screen: stands the crew in each room bow to
  * stern, counting it ready once its wear is painted, then in the control room, where the mission starts once the
- * loading screen's bar is full. The painting takes more of each frame meanwhile, as nothing is played.
+ * loading screen's bar is full, or at once if its card hasn't shown yet. The painting takes more of each frame
+ * meanwhile, as nothing is played.
  */
 async function load(): Promise<void> {
   const run = ++loadingRun
   loading.value = true
   roomsReady.value = []
   barFull = false
+  cardShown = false
   onBarFull = null
   paintFaster(true)
   // Every room, then back to the control room, whose kept pictures show at once
@@ -509,8 +512,8 @@ async function load(): Promise<void> {
     await setOffWithCrew(crewCode, run)
     return
   }
-  // The mission waits for the bar to run out to the end, so the player sees it full
-  if (!barFull) {
+  // A card that has shown makes the mission wait for its bar to run out to the end, so the player sees it full
+  if (cardShown && !barFull) {
     await new Promise<void>((resolve) => {
       onBarFull = resolve
     })
@@ -747,6 +750,13 @@ function keepSteppingWhileHidden(hidden: boolean): void {
 }
 
 /**
+ * Notes that the loading screen's card has shown, so the loading waits for its bar to show full.
+ */
+function showCard(): void {
+  cardShown = true
+}
+
+/**
  * Notes that the loading screen's bar is full, so the loading waiting for it starts the mission.
  */
 function fillBar(): void {
@@ -973,7 +983,7 @@ onBeforeUnmount(() => {
       :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
       aria-hidden="true"
     />
-    <LoadingScreen v-if="loading && crewCode === null" :ready="roomsReady" @full="fillBar" />
+    <LoadingScreen v-if="loading && crewCode === null" :ready="roomsReady" @card="showCard" @full="fillBar" />
     <LobbyScreen v-if="loading && crewCode !== null" :code="crewCode" :match="crewMatch" :uid="crewUid" @leave="leave" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div ref="pausedCard" v-worn="'paused'" class="dialog-card" tabindex="-1">

@@ -71,6 +71,26 @@ describe('LoadingScreen', () => {
     wrapper.unmount()
   })
 
+  it('should show the card only once loading has run past 300 ms', async () => {
+    const wrapper = mount(LoadingScreen, {
+      props: {
+        ready: [],
+      },
+    })
+    const card = wrapper.get('.loading-screen-card')
+
+    await frames(17)
+    expect(card.classes()).not.toContain('is-shown')
+    expect(wrapper.emitted('card')).toBeUndefined()
+
+    await frames(3)
+    expect(card.classes()).toContain('is-shown')
+    expect(wrapper.emitted('card')).toHaveLength(1)
+    await frames(30)
+    expect(wrapper.emitted('card')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   it('should show twenty dark blocks before any room is ready', () => {
     const wrapper = mount(LoadingScreen, {
       props: {

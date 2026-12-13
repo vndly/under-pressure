@@ -19,7 +19,7 @@ const FLOATS_A_VERTEX = 10 // a mark's corner: its place (2), colour and opacity
 const DEVICE_PIXELS_A_SEGMENT = 1.5 // a curve is cut into straight segments about this long on the picture
 const STREAK_SEGMENTS = 16 // the bands a streak is cut into down its length
 const CAP_SEGMENTS = 4 // the segments of a scratch's round end
-const GRIME_STEP = 4 // CSS pixels between grime samples: grime is soft, so it is worked out coarse and smoothed, as panel_paint.ts does
+const GRIME_STEP = 4 // CSS pixels between grime samples: grime is soft, so it is worked out coarse and smoothed
 const MOST_TOKENS = 48 // the most colour tokens a part's materials are read by
 const NO_SEED = 65535 // marks a pixel no edge has reached yet, while edge distances are flooded
 const WRINKLE_SHIFTS = 256 // CSS pixels of the wrinkle tile each part's own stretch of it can start at, as part_paint.ts shifted it
@@ -185,7 +185,7 @@ void main() {
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
 }`
 
-/** Value noise on a wrapping lattice of values held in a one-channel float texture, as panel_wear.ts works it out */
+/** Value noise on a wrapping lattice of values held in a one-channel float texture */
 const LATTICE_NOISE = `
 float latticeNoise(sampler2D lattice, vec2 point) {
   ivec2 period = textureSize(lattice, 0);
@@ -203,7 +203,7 @@ float latticeNoise(sampler2D lattice, vec2 point) {
   return top + (bottom - top) * along.y;
 }`
 
-/** What a panel's grime and worn paint are worked out from, and the helpers both use, as panel_wear.ts has them */
+/** What a panel's grime and worn paint are worked out from, and the helpers both use */
 const PANEL_COMMON = `#version 300 es
 precision highp float;
 precision highp int;
@@ -266,7 +266,7 @@ float awayFrom(int index, vec2 point) {
 
 /**
  * A panel's grime, worked out every GRIME_STEP CSS pixels into a small one-channel texture that is smoothed over the
- * panel, as panel_paint.ts lays it: grime is soft
+ * panel: grime is soft
  */
 const PANEL_GRIME_FRAGMENT = `${PANEL_COMMON}
 void main() {
@@ -286,7 +286,7 @@ void main() {
   color = vec4(min(150.0 / 255.0, level * GRIME * 0.62));
 }`
 
-/** A panel's grime with its paint rubbed and worn through laid over it, premultiplied, as panel_paint.ts lays them */
+/** A panel's grime with its paint rubbed and worn through laid over it, premultiplied */
 const PANEL_FIELD_FRAGMENT = `${PANEL_COMMON}
 uniform sampler2D grimeMap; // the grime, every GRIME_STEP CSS pixels
 uniform vec2 origin; // the piece's top left corner, in CSS pixels
@@ -384,7 +384,7 @@ void main() {
 }`
 
 /**
- * The wrinkle tile, as panel_wear.ts works it out: light where the relief catches the light, shade where it doesn't;
+ * The wrinkle tile, from the lattices panel_wear.ts draws: light where the relief catches the light, shade where it doesn't;
  * premultiplied
  */
 const WRINKLE_FRAGMENT = `#version 300 es
@@ -584,7 +584,7 @@ void main() {
 
 /**
  * A part's worn paint, grime and smudges, each material worn its own way, over the panels' wrinkle where it is
- * painted, as partWearSteps in part_wear.ts works them out; premultiplied, clear where untouched
+ * painted; premultiplied, clear where untouched
  */
 const PART_FIELD_FRAGMENT = `${PART_COMMON}
 uniform usampler2D seeds; // each pixel's nearest edge
@@ -1171,9 +1171,9 @@ function quadratic(from: number, bend: number, to: number, along: number): numbe
 }
 
 /**
- * Adds a streak running down the paint, wide at its source and fading away, as drawStreak in panel_paint.ts draws
- * it: its sides are quadratic curves whose height grows evenly along them, so it is cut into bands down its length,
- * one at the gradient's middle stop, each band's opacity exact at its corners.
+ * Adds a streak running down the paint, wide at its source and fading away: its sides are quadratic curves whose
+ * height grows evenly along them, so it is cut into bands down its length, one at the gradient's middle stop, each
+ * band's opacity exact at its corners.
  * @param vertices The marks' corners so far.
  * @param streak The streak.
  * @param color Its colour.
@@ -1218,8 +1218,7 @@ function addStreak(vertices: number[], streak: Streak, color: Rgb): void {
 }
 
 /**
- * Adds a chip's irregular outline, filled, as traceChip in panel_paint.ts traces it: a fan from its centre, which
- * sees every corner.
+ * Adds a chip's irregular outline, filled: a fan from its centre, which sees every corner.
  * @param vertices The marks' corners so far.
  * @param chip The chip.
  * @param size Its reach from the centre.
@@ -1255,8 +1254,8 @@ function addChipShape(vertices: number[], chip: Chip, size: number, drop: number
 }
 
 /**
- * Adds a chip, as drawChip in panel_paint.ts paints it: lit on its lower lip, shaded under its upper one, then bare
- * steel, rust or only an older coat where it is tiny; a rusted chip weeps rust down the paint.
+ * Adds a chip: lit on its lower lip, shaded under its upper one, then bare steel, rust or only an older coat where it
+ * is tiny; a rusted chip weeps rust down the paint.
  * @param vertices The marks' corners so far.
  * @param chip The chip.
  * @param colors The worn paint's colours.
@@ -1288,8 +1287,7 @@ function addChip(vertices: number[], chip: Chip, colors: Record<keyof WearColors
 }
 
 /**
- * The points along a scratch, close enough on the picture that the straight segments between them follow its curve,
- * as traceScratch in panel_paint.ts traces it.
+ * The points along a scratch, close enough on the picture that the straight segments between them follow its curve.
  * @param scratch The scratch.
  * @param ratio Device pixels per CSS pixel.
  * @param shift How far down to move it.
@@ -1389,8 +1387,8 @@ function addStroke(vertices: number[], points: {x: number,
 }
 
 /**
- * Adds a scratch, as drawScratch in panel_paint.ts paints it: its dark groove just above, then a bright line where the
- * paint is cut; a light one only scuffs the paint.
+ * Adds a scratch: its dark groove just above, then a bright line where the paint is cut; a light one only scuffs the
+ * paint.
  * @param vertices The marks' corners so far.
  * @param scratch The scratch.
  * @param ratio Device pixels per CSS pixel.
@@ -1407,8 +1405,7 @@ function addScratch(vertices: number[], scratch: Scratch, ratio: number, colors:
 }
 
 /**
- * The corners of every mark of a panel's wear, in the order panel_paint.ts paints them: blooms, streaks, chips, then
- * scratches.
+ * The corners of every mark of a panel's wear, in the order they are laid: blooms, streaks, chips, then scratches.
  * @param wear The panel's wear.
  * @param ratio Device pixels per CSS pixel.
  * @param colors The worn paint's colours.

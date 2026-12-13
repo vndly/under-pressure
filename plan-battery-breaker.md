@@ -278,7 +278,7 @@ The whole change is checked together, in the tests, the build and the browser.
 
 ## Interactions with other planned features
 
-- **`stage-3-webgl-wear.md`** reproduces today's wear formulas on the graphics card and compares the look side by side. Panel wear is worked out from each panel's size, controls and name plate, and this plan takes the breaker lamps off the name plates and the wires off most panels. Take that stage's side-by-side reference pictures after this plan lands, or both before, so the comparison isn't thrown off by the missing lamps.
+- **The wear on the graphics card** (done 2026-12-13; why it is built so in `docs/wear_painting.md`) keeps today's wear formulas. Panel wear is worked out from each panel's size, controls and name plate, and this plan takes the breaker lamps off the name plates and the wires off most panels. Its side-by-side comparison is over, so the order of the two no longer matters.
 - **`stage-1-background-png-encoding.md` and `stage-2-loading-time-breakdown.md`:** no interaction.
 
 ## Done when
