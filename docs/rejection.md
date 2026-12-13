@@ -612,6 +612,12 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over after the loading time breakdown; it could save about 2.5–3.5 s of loading (an estimate), but keeps the wear at 1×, as 2× would take about four times as long.
 - **Instead (planned):** fix the loading bar's run-out after the last room, then paint the wear on the graphics card (WebGL2), at up to 2×.
 
+### Other room walls in the panels' metal: the panels' own haze grey, a straight grid of larger plates like cabinet fronts, each panel set in a black mounting frame
+
+- **Date:** 2026-12-13
+- **Why cut:** passed over in the room wall review (https://claude.ai/artifact/RGxZGYUEG8G52fgP8gaJCS, round 1).
+- **Instead (planned):** "shadow steel": the bulkhead in the panels' paint a few shades darker (the panels' shadow grey), plates, rivets and wear as before, so the panels stand forward of it.
+
 ## Controls
 
 ### A helm that moves the boat only while held
