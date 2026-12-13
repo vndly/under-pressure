@@ -376,4 +376,42 @@ describe('MemoryDatabase', () => {
       expect(await ana.get('elsewhere/note')).toBe('gone')
     })
   })
+
+  describe('onConnected', () => {
+    it('should tell a connection\'s listeners it is up, then each drop and return, and no one else\'s drops', async () => {
+      const database = new MemoryDatabase()
+      const ana = database.client('ana')
+      const told: boolean[] = []
+      const stop = ana.onConnected((connected) => told.push(connected))
+      await ana.onDisconnect('match/seats/ana/online').set(false)
+
+      database.disconnect('ben')
+      database.disconnect('ana')
+      database.disconnect('ana')
+      database.reconnect('ana')
+      database.reconnect('ana')
+      stop()
+      database.disconnect('ana')
+
+      expect(told).toEqual([
+        true,
+        false,
+        true,
+      ])
+    })
+
+    it('should not set a dropped connection\'s disconnect writes up again when it comes back', async () => {
+      const database = new MemoryDatabase()
+      const ana = database.client('ana')
+      await ana.set('match/seats/ana/online', true)
+      await ana.onDisconnect('match/seats/ana/online').set(false)
+
+      database.disconnect('ana')
+      database.reconnect('ana')
+      await ana.set('match/seats/ana/online', true)
+      database.disconnect('ana')
+
+      expect(await ana.get('match/seats/ana/online')).toBe(true)
+    })
+  })
 })

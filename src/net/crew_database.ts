@@ -34,4 +34,5 @@ export interface CrewDatabase {
   query: (path: string, child: string, equalTo: string | number | boolean, listener: (children: Record<string, unknown>) => void) => Unsubscribe // tells the children whose child at a path equals a value, now and whenever they change
   transaction: (path: string, update: (current: unknown) => unknown) => Promise<TransactionResult> // writes what the update makes of the value, again if the value changed meanwhile; undefined gives up
   onDisconnect: (path: string) => DisconnectWrites // sets up writes for when this computer's connection drops
+  onConnected: (listener: (connected: boolean) => void) => Unsubscribe // tells whether this computer is connected, now and whenever that changes
 }

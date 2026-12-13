@@ -283,6 +283,8 @@ describe('CrewLink', () => {
 
     crew.database.disconnect('ana')
     run(crew, 0.5)
+    expect(crew.ben.mission.outcome).toBeNull()
+    run(crew, CrewLink.HOST_GRACE_MS / 1000)
 
     expect(crew.ben.mission.outcome).toEqual({
       kind: 'abandoned',
@@ -303,6 +305,63 @@ describe('CrewLink', () => {
         },
       ])
     }
+  })
+
+  it('should play on when the host comes back in time, and end as abandoned once it drops out for good', async () => {
+    crew = await crewOfThree()
+    run(crew, 0.5)
+
+    crew.database.disconnect('ana')
+    run(crew, CrewLink.HOST_GRACE_MS / 1000 - 1)
+    crew.database.reconnect('ana')
+    await vi.advanceTimersByTimeAsync(0)
+    run(crew, CrewLink.HOST_GRACE_MS / 1000 + 1)
+
+    for (const computer of [
+      crew.ben,
+      crew.cy,
+    ]) {
+      expect(computer.mission.outcome).toBeNull()
+      expect(computer.played.filter((event) => event.kind === 'ended')).toEqual([])
+    }
+
+    crew.database.disconnect('ana')
+    run(crew, CrewLink.HOST_GRACE_MS / 1000 + 0.5)
+
+    for (const computer of [
+      crew.ben,
+      crew.cy,
+    ]) {
+      expect(computer.mission.outcome).toEqual({
+        kind: 'abandoned',
+      })
+    }
+  })
+
+  it('should let go again of the job of a crew member who came back and dropped out once more', async () => {
+    crew = await crewOfThree()
+    place(crew, 1, 'maintenance')
+    for (const computer of crew.everyone) {
+      computer.mission.hydraulics.pressure = 50
+    }
+    crew.database.disconnect('ben')
+    run(crew, 0.5)
+    crew.database.reconnect('ben')
+    await vi.advanceTimersByTimeAsync(0)
+
+    crew.ben.mission.hold({
+      kind: 'hydraulics',
+    })
+    run(crew, 0.5)
+    const benOnHost = crew.ana.mission.crewMembers[1]
+    expect(benOnHost?.holding).toEqual({
+      kind: 'hydraulics',
+    })
+
+    crew.database.disconnect('ben')
+    run(crew, 0.5)
+
+    expect(benOnHost?.holding).toBeNull()
   })
 
   it('should bring the host\'s end to everyone, and mark the crew ended', async () => {

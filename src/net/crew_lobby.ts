@@ -299,21 +299,54 @@ export class CrewLobby {
   /**
    * Tells a crew as it is now and on every change, or null once it is gone. Once the crew sets off with this player
    * seated, their dropped connection stops taking their seat (or, for the host, the crew) away and marks it offline
-   * instead.
+   * instead; and each time the connection comes back, the seat is marked online again and its disconnect write set up
+   * again, as the database runs one only once. A seat read offline while connected, which the server's late run of a
+   * dead connection's disconnect write leaves, is marked online again too.
    * @param code The crew's code.
    * @param listener Told the crew.
    */
   watch(code: string, listener: (match: CrewMatch | null) => void): Unsubscribe {
     let holding = false
-    return this.database.onValue(this.path(code), (value) => {
+    let dropped = false
+    let stopped = false
+    let online = false
+    let rearming = 0 // how many reconnects are still setting the seat's disconnect write up again
+    const stopFollowingConnection = this.database.onConnected((connected) => {
+      online = connected
+      if (!connected) {
+        dropped = holding
+      } else if (dropped) {
+        dropped = false
+        // Should the database never answer, the seat stays offline: nothing more can be done here. A player who stopped
+        // watching meanwhile has left, and their seat stays offline
+        rearming++
+        void this.holdSeat(code)
+          .then(() => (stopped ? undefined : this.database.set(this.path(code, `seats/${this.uid}/online`), true)))
+          .catch(() => undefined)
+          .finally(() => {
+            rearming--
+          })
+      }
+    })
+    const stopFollowingCrew = this.database.onValue(this.path(code), (value) => {
       const match = CrewLobby.parseMatch(code, value)
       if (!holding && match?.status === 'playing' && match.seats[this.uid] !== undefined) {
         holding = true
         // Should the database never answer, the seat keeps the lobby's disconnect write: nothing more can be done here
         void this.holdSeat(code).catch(() => undefined)
       }
+      // Not while a reconnect sets the disconnect write up again: marked online before that, a seat whose connection
+      // then dropped for good would stay online. The reconnect marks it online itself once done
+      if (holding && online && rearming === 0 && match?.status === 'playing' && match.seats[this.uid]?.online === false) {
+        void this.database.set(this.path(code, `seats/${this.uid}/online`), true).catch(() => undefined)
+      }
       listener(match)
     })
+    return () => {
+      stopped = true
+      stopFollowingConnection()
+      stopFollowingCrew()
+    }
   }
 
   /**

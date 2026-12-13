@@ -125,5 +125,8 @@ function wrap(database: Database, uid: string): CrewDatabase {
         cancel: () => writes.cancel(),
       }
     },
+    onConnected: (listener) => onValue(ref(database, '.info/connected'), (snapshot) => {
+      listener(snapshot.val() === true)
+    }),
   }
 }

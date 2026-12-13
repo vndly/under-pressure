@@ -25,15 +25,23 @@ interface DisconnectWrite {
 
 const TRANSACTION_TRIES = 25 // how many times a transaction runs its update before it gives up
 
+/** A listener on one user id's connection, told whenever it drops or comes back */
+interface ConnectionWatcher {
+  uid: string // whose connection it watches
+  tell: (connected: boolean) => void // tells the listener
+}
+
 /**
  * One shared tree and a connection to it per user id. `disconnect` drops a connection, running the writes it set up for
- * that moment.
+ * that moment, and `reconnect` brings it back.
  */
 export class MemoryDatabase {
   private root: StoredValue | null = null // the whole tree
   private pushes = 0 // how many children were pushed, for the next key
   private watchers: Watcher[] = [] // every listener of every connection
   private disconnectWrites = new Map<string, DisconnectWrite[]>() // the writes waiting on each user id's connection, in the order set up
+  private dropped = new Set<string>() // the user ids whose connection is down
+  private connectionWatchers: ConnectionWatcher[] = [] // every listener on a connection
 
   /**
    * A connection to the tree for a user id; every connection for the same id is the same browser.
@@ -101,20 +109,32 @@ export class MemoryDatabase {
       },
       transaction: async (path, update) => this.transaction(MemoryDatabase.split(path), update),
       onDisconnect: (path) => this.disconnectWritesFor(uid, MemoryDatabase.split(path)),
+      onConnected: (listener) => this.watchConnection(uid, listener),
     }
   }
 
   /**
-   * Drops a user id's connection: runs the writes it set up for that moment, once, in order.
+   * Drops a user id's connection: tells its connection's listeners, then runs the writes it set up for that moment,
+   * once, in order, as Firebase does. Like Firebase, the writes are gone once run: nothing sets them up again when the
+   * connection comes back.
    * @param uid The user id.
    */
   disconnect(uid: string): void {
+    this.setConnected(uid, false)
     const writes = this.disconnectWrites.get(uid) ?? []
     this.disconnectWrites.delete(uid)
     this.write(writes.map((write) => [
       write.path,
       write.value,
     ]))
+  }
+
+  /**
+   * Brings a user id's dropped connection back, telling its connection's listeners.
+   * @param uid The user id.
+   */
+  reconnect(uid: string): void {
+    this.setConnected(uid, true)
   }
 
   // ==== The tree ====
@@ -391,6 +411,43 @@ export class MemoryDatabase {
       key,
       ...child,
     ]) === equalTo))
+  }
+
+  /**
+   * Starts telling a listener whether a user id's connection is up, now and whenever it drops or comes back.
+   * @param uid The user id.
+   * @param listener The listener.
+   */
+  private watchConnection(uid: string, listener: (connected: boolean) => void): Unsubscribe {
+    const watcher: ConnectionWatcher = {
+      uid: uid,
+      tell: listener,
+    }
+    this.connectionWatchers.push(watcher)
+    listener(!this.dropped.has(uid))
+    return () => {
+      this.connectionWatchers = this.connectionWatchers.filter((candidate) => candidate !== watcher)
+    }
+  }
+
+  /**
+   * Marks a user id's connection up or down, telling its listeners when that changed.
+   * @param uid The user id.
+   * @param connected Whether it is up.
+   */
+  private setConnected(uid: string, connected: boolean): void {
+    // Already that way: a connection up and not dropped, or down and dropped
+    if (connected !== this.dropped.has(uid)) {
+      return
+    }
+    if (connected) {
+      this.dropped.delete(uid)
+    } else {
+      this.dropped.add(uid)
+    }
+    for (const watcher of this.connectionWatchers.filter((candidate) => candidate.uid === uid)) {
+      watcher.tell(connected)
+    }
   }
 
   // ==== Transactions and disconnect writes ====

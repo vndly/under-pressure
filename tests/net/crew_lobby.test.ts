@@ -377,6 +377,87 @@ describe('CrewLobby', () => {
       expect(match?.seats.ana?.online).toBe(false)
       expect(match?.seats.ben?.online).toBe(true)
     })
+
+    it('should mark a seat online again, and offline on its next drop, when the connection comes back mid-mission', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ben').join(code, 'Ben')
+      for (const uid of [
+        'ana',
+        'ben',
+      ]) {
+        group.lobby(uid).watch(code, () => {})
+        await group.lobby(uid).setReady(code, true)
+      }
+      await group.lobby('ana').start(code)
+      await settle()
+
+      for (const uid of [
+        'ana',
+        'ben',
+      ]) {
+        group.database.disconnect(uid)
+        expect((await read(group, code))?.seats[uid]?.online).toBe(false)
+
+        group.database.reconnect(uid)
+        // Setting the disconnect write up again races each request against a timer, so it takes more than a few turns
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0)
+        })
+        expect((await read(group, code))?.seats[uid]?.online).toBe(true)
+
+        group.database.disconnect(uid)
+        expect((await read(group, code))?.seats[uid]?.online).toBe(false)
+      }
+      const match = await read(group, code)
+      expect(match?.status).toBe('playing')
+      expect(match?.seats.ben?.member).toBe(1)
+    })
+
+    it('should mark its seat online again when an offline mark lands while it is connected', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ben').join(code, 'Ben')
+      for (const uid of [
+        'ana',
+        'ben',
+      ]) {
+        group.lobby(uid).watch(code, () => {})
+        await group.lobby(uid).setReady(code, true)
+      }
+      await group.lobby('ana').start(code)
+      await settle()
+
+      // The disconnect write of a connection the server noticed dead only after the player had come back
+      for (const uid of [
+        'ana',
+        'ben',
+      ]) {
+        await group.database.client('server').set(group.lobby(uid).path(code, `seats/${uid}/online`), false)
+        await settle()
+        expect((await read(group, code))?.seats[uid]?.online).toBe(true)
+      }
+    })
+
+    it('should not mark the seat of a player who stopped watching the crew online again', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      await group.lobby('ben').join(code, 'Ben')
+      const stopWatching = group.lobby('ben').watch(code, () => {})
+      await group.lobby('ana').setReady(code, true)
+      await group.lobby('ben').setReady(code, true)
+      await group.lobby('ana').start(code)
+      await settle()
+
+      group.database.disconnect('ben')
+      stopWatching()
+      group.database.reconnect('ben')
+      await new Promise((resolve) => {
+        setTimeout(resolve, 0)
+      })
+
+      expect((await read(group, code))?.seats.ben?.online).toBe(false)
+    })
   })
 
   describe('a connection that drops while a disconnect write is set up', () => {
@@ -439,6 +520,93 @@ describe('CrewLobby', () => {
       expect(ben.asked()).toBe(2)
       group.database.disconnect('ben')
       expect(await group.database.client('ana').get(group.lobby('ana').path(code, 'seats/ben'))).toBeNull()
+    })
+
+    it('should not mark the seat online again for a player who left while it was still being taken back', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      const client = group.database.client('ben')
+      let stall = false
+      const ben = new CrewLobby({
+        ...client,
+        onDisconnect: (path) => {
+          const writes = client.onDisconnect(path)
+          // The next request gets no answer, once, as when the connection drops again just after coming back
+          const answer = (write: () => Promise<void>) => {
+            if (stall) {
+              stall = false
+              return new Promise<void>(() => {})
+            }
+            return write()
+          }
+          return {
+            set: (value) => answer(() => writes.set(value)),
+            remove: () => answer(() => writes.remove()),
+            cancel: () => answer(() => writes.cancel()),
+          }
+        },
+      })
+      await ben.join(code, 'Ben')
+      const stopWatching = ben.watch(code, () => {})
+      await group.lobby('ana').setReady(code, true)
+      await ben.setReady(code, true)
+      await group.lobby('ana').start(code)
+      await vi.advanceTimersByTimeAsync(0)
+
+      group.database.disconnect('ben')
+      stall = true
+      group.database.reconnect('ben')
+      await vi.advanceTimersByTimeAsync(0)
+      stopWatching()
+      await ben.leave(code)
+      await vi.advanceTimersByTimeAsync(10_000)
+
+      expect((await read(group, code))?.seats.ben?.online).toBe(false)
+    })
+
+    it('should not mark the seat online before its disconnect write is set up again after a reconnect', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      const client = group.database.client('ben')
+      let stall = false
+      const ben = new CrewLobby({
+        ...client,
+        onDisconnect: (path) => {
+          const writes = client.onDisconnect(path)
+          // The next request gets no answer, once, so setting the disconnect write up again is still under way
+          const answer = (write: () => Promise<void>) => {
+            if (stall) {
+              stall = false
+              return new Promise<void>(() => {})
+            }
+            return write()
+          }
+          return {
+            set: (value) => answer(() => writes.set(value)),
+            remove: () => answer(() => writes.remove()),
+            cancel: () => answer(() => writes.cancel()),
+          }
+        },
+      })
+      await ben.join(code, 'Ben')
+      ben.watch(code, () => {})
+      await group.lobby('ana').setReady(code, true)
+      await ben.setReady(code, true)
+      await group.lobby('ana').start(code)
+      await vi.advanceTimersByTimeAsync(0)
+
+      group.database.disconnect('ben')
+      stall = true
+      group.database.reconnect('ben')
+      await vi.advanceTimersByTimeAsync(0)
+      // The host's state lands meanwhile, telling Ben the crew with his seat still offline
+      await group.database.client('ana').set(group.lobby('ana').path(code, 'snapshot'), {
+        state: 1,
+      })
+      await vi.advanceTimersByTimeAsync(0)
+      group.database.disconnect('ben')
+
+      expect((await read(group, code))?.seats.ben?.online).toBe(false)
     })
 
     it('should give up, saying the crews can\'t be reached, once no answer ever comes', async () => {

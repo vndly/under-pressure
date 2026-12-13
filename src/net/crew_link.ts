@@ -26,11 +26,12 @@ export interface CrewLinkOptions {
  * what `takeEvents` hands over after it. On the host's computer it takes the crew's actions as they arrive, queues them
  * for the next step and removes them, publishes its state every 200 ms, lets go of the job a crewmate who dropped out
  * held (their tool stays in their hands) and marks the crew ended once the mission is over. On anyone else's it sends
- * the player's actions through the outbox, follows the host's state, and ends its mission as abandoned when the host
- * drops out.
+ * the player's actions through the outbox, follows the host's state, and ends its mission as abandoned once the host
+ * has been offline for a while.
  */
 export class CrewLink {
   static readonly PUBLISH_MS = 200 // how often the host publishes its state
+  static readonly HOST_GRACE_MS = 15_000 // how long a crewmate's computer waits for a host gone offline to come back
   readonly isHost: boolean // whether this computer is the host's
   private readonly database: CrewDatabase // this browser's connection to the shared database
   private readonly path: string // where the crew is in the database
@@ -47,6 +48,7 @@ export class CrewLink {
   private ended = false // whether the host marked the crew ended
   private offline = new Set<string>() // the crewmates the host saw go offline, by user id
   private releases: number[] = [] // crew members to let go of their job once their queued actions are applied
+  private hostAway: ReturnType<typeof setTimeout> | null = null // ends the mission as abandoned unless the host comes back first
 
   /**
    * Links a computer's mission to its crew; nothing happens until `start`.
@@ -146,6 +148,7 @@ export class CrewLink {
       clearInterval(this.timer)
       this.timer = null
     }
+    this.hostBack()
     this.outbox?.dispose()
     this.mission.onLocalInput = null
   }
@@ -190,7 +193,8 @@ export class CrewLink {
 
   /**
    * Follows the seats: on the host's computer, a crewmate going offline lets go of their job at the next step; on anyone
-   * else's, the host gone offline ends the mission as abandoned, its end handed over to play like the host's events.
+   * else's, the host gone offline ends the mission as abandoned unless they come back in time, as a moment's drop of the
+   * host's connection marks their seat offline too.
    * @param value The seats as the database holds them.
    */
   private seatsChanged(value: unknown): void {
@@ -203,24 +207,51 @@ export class CrewLink {
     ] of Object.entries(value as Record<string, unknown>)) {
       if (seat === null || typeof seat !== 'object' || (seat as Record<string, unknown>).online !== false) {
         this.offline.delete(uid)
+        if (uid === this.host) {
+          this.hostBack()
+        }
         continue
       }
       const member = this.members.get(uid)
       if (this.isHost && member !== undefined && uid !== this.host && !this.offline.has(uid)) {
         this.offline.add(uid)
         this.releases.push(member)
-      } else if (!this.isHost && uid === this.host && this.mission.outcome === null) {
-        const outcome = {
-          kind: 'abandoned',
-        } as const
-        this.mission.end(outcome)
-        // The local mission's end is no one's own event, so the follower wouldn't hand it over
-        this.received.push({
-          kind: 'ended',
-          outcome: outcome,
-        })
+      } else if (!this.isHost && uid === this.host && this.hostAway === null) {
+        this.hostAway = setTimeout(() => {
+          this.hostAway = null
+          this.abandon()
+        }, CrewLink.HOST_GRACE_MS)
       }
     }
+  }
+
+  /**
+   * Stops waiting for a host gone offline, as they are back or the link is done.
+   */
+  private hostBack(): void {
+    if (this.hostAway !== null) {
+      clearTimeout(this.hostAway)
+      this.hostAway = null
+    }
+  }
+
+  /**
+   * Ends the mission as abandoned, on a crewmate's computer, once its host stayed offline too long; its end is handed
+   * over to play like the host's events.
+   */
+  private abandon(): void {
+    if (this.mission.outcome !== null) {
+      return
+    }
+    const outcome = {
+      kind: 'abandoned',
+    } as const
+    this.mission.end(outcome)
+    // The local mission's end is no one's own event, so the follower wouldn't hand it over
+    this.received.push({
+      kind: 'ended',
+      outcome: outcome,
+    })
   }
 
   /**

@@ -1,27 +1,3 @@
-## High
-
-### [a/state-and-lifecycle/crew-presence/disconnect-write-not-rearmed-after-reconnect] A brief connection drop mid-mission ends the crew's mission, or leaves a crewmate's job held for good
-
-- **Location:** `src/net/crew_lobby.ts:306` (`watch`, its one-time `holding` flag); related: `src/net/crew_lobby.ts:350` (`holdSeat`), `src/net/crew_lobby.ts:147` (the only place `online` goes back to true), `src/net/crew_link.ts:196` (`seatsChanged`)
-- **Severity:** High
-- **Confidence:** Medium
-- **Likelihood:** Medium. Every crew mission depends on it, and a Wi-Fi hand-over, a laptop's short sleep or a mobile hotspot blip during a mission of several minutes is common.
-- **Defect:** Once the crew sets off, each player's computer asks the database to write `seats/{uid}/online = false` when its connection drops. The database runs that request once and then discards it. Nothing asks again after the connection comes back, and nothing sets `online` back to true until a page reload. As a result:
-  - If the host's connection drops briefly, every crewmate's link reads the host's seat as offline and ends its mission as abandoned. The host reconnects and plays on alone, and nobody can rejoin.
-  - If a crewmate's connection drops briefly, their seat stays offline for the rest of the mission and no new disconnect write exists. The host released their job once, when the seat first went offline. A job they hold later is never released when they finally close the tab, because nothing marks them offline again (and an unchanged `false` fires no change). That control stays locked under their name for everyone else.
-- **Trigger:** In a crew mission, the host's (or a crewmate's) network drops long enough for the server to notice the closed socket, then comes back, for example on a switch between access points or a short laptop sleep.
-- **Evidence / verification:**
-  - `watch` calls `holdSeat` only while `!holding` and sets `holding = true` for good (crew_lobby.ts:310-316). No code in `src/` listens to `.info/connected` (grep).
-  - In the installed SDK (@firebase/database 1.1.5, `dist/index.esm.js`), `onDisconnectPut` sends the request at once while connected (3505-3517). `restoreState_` on reconnect re-sends only requests queued while offline (3962-3965). On a drop, `repoRunOnDisconnectEvents` applies the stored writes and clears them (11133-11148).
-  - `seatsChanged` ends a follower's mission as soon as the host's seat reads `online === false` (crew_link.ts:211-219). After that, crew_link.ts:94 ignores every further host state.
-  - The in-memory test database has no reconnect step, so the tests can't show this.
-  - The lobby already has the matching fix (it retakes the seat), recorded in docs/lessons.md; the mission phase does not.
-  - Refutation pass: an independent pass looked for any re-arm or `online: true` write, and for SDK re-sending of acknowledged requests, and found none.
-  - Assumption: the server must actually detect the drop. A cleanly closed socket is detected quickly; a silent loss can take about a minute.
-- **Suggested fix:** Watch the database's connection state during the mission (add an "on connected" hook to the crew database interface and the in-memory version). On every reconnect, set up the disconnect write again and write `online: true` for this player's seat. On the host, take a crewmate's uid out of its offline set when their seat reads online again (this already happens) so a later drop is released again.
-
-## Medium
-
 ### [b/contract-mismatches/sonar/off-map-shown-as-water] The sonar shows open water past the map's sides, where the boat hits rock
 
 - **Location:** `src/components/displays/chart_contours.ts:157` (`isFieldRock` copies the edge column into the padding); related: `src/components/displays/chart_contours.ts:232` (`valueAt` counts past the field's sides as water), `src/game/mission_map.ts:171` (`cellKind` counts off the map as rock), `src/components/displays/sonar_scope.vue:126` (`drawSeabed`, not clipped to the map)
