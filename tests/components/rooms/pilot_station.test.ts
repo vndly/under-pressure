@@ -2,7 +2,7 @@ import {describe, it, expect} from 'vitest'
 import {reactive, ref, type Component} from 'vue'
 import {mount, type VueWrapper} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
-import ControlLever from '@/components/controls/control_lever.vue'
+import OrderTelegraph from '@/components/controls/order_telegraph.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import PilotStation from '@/components/rooms/pilot_station.vue'
@@ -96,14 +96,14 @@ function mountStation(mission: Mission) {
 }
 
 /**
- * Finds a helm lever by its name.
+ * Finds a helm telegraph by its name.
  * @param wrapper The mounted station.
- * @param label The lever's name.
+ * @param label The telegraph's name.
  */
-function lever(wrapper: ReturnType<typeof mountStation>, label: string) {
-  const found = wrapper.findAllComponents(ControlLever).find((candidate) => candidate.props('label') === label)
+function telegraph(wrapper: ReturnType<typeof mountStation>, label: string) {
+  const found = wrapper.findAllComponents(OrderTelegraph).find((candidate) => candidate.props('label') === label)
   if (found === undefined) {
-    throw new Error(`No lever named ${label}`)
+    throw new Error(`No telegraph named ${label}`)
   }
   return found
 }
@@ -118,58 +118,56 @@ function dialReading(wrapper: ReturnType<typeof mountStation>, label: string): n
 }
 
 describe('PilotStation', () => {
-  it('should set the thrust from its notched lever, Reverse to Full from the bottom, Stop at the start, with no pointer', async () => {
+  it('should set the thrust from its telegraph, Reverse to Full across its top half, Stop at the start', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
-    const thrust = lever(wrapper, 'Thrust')
-    expect(thrust.props('notched')).toBe(true)
-    expect((thrust.props('marks') ?? []).map((mark) => mark.label)).toEqual([
+    const thrust = telegraph(wrapper, 'Thrust')
+    expect(thrust.props('layout')).toBe('across')
+    expect(thrust.props('orders')).toEqual([
       'Reverse',
       'Stop',
       'Forward',
       'Full',
     ])
     expect(thrust.props('modelValue')).toBe(1)
-    expect(thrust.props('actual')).toBeUndefined()
 
     thrust.vm.$emit('update:modelValue', 3)
     await wrapper.vm.$nextTick()
     expect(mission.helm.thrustNotch).toBe('full')
-    expect(lever(wrapper, 'Thrust').props('modelValue')).toBe(3)
+    expect(telegraph(wrapper, 'Thrust').props('modelValue')).toBe(3)
 
     thrust.vm.$emit('update:modelValue', 0)
     expect(mission.helm.thrustNotch).toBe('astern')
   })
 
-  it('should give the ballast lever its orders, Dive at the bottom to Rise at the top, Level at the start', async () => {
+  it('should give the ballast telegraph its orders, Dive at the bottom to Rise at the top down its right half, Level at the start', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
-    const ballast = lever(wrapper, 'Ballast')
-    expect(ballast.props('notched')).toBe(true)
-    expect((ballast.props('marks') ?? []).map((mark) => mark.label)).toEqual([
+    const ballast = telegraph(wrapper, 'Ballast')
+    expect(ballast.props('layout')).toBe('down')
+    expect(ballast.props('orders')).toEqual([
       'Dive',
       'Level',
       'Rise',
     ])
     expect(ballast.props('modelValue')).toBe(1)
-    expect(ballast.props('actual')).toBeUndefined()
 
     ballast.vm.$emit('update:modelValue', 0)
     await wrapper.vm.$nextTick()
     expect(mission.helm.ballastOrder).toBe('dive')
-    expect(lever(wrapper, 'Ballast').props('modelValue')).toBe(0)
+    expect(telegraph(wrapper, 'Ballast').props('modelValue')).toBe(0)
 
     ballast.vm.$emit('update:modelValue', 2)
     expect(mission.helm.ballastOrder).toBe('rise')
   })
 
-  it('should leave the levers alone while the player is in another room', () => {
+  it('should leave the telegraphs alone while the player is in another room', () => {
     const mission = reactiveMission()
     placePlayer(mission, 'engine')
     const wrapper = mountStation(mission)
 
-    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
-    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
+    telegraph(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
+    telegraph(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
 
     expect(mission.helm.thrustNotch).toBe('stop')
     expect(mission.helm.ballastOrder).toBe('level')
@@ -191,7 +189,7 @@ describe('PilotStation', () => {
     expect(dial?.props('max')).toBe(mission.balance.ballastCapacity)
   })
 
-  it('should light the Hydraulics lamp amber while low pressure slows the levers and flash it red while none sticks them', async () => {
+  it('should light the Hydraulics lamp amber while low pressure slows the telegraphs and flash it red while none sticks them', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
     const lamp = () => wrapper.get('section[aria-label="Helm"] [aria-label^="Hydraulics"]')
@@ -271,14 +269,14 @@ describe('PilotStation', () => {
     expect(panels().filter((panel) => panel.classes('is-dark'))).toHaveLength(0)
   })
 
-  it('should keep the levers usable while the battery is disconnected', async () => {
+  it('should keep the telegraphs usable while the battery is disconnected', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
 
     mission.disconnectBattery()
     await wrapper.vm.$nextTick()
-    lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
-    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
+    telegraph(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
+    telegraph(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('section[aria-label="Helm"] .station-panel-body').attributes('inert')).toBeUndefined()
@@ -303,7 +301,7 @@ describe('PilotStation', () => {
   })
 
   describe('crewmates', () => {
-    it('should pin a crewmate\'s name plate to a lever they set, for a moment after their hand leaves it', async () => {
+    it('should pin a crewmate\'s name plate to a telegraph they set, for a moment after their hand leaves it', async () => {
       const mission = crewOfTwoIn('pilot')
       mission.apply(1, {
         kind: 'thrust',
@@ -311,23 +309,23 @@ describe('PilotStation', () => {
       })
       const wrapper = mountForCrew(PilotStation, mission)
 
-      expect(pinsIn(wrapper, 'pilot-lever')).toEqual(['Ana'])
-      expect(wrapper.findAll('.pilot-lever')[0]?.find('.crew-pin').exists()).toBe(true)
+      expect(pinsIn(wrapper, 'pilot-telegraph')).toEqual(['Ana'])
+      expect(wrapper.findAll('.pilot-telegraph')[0]?.find('.crew-pin').exists()).toBe(true)
 
       mission.time += 1
       await wrapper.vm.$nextTick()
-      expect(pinsIn(wrapper, 'pilot-lever')).toEqual(['Ana'])
+      expect(pinsIn(wrapper, 'pilot-telegraph')).toEqual(['Ana'])
 
       mission.time += 1
       await wrapper.vm.$nextTick()
-      expect(pinsIn(wrapper, 'pilot-lever')).toEqual([])
+      expect(pinsIn(wrapper, 'pilot-telegraph')).toEqual([])
     })
 
-    it('should pin no plate for the player\'s own hand on a lever', () => {
+    it('should pin no plate for the player\'s own hand on a telegraph', () => {
       const mission = crewOfTwoIn('pilot')
       mission.setBallast('dive')
 
-      expect(pinsIn(mountForCrew(PilotStation, mission), 'pilot-lever')).toEqual([])
+      expect(pinsIn(mountForCrew(PilotStation, mission), 'pilot-telegraph')).toEqual([])
     })
   })
 })

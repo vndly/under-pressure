@@ -19,7 +19,7 @@ const props = defineProps<{
 
 const {
   toucher,
-} = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
+} = useCrewmates(() => props.mission) // whose hand last worked each telegraph, wheel and switch, shown on it a moment
 
 /** The seed of the wires that reconnect the battery, while its breaker is open; null while it is connected */
 const disconnectSeed = computed(() => props.mission.grid.disconnectSeed)

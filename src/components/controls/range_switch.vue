@@ -2,8 +2,9 @@
      their unit's mark. Drag it round, click a stop, scroll over it or use the arrow keys; it clicks from stop to stop and
      never rests between two. -->
 <script setup lang="ts">
-import {computed, inject, ref, useId, useTemplateRef} from 'vue'
+import {computed, inject, useId, useTemplateRef} from 'vue'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
+import {useSteppedTurning} from '@/components/controls/stepped_turning'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 
@@ -41,8 +42,6 @@ const wear = useDrawingWear(drawing, () => `range-${props.label}`, {
   ],
 })
 const drawingId = useId() // keeps this switch's gradient id apart from any other drawing's
-const draggingPointer = ref<number | null>(null) // the pointer turning the knob, if any
-const byPointer = ref(false) // whether the hand, not the keyboard, last worked the switch: its focus ring stays hidden
 
 /** The stop the knob is on, by its place among the stops: the nearest one, should the value fall between two */
 const index = computed(() => {
@@ -109,98 +108,28 @@ function turnTo(stopIndex: number): void {
   emit('update:modelValue', stop)
 }
 
-/**
- * Turns the knob to the stop nearest the pointer's angle round its centre.
- * @param event The pointer.
- */
-function turnToPointer(event: PointerEvent): void {
-  const bounds = drawing.value?.getBoundingClientRect()
-  if (bounds === undefined || bounds.width === 0) {
-    return
-  }
-  const unit = bounds.width / VIEW_SIZE
-  const x = event.clientX - bounds.left - CENTRE * unit
-  const y = event.clientY - bounds.top - CENTRE * unit
-  const degrees = Math.atan2(x, -y) * 180 / Math.PI
-  let nearest = 0
-  props.stops.forEach((_, i) => {
-    if (Math.abs(angleOf(i) - degrees) < Math.abs(angleOf(nearest) - degrees)) {
-      nearest = i
-    }
-  })
-  turnTo(nearest)
-}
-
-/**
- * Takes hold of the knob, turning it at once to the stop nearest the pointer.
- * @param event The pointer going down.
- */
-function onPointerDown(event: PointerEvent): void {
-  if (draggingPointer.value !== null || event.button !== 0) {
-    return
-  }
-  byPointer.value = true
-  drawing.value?.setPointerCapture(event.pointerId)
-  draggingPointer.value = event.pointerId
-  turnToPointer(event)
-}
-
-/**
- * Turns the knob after the pointer holding it.
- * @param event The pointer moving.
- */
-function onPointerMove(event: PointerEvent): void {
-  if (event.pointerId === draggingPointer.value) {
-    turnToPointer(event)
-  }
-}
-
-/**
- * Lets go of the knob when the pointer holding it is lifted, cancelled or loses its capture.
- * @param event The pointer.
- */
-function onPointerEnd(event: PointerEvent): void {
-  if (event.pointerId === draggingPointer.value) {
-    draggingPointer.value = null
-  }
-}
-
-/**
- * Turns the knob a stop for each notch of the wheel scrolled over it: down for a wider stop, up for a closer one.
- * @param event The wheel.
- */
-function onWheel(event: WheelEvent): void {
-  if (event.deltaY === 0) {
-    return
-  }
-  event.preventDefault()
-  byPointer.value = true
-  turnTo(index.value + Math.sign(event.deltaY))
-}
-
-// Stops for the keys that step or jump the knob, given the stop it is on
-const KEY_STOPS: Record<string, (current: number) => number> = {
-  ArrowRight: (current) => current + 1,
-  ArrowUp: (current) => current + 1,
-  ArrowLeft: (current) => current - 1,
-  ArrowDown: (current) => current - 1,
-  Home: () => 0,
-  End: () => Number.MAX_SAFE_INTEGER,
-}
-
-/**
- * Steps or jumps the knob with the arrow, Home and End keys, bringing back the focus ring.
- * @param event The key.
- */
-function onKeydown(event: KeyboardEvent): void {
-  const stopFor = KEY_STOPS[event.key]
-  byPointer.value = false
-  if (stopFor === undefined) {
-    return
-  }
-  event.preventDefault()
-  turnTo(stopFor(index.value))
-}
+const {
+  byPointer,
+  onPointerDown,
+  onPointerMove,
+  onPointerEnd,
+  onWheel,
+  onKeydown,
+} = useSteppedTurning({
+  drawing: drawing,
+  viewOrigin: {
+    x: 0,
+    y: 0,
+  },
+  viewWidth: VIEW_SIZE,
+  centre: {
+    x: CENTRE,
+    y: CENTRE,
+  },
+  angles: () => props.stops.map((_, i) => angleOf(i)),
+  index: () => index.value,
+  turnTo: turnTo,
+})
 </script>
 
 <template>

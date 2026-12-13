@@ -122,11 +122,11 @@ describe('panel_paint', () => {
   })
 
   describe('controlSpots', () => {
-    it('should find a panel\'s wheels, levers and buttons by their drawings, measured from the panel\'s corner', () => {
+    it('should find a panel\'s wheels, telegraphs and buttons by their drawings, measured from the panel\'s corner', () => {
       const panel = document.createElement('section')
       panel.innerHTML = `
         <div class="valve-wheel"><svg class="wheel-drawing"></svg><span>Vent valve</span></div>
-        <div class="control-lever"><svg class="lever-drawing"></svg></div>
+        <div class="order-telegraph"><svg class="telegraph-drawing"></svg></div>
         <div class="hold-button"><svg class="button-drawing"></svg></div>
         <div class="analog-dial"><svg class="dial-drawing"></svg></div>
       `
@@ -135,7 +135,7 @@ describe('panel_paint', () => {
       })
       layOut(panel, 100, 50, 600, 260)
       layOut(panel.querySelector('.wheel-drawing') ?? panel, 240, 90, 140, 140)
-      layOut(panel.querySelector('.lever-drawing') ?? panel, 520, 70, 40, 180)
+      layOut(panel.querySelector('.telegraph-drawing') ?? panel, 520, 70, 160, 150)
       layOut(panel.querySelector('.button-drawing') ?? panel, 600, 100, 60, 60)
 
       expect(controlSpots(panel)).toEqual([
@@ -147,11 +147,11 @@ describe('panel_paint', () => {
           height: 140,
         },
         {
-          kind: 'lever',
+          kind: 'wheel',
           x: 420,
           y: 20,
-          width: 40,
-          height: 180,
+          width: 160,
+          height: 150,
         },
         {
           kind: 'button',

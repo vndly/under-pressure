@@ -1,5 +1,5 @@
 /**
- * Sends a player's actions to the host at a pace the database can bear: a press at once, a lever, wheel or chart mark
+ * Sends a player's actions to the host at a pace the database can bear: a press at once, a telegraph, wheel or chart mark
  * at most ten times a second.
  */
 import type {CrewInput} from '@/game/crew_input'
@@ -17,15 +17,15 @@ const SUMMED_TURN_KINDS: readonly CrewInput['kind'][] = [
 ] // every turn counts, so they add up: the vent's by size, as it lets steam out whichever way it turns
 
 /**
- * Sends each press (a walk, a hold, a ping, a switch, a battery reconnect, a tool) at once, after whatever lever, wheel or
- * chart message is waiting, so order holds. A lever or the chart mark sends its latest value and a wheel its turns added
+ * Sends each press (a walk, a hold, a ping, a switch, a battery reconnect, a tool) at once, after whatever telegraph, wheel
+ * or chart message is waiting, so order holds. A telegraph or the chart mark sends its latest value and a wheel its turns added
  * up: the first at once, then at most one message per control every 100 ms. A wheel turn joins the one waiting only
  * while that is the newest message waiting, so the host, confirming by the newest number it applied, never confirms a
  * turn it hasn't applied; and the power valve's turns join only while they go the same way, as the power stops at its
  * ends.
  */
 export class InputOutbox {
-  static readonly INTERVAL_MS = 100 // the least time between two sends of a lever, wheel or the chart mark
+  static readonly INTERVAL_MS = 100 // the least time between two sends of a telegraph, wheel or the chart mark
   private readonly send: (message: InputMessage) => void // sends one message to the host
   private waiting = new Map<CrewInput['kind'], InputMessage>() // the messages held back, one per control
   private timer: ReturnType<typeof setTimeout> | null = null // the wait before the held-back messages may go

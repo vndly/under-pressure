@@ -1,10 +1,10 @@
-<!-- The pilot station: the helm's notched thrust and ballast levers with their Hydraulics lamp, and the speed, depth and
+<!-- The pilot station: the helm's thrust and ballast order telegraphs with their Hydraulics lamp, and the speed, depth and
      tanks gauges. No view of the chart. -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
-import ControlLever from '@/components/controls/control_lever.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import OrderTelegraph from '@/components/controls/order_telegraph.vue'
 import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const {
   toucher,
-} = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
+} = useCrewmates(() => props.mission) // whose hand last worked each telegraph, wheel and switch, shown on it a moment
 
 /** Whether the gauges have power */
 const gaugesLive = computed(() => props.mission.powered)
@@ -35,8 +35,8 @@ const depthLamp = computed(() => {
   }
 })
 
-/** The helm's Hydraulics lamp: dark at full pressure, amber while low pressure slows the levers, flashing red while
- * none sticks them; out while the helm has no power */
+/** The helm's Hydraulics lamp: dark at full pressure, amber while low pressure slows the thrust and the tanks, flashing
+ * red while none sticks them; out while the helm has no power */
 const hydraulicsLamp = computed(() => {
   const rate = props.mission.hydraulics.leverRate
   if (!props.mission.powered || rate >= 1) {
@@ -56,21 +56,15 @@ const hydraulicsLamp = computed(() => {
     } as const
 })
 
-/** The thrust lever's notches from the bottom of its slot, each a whole step up: Reverse at 0 to Full at 3 */
-const THRUST_MARKS = THRUST_NOTCHES.map((notch, index) => ({
-  value: index,
-  label: NOTCH_NAMES[notch],
-}))
+/** The thrust telegraph's orders, left to right across its top half: Reverse at 0 to Full at 3 */
+const THRUST_ORDERS = THRUST_NOTCHES.map((notch) => NOTCH_NAMES[notch])
 
-/** The ballast lever's notches from the bottom of its slot, each a whole step up: Dive at 0 to Rise at 2 */
-const BALLAST_MARKS = BALLAST_ORDERS.map((order, index) => ({
-  value: index,
-  label: NOTCH_NAMES[order],
-}))
+/** The ballast telegraph's orders, bottom to top down its right half: Dive at 0 to Rise at 2 */
+const BALLAST_NAMES = BALLAST_ORDERS.map((order) => NOTCH_NAMES[order])
 
 /**
- * Sets the thrust lever to the notch at a position along its slot.
- * @param position The notch's position, from 0 (Reverse).
+ * Sets the thrust telegraph to the order at a place among its orders.
+ * @param position The order's place, from 0 (Reverse).
  */
 function setThrust(position: number): void {
   const notch = THRUST_NOTCHES[position]
@@ -80,8 +74,8 @@ function setThrust(position: number): void {
 }
 
 /**
- * Sets the ballast lever to the notch at a position along its slot.
- * @param position The notch's position, from 0 (Dive).
+ * Sets the ballast telegraph to the order at a place among its orders.
+ * @param position The order's place, from 0 (Dive).
  */
 function setBallast(position: number): void {
   const order = BALLAST_ORDERS[position]
@@ -99,29 +93,23 @@ function setBallast(position: number): void {
       class="pilot-helm"
       :dark="!mission.powered"
     >
-      <div class="pilot-levers">
-        <div class="pilot-lever crew-pin-host">
-          <ControlLever
+      <div class="pilot-telegraphs">
+        <div class="pilot-telegraph crew-pin-host">
+          <OrderTelegraph
             :model-value="THRUST_NOTCHES.indexOf(mission.helm.thrustNotch)"
             label="Thrust"
-            :min="0"
-            :max="THRUST_NOTCHES.length - 1"
-            :step="1"
-            notched
-            :marks="THRUST_MARKS"
+            :orders="THRUST_ORDERS"
+            layout="across"
             @update:model-value="setThrust"
           />
           <CrewPin :crewmate="toucher('thrust')" />
         </div>
-        <div class="pilot-lever crew-pin-host">
-          <ControlLever
+        <div class="pilot-telegraph crew-pin-host">
+          <OrderTelegraph
             :model-value="BALLAST_ORDERS.indexOf(mission.helm.ballastOrder)"
             label="Ballast"
-            :min="0"
-            :max="BALLAST_ORDERS.length - 1"
-            :step="1"
-            notched
-            :marks="BALLAST_MARKS"
+            :orders="BALLAST_NAMES"
+            layout="down"
             @update:model-value="setBallast"
           />
           <CrewPin :crewmate="toucher('ballast')" />
@@ -182,14 +170,18 @@ function setBallast(position: number): void {
   grid-area: gauges;
 }
 
-.pilot-levers {
+.pilot-telegraphs {
   display: flex;
   justify-content: center;
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
-.pilot-lever {
-  width: 11rem;
+/* Each telegraph takes its size but shrinks with the helm's column on a narrow desktop */
+.pilot-telegraph {
+  --order-telegraph-size: 12rem;
+
+  width: var(--order-telegraph-size);
+  min-width: 0;
 }
 
 .pilot-gauges {
@@ -223,14 +215,14 @@ function setBallast(position: number): void {
   }
 }
 
-/* Phones: slimmer levers so both fit side by side with room to grip */
+/* Phones: smaller telegraphs so both fit side by side with room to grip */
 @media (max-width: 30rem) {
-  .pilot-levers {
-    gap: 1rem;
+  .pilot-telegraphs {
+    gap: 0.75rem;
   }
 
-  .pilot-lever {
-    width: 6.25rem;
+  .pilot-telegraph {
+    --order-telegraph-size: 9.25rem;
   }
 }
 </style>

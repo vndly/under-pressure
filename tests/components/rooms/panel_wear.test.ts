@@ -13,12 +13,12 @@ const WHEEL: ControlSpot = {
   height: 140,
 }
 
-const LEVER: ControlSpot = {
-  kind: 'lever',
+const BUTTON: ControlSpot = {
+  kind: 'button',
   x: 420,
-  y: 40,
-  width: 40,
-  height: 180,
+  y: 80,
+  width: 60,
+  height: 60,
 }
 
 const NAMES = [
@@ -70,12 +70,12 @@ function distanceToControl(x: number, y: number, spot: ControlSpot): number {
 }
 
 /**
- * Every panel the tests wear, with a wheel and a lever.
+ * Every panel the tests wear, with a wheel and a button.
  */
 function wornPanels(): PanelWear[] {
   return NAMES.map((name) => panelWear(WIDTH, HEIGHT, [
     WHEEL,
-    LEVER,
+    BUTTON,
   ], name, CORNER))
 }
 
@@ -189,25 +189,6 @@ describe('panel_wear', () => {
       }
     })
 
-    it('should scratch beside a lever mostly along its travel, up and down', () => {
-      let byLever = 0
-      let upAndDown = 0
-      for (const name of NAMES) {
-        const wear = panelWear(WIDTH, HEIGHT, [LEVER], name, CORNER)
-        for (const scratch of wear.scratches) {
-          if (scratch.shape === 'curve' && distanceToControl(scratch.x1, scratch.y1, LEVER) < 12) {
-            byLever++
-            if (Math.abs(scratch.y2 - scratch.y1) > Math.abs(scratch.x2 - scratch.x1)) {
-              upAndDown++
-            }
-          }
-        }
-      }
-
-      expect(byLever).toBeGreaterThan(0)
-      expect(upAndDown / byLever).toBeGreaterThan(0.8)
-    })
-
     it('should knock most chips out by the controls and along the edges', () => {
       let near = 0
       let total = 0
@@ -215,7 +196,7 @@ describe('panel_wear', () => {
         for (const chip of wear.chips) {
           total++
           const byEdge = Math.min(chip.x, WIDTH - chip.x, chip.y, HEIGHT - chip.y) < 18
-          const byControl = distanceToControl(chip.x, chip.y, WHEEL) < 32 || distanceToControl(chip.x, chip.y, LEVER) < 32
+          const byControl = distanceToControl(chip.x, chip.y, WHEEL) < 32 || distanceToControl(chip.x, chip.y, BUTTON) < 32
           if (byEdge || byControl) {
             near++
           }

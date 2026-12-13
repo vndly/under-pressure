@@ -1,5 +1,5 @@
 /**
- * The hydraulic pressure that moves the helm's levers.
+ * The hydraulic pressure that moves what the helm's telegraphs order: the thrust and the water in the tanks.
  */
 import type {Balance} from '@/game/balance'
 
@@ -20,7 +20,7 @@ export class Hydraulics {
     this.pressure = balance.hydraulicsCapacity
   }
 
-  /** How fast the helm's levers can move, from 0 (frozen) to 1 (full speed) */
+  /** How fast the thrust and the tanks can follow the helm's orders, from 0 (frozen) to 1 (full speed) */
   get leverRate(): number {
     if (this.pressure <= 0) {
       return 0

@@ -58,7 +58,7 @@ const BALANCE_TABLE = {
   ballastStartFill: 0.7, // share of the tanks full at the start, which leaves the boat neutral with full fuel and an empty hold
   ballastFillPerSecond: scaled(0.25, 0.125), // share of the tanks filled or emptied each second at full hydraulic pressure
   diveRate: 1.5, // m/s the trim dives or climbs the boat at on Dive or Rise
-  trimStoppingSeconds: 3, // how long the trim takes to bring the boat's vertical speed to what the ballast lever orders
+  trimStoppingSeconds: 3, // how long the trim takes to bring the boat's vertical speed to what the ballast telegraph orders
   trimHoldPerMetre: 0.3, // m/s the trim climbs or dives back for each metre the boat strays from the depth Level holds
   trimSettleSpeed: 0.05, // m/s: once the boat is this slow on Level, the trim holds the depth it has come to rest at
 

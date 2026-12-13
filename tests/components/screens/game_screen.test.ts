@@ -2,7 +2,7 @@ import {describe, it, expect, vi, afterEach, beforeEach, type MockInstance} from
 import {flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import App from '@/app.vue'
 import {SoundBoard} from '@/audio/sound_board'
-import ControlLever from '@/components/controls/control_lever.vue'
+import OrderTelegraph from '@/components/controls/order_telegraph.vue'
 import MissionReport from '@/components/hud/mission_report.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
 import Bulkhead from '@/components/rooms/bulkhead.vue'
@@ -1174,12 +1174,12 @@ describe('GameScreen', () => {
     await press('2')
     await wait(3500)
 
-    const lever = wrapper.findAllComponents(ControlLever)[0]
-    await lever?.get('[role="slider"]').trigger('keydown', {
+    const telegraph = wrapper.findAllComponents(OrderTelegraph)[0]
+    await telegraph?.get('[role="slider"]').trigger('keydown', {
       key: 'ArrowUp',
     })
 
-    expect(lever).toBeDefined()
+    expect(telegraph).toBeDefined()
     expect(touch).toHaveBeenCalled()
   })
 

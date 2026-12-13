@@ -1,8 +1,8 @@
 /**
  * The console panels' worn paint, planned without drawing it: what the wrinkle enamel's relief is worked out from,
  * and the wear a panel's use has left on it, which the graphics card draws (`wear_gl.ts`). The paint is rubbed off its edges and corners, the bottom most, where
- * knees and boots knock it. It is rubbed thin round the controls and scratched there, round a wheel as it turns and
- * beside a lever along its travel. Chips are knocked out of it, rust weeps from the rivets and the bigger chips,
+ * knees and boots knock it. It is rubbed thin round the controls and scratched there, round a wheel or a telegraph as
+ * it turns and by a button any way. Chips are knocked out of it, rust weeps from the rivets and the bigger chips,
  * water runs down it, and grime gathers low. The amounts are the ones picked in the panel finish review.
  */
 import {Random} from '@/game/random'
@@ -28,7 +28,7 @@ export const RUB_REACH = 30 // the furthest from a control the paint is rubbed t
 
 /** A control on a panel, in CSS pixels from the panel's top left corner */
 export interface ControlSpot {
-  kind: 'wheel' | 'lever' | 'button' // a wheel is turned, a lever pushed up and down, a button pressed
+  kind: 'wheel' | 'button' // a wheel or a telegraph is turned, a button pressed
   x: number // its left side
   y: number // its top
   width: number
@@ -47,7 +47,7 @@ export interface Chip {
   weep: number // how far its rust runs down, in CSS pixels
 }
 
-/** A scratch: an arc round a wheel, or a curve beside a lever, by a button or across the paint */
+/** A scratch: an arc round a wheel, or a curve by a button or across the paint */
 export type Scratch = {
   shape: 'arc'
   x: number // the arc's centre across
@@ -403,7 +403,7 @@ function chipsOf(width: number, height: number, reaches: Reach[], random: Random
 }
 
 /**
- * Scratches: round a wheel they follow its turn, beside a lever its travel, by a button any way; a few long ones
+ * Scratches: round a wheel they follow its turn, by a button any way; a few long ones
  * cross the paint where tools were dragged over it.
  * @param width The panel's width.
  * @param height Its height.
@@ -429,21 +429,6 @@ function scratchesOf(width: number, height: number, reaches: Reach[], random: Ra
           radius: radius,
           start: start,
           end: start + sweep,
-          deep: deep,
-        }
-      } else if (anchor.spot.kind === 'lever') {
-        const x = anchor.x + (random.next() < 0.5 ? -1 : 1) * (anchor.spot.width / 2 + 1 + random.next() * 8)
-        const y = anchor.spot.y + random.next() * anchor.spot.height
-        const length = 6 + random.next() * 26
-        const lean = (random.next() - 0.5) * 3
-        scratch = {
-          shape: 'curve',
-          x1: x,
-          y1: y,
-          bendX: x + lean,
-          bendY: y + length / 2,
-          x2: x + lean / 2,
-          y2: y + length,
           deep: deep,
         }
       } else {

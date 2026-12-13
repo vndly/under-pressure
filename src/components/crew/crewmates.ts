@@ -1,6 +1,6 @@
 /**
  * What the screens show of the player's crewmates: each one's colour and name, who holds a job down, and whose hand last
- * worked a lever, wheel or switch.
+ * worked a telegraph, wheel or switch.
  */
 import {inject, ref} from 'vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
@@ -22,7 +22,7 @@ export const CREW_COLORS: readonly string[] = [
   'var(--color-wire-orange)',
 ]
 
-export const TOUCH_SHOW_SECONDS = 1.5 // how long a crewmate's name stays on a lever, wheel or switch after their hand left it
+export const TOUCH_SHOW_SECONDS = 1.5 // how long a crewmate's name stays on a telegraph, wheel or switch after their hand left it
 
 /**
  * A crew member's colour.

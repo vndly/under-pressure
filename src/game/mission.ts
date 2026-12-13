@@ -188,12 +188,12 @@ export class Mission {
   readonly localMember: number // the crew member this computer's player works, by index
   readonly authority: boolean // whether this computer decides what chance brings and how the mission ends
   onLocalInput: ((input: CrewInput) => void) | null = null // told of every action this computer's player takes
-  touches: Partial<Record<ControlId, ControlTouch>> = {} // whose hand last worked each lever, wheel and switch
+  touches: Partial<Record<ControlId, ControlTouch>> = {} // whose hand last worked each telegraph, wheel and switch
   grid: PowerGrid // battery and load
   reactor: Reactor // power, fuel and steam pressure
   oxygen: OxygenSupply // the air
   hydraulics: Hydraulics // pressure for the helm
-  helm: Helm // the thrust and ballast levers, and the water in the tanks
+  helm: Helm // the thrust and ballast telegraphs, and the water in the tanks
   body: SubmarineBody // position and speed
   hull: Hull // strength, leaks and flooding
   fireWatch: FireWatch // fires aboard
@@ -860,7 +860,7 @@ export class Mission {
   }
 
   /**
-   * Sets the thrust lever at the helm.
+   * Sets the thrust telegraph at the helm.
    * @param notch The notch.
    */
   setThrust(notch: ThrustNotch): void {
@@ -871,7 +871,7 @@ export class Mission {
   }
 
   /**
-   * Sets the ballast lever at the helm.
+   * Sets the ballast telegraph at the helm.
    * @param order The notch: the order the trim carries out.
    */
   setBallast(order: BallastOrder): void {

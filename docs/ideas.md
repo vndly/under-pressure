@@ -5,7 +5,6 @@
 ---
 
 - apocalypse review
-- think mines are hit before the collision is shown in the sonar
 - add sound for steam valve (squaking sound)
 - improve map selector to see the map bigger
 - create new maps

@@ -33,7 +33,7 @@
   --color-engraving: rgba(236, 234, 226, 1); /* letters cut into the plates */
   --color-brass: rgba(181, 145, 84, 1); /* valve wheels and fittings */
   --color-brass-dark: rgba(116, 89, 48, 1);
-  --color-bakelite: rgba(42, 33, 28, 1); /* knobs, lever grips, push buttons */
+  --color-bakelite: rgba(42, 33, 28, 1); /* knobs, push buttons */
   --color-bakelite-light: rgba(118, 96, 80, 1); /* light catching a bakelite knob */
   --color-cast-iron: rgba(80, 86, 90, 1); /* the power valve's crank wheel */
   --color-cast-iron-dark: rgba(38, 41, 44, 1);

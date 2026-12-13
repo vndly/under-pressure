@@ -30,7 +30,7 @@ export interface MissionSnapshot {
   time: number // seconds since the mission started
   random: number // the random sequence's state
   crew: CrewMemberSnapshot[] // every crew member, in order
-  touches?: Partial<Record<ControlId, ControlTouch>> // whose hand last worked each lever, wheel and switch
+  touches?: Partial<Record<ControlId, ControlTouch>> // whose hand last worked each telegraph, wheel and switch
   grid: {
     battery: number,
     blackout: boolean,

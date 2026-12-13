@@ -1,10 +1,10 @@
 /**
- * The helm's two notched levers: thrust (Reverse, Stop, Forward, Full) and ballast (Dive, Level, Rise), and the automatic
- * trim that moves water in and out of the ballast tanks to carry out the ballast lever's order.
+ * The helm's two order telegraphs: thrust (Reverse, Stop, Forward, Full) and ballast (Dive, Level, Rise), and the
+ * automatic trim that moves water in and out of the ballast tanks to carry out the ballast telegraph's order.
  */
 import type {Balance} from '@/game/balance'
 
-/** The thrust lever's notches, from the bottom of its slot */
+/** The thrust telegraph's orders, left to right across its face */
 export const THRUST_NOTCHES = [
   'astern',
   'stop',
@@ -12,20 +12,20 @@ export const THRUST_NOTCHES = [
   'full',
 ] as const
 
-/** A notch of the thrust lever */
+/** An order of the thrust telegraph */
 export type ThrustNotch = (typeof THRUST_NOTCHES)[number]
 
-/** The ballast lever's notches, from the bottom of its slot: pushed down it dives, pulled up it rises */
+/** The ballast telegraph's orders, bottom to top down its face: turned down it dives, turned up it rises */
 export const BALLAST_ORDERS = [
   'dive',
   'level',
   'rise',
 ] as const
 
-/** A notch of the ballast lever: an order the trim carries out */
+/** An order of the ballast telegraph, which the trim carries out */
 export type BallastOrder = (typeof BALLAST_ORDERS)[number]
 
-/** Each notch's name, engraved beside the lever's slot */
+/** Each order's name, engraved on its segment of the telegraph */
 export const NOTCH_NAMES: Record<ThrustNotch | BallastOrder, string> = {
   astern: 'Reverse',
   stop: 'Stop',
@@ -58,14 +58,14 @@ export interface HelmStep {
 }
 
 /**
- * The levers the pilot sets, the thrust the hydraulics have actually moved to, and the water in the tanks. Levers stay
+ * The telegraphs the pilot sets, the thrust the hydraulics have actually moved to, and the water in the tanks. They stay
  * where they are set, so the boat keeps its course and its depth while the pilot is elsewhere. On Dive or Rise the trim
  * dives or climbs the boat at a steady rate; on Level it stops the boat, then holds the depth it has come to rest at,
  * making up for every change of weight as far as the tanks, the hydraulics and the power let it.
  */
 export class Helm {
-  thrustNotch: ThrustNotch = 'stop' // where the thrust lever is set
-  ballastOrder: BallastOrder = 'level' // where the ballast lever is set
+  thrustNotch: ThrustNotch = 'stop' // where the thrust telegraph is set
+  ballastOrder: BallastOrder = 'level' // where the ballast telegraph is set
   actualThrust = 0 // where the hydraulics have got the thrust to, from -1 (full astern) to 1 (full ahead)
   actualBallast: number // how full the tanks really are, from 0 (empty) to 1 (full)
   heldDepth: number | null = null // the depth Level holds, once the boat has come to rest; null until it has
@@ -79,7 +79,7 @@ export class Helm {
   }
 
   /**
-   * Sets the thrust lever.
+   * Sets the thrust telegraph.
    * @param notch The notch.
    */
   setThrust(notch: ThrustNotch): void {
@@ -87,7 +87,7 @@ export class Helm {
   }
 
   /**
-   * Sets the ballast lever. A new order lets go of the depth Level held.
+   * Sets the ballast telegraph. A new order lets go of the depth Level held.
    * @param order The notch.
    */
   setBallast(order: BallastOrder): void {
@@ -98,7 +98,7 @@ export class Helm {
   }
 
   /**
-   * The thrust the lever's notch asks for, from -1 (full astern) to 1 (full ahead).
+   * The thrust the telegraph's order asks for, from -1 (full astern) to 1 (full ahead).
    * @param balance The mission's balance values.
    */
   thrustFor(balance: Balance): number {
@@ -162,7 +162,7 @@ export class Helm {
   }
 
   /**
-   * The vertical speed the ballast lever's order asks for, positive diving. On Level the boat is stopped first; once it
+   * The vertical speed the ballast telegraph's order asks for, positive diving. On Level the boat is stopped first; once it
    * has come to rest, that depth is held, the boat sent back to it whenever it strays.
    * @param balance The mission's balance values.
    * @param boat The boat.

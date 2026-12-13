@@ -2,10 +2,10 @@ import {describe, it, expect, vi, afterEach} from 'vitest'
 import {defineComponent, h, reactive, ref, withDirectives, type Component} from 'vue'
 import {flushPromises, mount} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
-import ControlLever from '@/components/controls/control_lever.vue'
 import CrankWheel from '@/components/controls/crank_wheel.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import OrderTelegraph from '@/components/controls/order_telegraph.vue'
 import PingButton from '@/components/controls/ping_button.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
@@ -154,16 +154,21 @@ const DRAWINGS: WornDrawing[] = [
     before: '.analog-dial-needle',
   },
   {
-    name: 'helm lever',
-    component: ControlLever,
+    name: 'helm telegraph',
+    component: OrderTelegraph,
     props: {
-      modelValue: 0.5,
+      modelValue: 1,
+      orders: [
+        'Reverse',
+        'Stop',
+        'Forward',
+        'Full',
+      ],
       label: 'Thrust',
-      actual: 0.5,
+      layout: 'across',
     },
-    before: '.control-lever-actual',
-    moving: '.control-lever-grip',
-    transform: 'translate(0 -100)',
+    before: '.order-telegraph-handle',
+    moving: '.order-telegraph-handle',
   },
   {
     name: 'valve wheel',

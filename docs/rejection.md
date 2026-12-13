@@ -618,7 +618,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-05
 - **Why cut:** a solo player can't stay at the helm; the boat would stop whenever they left.
-- **Instead:** the levers stay where they are set, and the boat keeps going with inertia.
+- **Instead:** the levers stay where they are set, and the boat keeps going with inertia (since 2026-12-13 the helm's order telegraphs, which stay set the same way).
 
 ### Other ping buttons: a bakelite cap in a green glass ring, a cap that is all green lens
 
@@ -828,7 +828,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-12
 - **Why cut:** the user had both removed from the notched helm once built; the pointer showed the thrust lagging its notch, and the lamp warned while the water holding the boat level neared empty or full and flashed while the trim couldn't hold.
-- **Instead:** notched levers with no pointer, and only the Hydraulics lamp under them; the speed, Tanks and depth gauges show what the thrust and the trim have done.
+- **Instead:** notched levers with no pointer, and only the Hydraulics lamp under them; the speed, Tanks and depth gauges show what the thrust and the trim have done. Since 2026-12-13 the levers are order telegraphs, still with nothing showing the thrust lagging its order.
 
 ### Other names for the thrust lever's notches: Astern, Stop, Ahead, Full and others
 
@@ -877,7 +877,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-12
 - **Why cut:** passed over in the helm levers review (https://claude.ai/artifact/MiTMDUdexJrsusziMqGErb, round 3, mixer included); the user chose the plain ball knob.
-- **Instead:** option A, a plain round bakelite knob of the same size on both levers, with nothing added.
+- **Instead:** option A, a plain round bakelite knob of the same size on both levers, with nothing added; since 2026-12-13 the same knob turns the order telegraphs' handles.
 
 ### A light boat as fast as its weight allows
 
@@ -1038,7 +1038,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-12
 - **Why cut:** the user accepted the risk that the same load trips the battery again straight after the fix, and will raise it if it shows in play.
-- **Instead:** reconnecting brings back whatever the levers and held buttons ask for.
+- **Instead:** reconnecting brings back whatever the levers and held buttons ask for (the helm's order telegraphs since 2026-12-13).
 
 ### The solo room strip lighting the engine room's lamp while the battery is disconnected
 

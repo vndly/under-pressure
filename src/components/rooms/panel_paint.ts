@@ -27,8 +27,8 @@ const CONTROL_KINDS: [string, ControlSpot['kind']][] = [
     'wheel',
   ],
   [
-    '.control-lever',
-    'lever',
+    '.order-telegraph',
+    'wheel',
   ],
   [
     '.hold-button',

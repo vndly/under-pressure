@@ -6,7 +6,7 @@ import {SoundLoop, type LoopParts} from '@/audio/sound_loop'
 import type {ToolId} from '@/game/catalog'
 import type {HeldAction, MissionEvent} from '@/game/mission'
 
-/** A control's feel under the hand: a lever's notch or a named setting, the power valve's ratchet, a wire going in or refused */
+/** A control's feel under the hand: a switch's notch or a named setting or order, the power valve's ratchet, a wire going in or refused */
 export type ControlFeel = 'notch' | 'stop' | 'ratchet' | 'seated' | 'refused' | 'snap'
 
 /** What the boat's running sounds follow, read off the mission on every frame */

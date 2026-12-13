@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const {
   toucher,
-} = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
+} = useCrewmates(() => props.mission) // whose hand last worked each telegraph, wheel and switch, shown on it a moment
 
 /** Whether the status panel has power */
 const panelLive = computed(() => props.mission.powered)
