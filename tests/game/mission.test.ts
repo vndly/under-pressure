@@ -313,6 +313,38 @@ describe('Mission', () => {
       expect(mission.armTarget?.id).toBe(other.id)
     })
 
+    it('should turn a held Extract to the deposit left in reach once the one being extracted drifts out of reach', () => {
+      const mission = kestrelMission()
+      mission.standIn('mining')
+      mission.body.x = 137.5
+      mission.body.y = 230
+      const first = mission.armTarget
+      if (first === null) {
+        throw new Error('No deposit in reach')
+      }
+      const other = mission.depositsInReach.find((deposit) => deposit.id !== first.id)
+      if (other === undefined) {
+        throw new Error('No second deposit in reach')
+      }
+
+      mission.hold({
+        kind: 'extract',
+        depositId: first.id,
+      })
+      mission.body.x = other.x
+      mission.body.y = other.y - 10
+      expect(mission.depositsInReach.map((deposit) => deposit.id)).toEqual([other.id])
+      run(mission, 0.1)
+
+      const target = {
+        kind: 'extract',
+        depositId: other.id,
+      } as const
+      expect(mission.holding).toEqual(target)
+      expect(mission.working).toEqual(target)
+      expect(mission.isHolding(target)).toBe(true)
+    })
+
     it('should aim at the next deposit in reach once the nearest is in the hold', () => {
       const mission = kestrelMission()
       mission.body.x = 137.5

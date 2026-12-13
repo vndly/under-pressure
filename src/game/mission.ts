@@ -1167,6 +1167,7 @@ export class Mission {
     for (const member of this.crewMembers) {
       this.walk(member, timeBefore, seconds)
     }
+    this.aimArm()
 
     // Steady draws: the panels always on, the thrust, the tanks blowing and the held jobs that run on the boat's power
     const jobs = this.crewMembers.flatMap((member) => {
@@ -1371,6 +1372,26 @@ export class Mission {
         return
       case 'extract':
         this.extract(member, action.depositId, seconds)
+    }
+  }
+
+  /**
+   * Keeps the arm's one held job on the arm's target: once the deposit being extracted drifts out of reach while
+   * another is in reach, the Extract button under the finger stands for that one, so the hold works on it from then on.
+   * With none in reach the hold is left alone: the button dies and lets go.
+   */
+  private aimArm(): void {
+    const target = this.armTarget
+    if (target === null) {
+      return
+    }
+    for (const member of this.crewMembers) {
+      if (member.holding?.kind === 'extract' && member.holding.depositId !== target.id) {
+        member.holding = {
+          kind: 'extract',
+          depositId: target.id,
+        }
+      }
     }
   }
 

@@ -1,14 +1,3 @@
-### [a/logic-errors/mining-arm/held-extract-stalls-when-target-leaves-reach] Holding Extract stops working without letting go when the deposit drifts out of reach and another is in reach
-
-- **Location:** `src/game/mission.ts:394` (`armTarget` falls back to the nearest deposit); related: `src/game/mission.ts:544` (the held deposit blocked as "Out of reach"), `src/game/mission.ts:605` (`sameJob` treats any extract as the arm's one job), `src/components/rooms/mining_room.vue:79` (the button's `disabled` follows the new target), `src/components/controls/hold_button.vue:145` (a hold ends only when the button turns disabled)
-- **Severity:** Low
-- **Confidence:** Medium
-- **Likelihood:** Low. The held deposit must sit within a few metres of the 45 m reach while the boat drifts below the steady-speed limit, with a second deposit in reach.
-- **Defect:** The held job names deposit X. Once X drifts out of reach, the arm's target becomes another deposit Y in reach. The Extract button now stands for Y, which nothing blocks, so it stays enabled and pressed. Meanwhile the mission still holds X, which is blocked, so nothing is extracted, the button's lamp goes dark, and crewmates see the arm as held by this player. The spec says holding the one Extract button pulls the target free.
-- **Trigger:** In the mining room, hold Extract on a deposit near the edge of reach while the boat still drifts (vertical drift from a weight imbalance, or coasting after Stop), with a second deposit in reach, such as Kestrel's `m.m` shelves 50 m apart.
-- **Evidence / verification:** Traced `armTarget`, the blocker, `workingFor` and the room's binding. Refutation pass: nothing releases or re-aims a hold that went out of reach. Holds clear only on completion, a walk, the end or an explicit release.
-- **Suggested fix:** Make the arm's one job follow the arm's target: when the held extract's deposit leaves reach, either release the hold or re-aim it at `armTarget`, and keep `isHolding` and `holderOf` consistent with that choice.
-
 ### [b/contract-mismatches/hold-buttons/release-ends-whatever-job-is-held] Letting go of one hold button stops the job of another button still held
 
 - **Location:** `src/components/rooms/room_hazards.vue:108`; related: `src/components/rooms/mining_room.vue:83`, `:112`, `:147`, `src/components/rooms/maintenance_room.vue:51`, `:78` (all `@hold-end="mission.release()"`), `src/game/mission.ts:698` (`release` clears whatever job is held), `src/components/controls/hold_button.vue:179` (`@blur="endHold"`)
