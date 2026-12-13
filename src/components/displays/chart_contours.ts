@@ -1,15 +1,16 @@
 /**
  * The seabed's contour lines: the rock's coastline, traced round the rock and rounded off, and the fainter lines
  * inside it, each a set distance from open water. The chart's lines leave out rock missing from the chart; the
- * sonar's take it in. The water above the surface counts as open. Lines are in metres and worked out once per map,
- * seabed and distance.
+ * sonar's take it in, and all the rock off the map's sides, as the hull hits rock there: their lines close round it a
+ * map's breadth out and down, past anything the scope shows. The water above the surface counts as open. Lines are
+ * in metres and worked out once per map, seabed and distance.
  */
 import type {MissionMap, Point} from '@/game/mission_map'
 
 export const COASTLINE_LEVEL = 0.5 // cells from open water: the rock's edge, half way between a rock cell's centre and a water cell's
 
 // Cells the distance field reaches beyond the map's left and right edges and below its floor, so the rock there
-// carries on and the lines close off out of sight
+// carries on and the lines close off or end out of sight
 const FIELD_PADDING = 4
 
 // How far a line may stray when its cell corners are pruned, and how far apart the points it is then rebuilt from lie,
@@ -121,7 +122,8 @@ const linesByMap = new WeakMap<MissionMap, Map<string, ContourLine[]>>() // each
 
 /**
  * The contour lines a distance from open water: the coastline at COASTLINE_LEVEL, lines further inside the rock above it.
- * The same map, seabed and distance give back the same lines, worked out only the first time.
+ * The same map, seabed and distance give back the same lines, worked out only the first time. Sonar's lines are all
+ * closed round the rock, so a fill covers the rock.
  * @param map The seabed.
  * @param level Cells from open water.
  * @param seabed The charted rock alone (the default), or all of it.
@@ -137,14 +139,71 @@ export function contourLines(map: MissionMap, level: number, seabed: Seabed = 'c
   if (known !== undefined) {
     return known
   }
-  const lines = traceLevel(map, level, seabed).map((line) => smooth(resample(simplify(line, map.cellSize * SIMPLIFY_TOLERANCE), map.cellSize * RESAMPLE_SPACING), SMOOTHING_ROUNDS))
+  const smoothed = traceLevel(map, level, seabed).map((line) => smooth(resample(simplify(line, map.cellSize * SIMPLIFY_TOLERANCE), map.cellSize * RESAMPLE_SPACING), SMOOTHING_ROUNDS))
+  const lines = seabed === 'heard' ? smoothed.map((line) => closedRoundRock(map, line)) : smoothed
   byLevel.set(key, lines)
   return lines
 }
 
 /**
- * Whether a cell of the field is rock of the seabed traced: the map's edge columns and floor carry on into the
- * padding, and above the surface is open water.
+ * A line of sonar's seabed closed round the rock beyond it. Its open ends lie at the surface past the field's sides,
+ * where the rock off the map carries on: each end runs on along the surface a map's breadth out, its points as close
+ * as the line's own so the grain follows it, then down past the floor, and the two join under the map.
+ * @param map The seabed.
+ * @param line The line, closed or open.
+ */
+function closedRoundRock(map: MissionMap, line: ContourLine): ContourLine {
+  const first = line.points[0]
+  const last = line.points[line.points.length - 1]
+  if (line.closed || first === undefined || last === undefined) {
+    return line
+  }
+  const margin = Math.max(map.width, map.height)
+  const bottom = map.height + margin
+  /**
+   * Where the surface beyond an end stops: a margin past the map's side nearer the end.
+   * @param end The end.
+   */
+  const beyond = (end: Point): Point => ({
+    x: end.x < map.width / 2 ? -margin : map.width + margin,
+    y: end.y,
+  })
+  const outward = resample({
+    points: [
+      last,
+      beyond(last),
+    ],
+    closed: false,
+  }, map.cellSize * RESAMPLE_SPACING).points
+  const inward = resample({
+    points: [
+      beyond(first),
+      first,
+    ],
+    closed: false,
+  }, map.cellSize * RESAMPLE_SPACING).points
+  return {
+    points: [
+      ...line.points,
+      ...outward.slice(1),
+      {
+        x: beyond(last).x,
+        y: bottom,
+      },
+      {
+        x: beyond(first).x,
+        y: bottom,
+      },
+      ...inward.slice(0, -1),
+    ],
+    closed: true,
+  }
+}
+
+/**
+ * Whether a cell of the field is rock of the seabed traced: the map's floor carries on into the padding below, and
+ * above the surface is open water. Off the map's sides, the chart's edge columns carry on, as the chart shows only
+ * the map; sonar hears all of it as rock, as the hull hits it.
  * @param map The seabed.
  * @param column The field's column, the padding included.
  * @param row The field's row.
@@ -153,6 +212,10 @@ export function contourLines(map: MissionMap, level: number, seabed: Seabed = 'c
 function isFieldRock(map: MissionMap, column: number, row: number, seabed: Seabed): boolean {
   if (row < 0) {
     return false
+  }
+  const offSide = column < FIELD_PADDING || column >= FIELD_PADDING + map.columns
+  if (offSide && seabed === 'heard') {
+    return true
   }
   const mapColumn = Math.max(0, Math.min(map.columns - 1, column - FIELD_PADDING))
   const kind = map.cellKind(mapColumn, Math.min(map.rows - 1, row))
@@ -216,7 +279,9 @@ function distanceField(map: MissionMap, seabed: Seabed): DistanceField {
 
 /**
  * Traces the field where it crosses a level, cell by cell, and joins the pieces into lines through the cells' centres.
- * Beyond the field's sides counts as water, and below its floor as rock, so every line closes.
+ * Below the field's floor counts as rock. Beyond its sides counts as water on the chart's seabed, so its lines close
+ * or end below the floor; on sonar's, the field's side columns carry on, as all rock there, so its lines end at the
+ * surface beyond the field's sides, for `contourLines` to close round the rock.
  * @param map The seabed.
  * @param level Cells from open water.
  * @param seabed The charted rock alone, or all of it.
@@ -230,8 +295,17 @@ function traceLevel(map: MissionMap, level: number, seabed: Seabed): ContourLine
    * @param row The field's row.
    */
   const valueAt = (column: number, row: number): number => {
-    if (column < 0 || row < 0 || column >= field.columns || row >= field.rows) {
-      return row >= field.rows ? level + 1 : 0
+    if (row < 0) {
+      return 0
+    }
+    if (row >= field.rows) {
+      return level + 1
+    }
+    if (column < 0 || column >= field.columns) {
+      if (seabed === 'charted') {
+        return 0
+      }
+      return field.values[row * field.columns + Math.max(0, Math.min(field.columns - 1, column))] ?? 0
     }
     return field.values[row * field.columns + column] ?? 0
   }

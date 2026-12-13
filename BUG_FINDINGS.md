@@ -1,14 +1,3 @@
-### [b/contract-mismatches/sonar/off-map-shown-as-water] The sonar shows open water past the map's sides, where the boat hits rock
-
-- **Location:** `src/components/displays/chart_contours.ts:157` (`isFieldRock` copies the edge column into the padding); related: `src/components/displays/chart_contours.ts:232` (`valueAt` counts past the field's sides as water), `src/game/mission_map.ts:171` (`cellKind` counts off the map as rock), `src/components/displays/sonar_scope.vue:126` (`drawSeabed`, not clipped to the map)
-- **Severity:** Medium
-- **Confidence:** High
-- **Likelihood:** Medium. Every map starts the boat in column 1, about 15 m of hull from the left edge, and the scope's starting range of 100 m shows past it on every ping. A collision needs the player to go astern or steer along an edge.
-- **Defect:** For collisions, everything off the map counts as rock. The contour field the sonar draws instead copies the edge column four cells (100 m) outward and treats everything beyond that as water. Where the edge column is water (Kestrel rows 0-9 and the right edge in rows 0-10, the same in Harrier, and Petrel's right edge in rows 8-10), the scope shows open water where the boat will collide. Where the edge column is rock, the scope draws a made-up rock face 100 m past the edge with water beyond it, visible at the 200 m range. The paper chart clips to the map and hides this, but the scope does not clip.
-- **Trigger:** Start a Kestrel trench mission and ping. The scope shows about 60 m of water astern. Go astern: the hull hits rock the scope never showed.
-- **Evidence / verification:** A scratch test in a copy of the repository found that `map.isSolid(-1, startDepth)` is true, while the sonar coastline (`contourLines(map, COASTLINE_LEVEL, 'heard')`) has no point within 30 m of the start depth anywhere left of the boat. Refutation pass: no other edge drawing or clip exists in sonar_scope.vue (its only clips are the scope circle and the ping ring).
-- **Suggested fix:** For the sonar's seabed, count every column off the map as rock, matching collisions: fill the padding with rock and treat past the field's sides as rock. Keep the chart's look by limiting the change to the sonar's seabed or by keeping the chart's clip. Add a test that the sonar coastline runs along x = 0 where column 0 is water.
-
 ### [b/validation-and-coercion/crew-lobby/crew-size-unbounded] A crew record with an out-of-range crew size hangs every visitor's Join panel or breaks the crew's mission
 
 - **Location:** `src/net/crew_lobby.ts:418` (`parseMatch` only checks `typeof crewSize === 'number'`); related: `src/components/crew/join_panel.vue:178` (`v-for="seat in match.crewSize"`), `src/components/crew/crew_lobby.vue:96`, `src/components/screens/game_screen.vue:656` (`crewMembers: match.crewSize`), `src/game/mission.ts:217` (throws for a crew member outside the crew), `src/net/crew_lobby.ts:450` (seat `member` not bounded either)

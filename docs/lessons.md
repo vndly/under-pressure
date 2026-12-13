@@ -360,6 +360,13 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** each label is placed by the rim at whichever edge of its letters lies farther from the centre, and left out past the rim (`drawDepthLines` in `src/components/displays/sonar_scope.vue`); `tests/components/displays/sonar_scope.test.ts`, "should mark the true depths across the scope at the %i m range, …".
 - **Seen:** 2026-12-12
 
+#### Draw a display's world past the map's edges by the rule the simulation uses there, unless the display clips to the map
+
+- **Bug:** the sonar's seabed copied the map's edge column 100 m outward and counted everything beyond as water, while collisions count everything off the map as rock, so the scope showed open water behind the boat at the start where the hull hits rock; found by the bug review.
+- **Bug, again:** the first fix ended the sonar's coastline at the surface past the field's sides, so the scope, closing every line, filled the water instead of the rock; caught by review. A filled outline must close round what it fills: change where a line ends, and check which side the fill falls on.
+- **Guard:** the seabed sonar hears counts every column off the map as rock, and its lines close round that rock a map's breadth out (`isFieldRock`, `traceLevel` and `closedRoundRock` in `src/components/displays/chart_contours.ts`); the paper chart, which clips to the map, keeps its own; `tests/components/displays/chart_contours.test.ts`, "should run the Kestrel trench's coastline as sonar hears it along both edges of the map wherever the water reaches them, …" and "should close every line of %s's coastline as sonar hears it round the rock, …".
+- **Seen:** 2026-12-13
+
 #### Read a token colour in any format before blending it: the build rewrites opaque rgba() as hex
 
 - **Bug:** in the look review's preview, two arm camera designs drew solid red and solid green, because a colour helper read only rgba() and the production build had turned the tokens into hex.
