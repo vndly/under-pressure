@@ -1437,6 +1437,23 @@ describe('GameScreen', () => {
     expect(router.currentRoute.value.name).toBe('home')
   })
 
+  it('should ask before going to another mission\'s address, as a jump through the tab\'s history does, then open that mission', async () => {
+    const wrapper = await openMission('?map=kestrel&crew=2')
+
+    void router.push('/play?map=petrel&crew=2')
+    await flushPromises()
+
+    expect(router.currentRoute.value.fullPath).toBe('/play?map=kestrel&crew=2')
+    expect(leaveDialog(wrapper).exists()).toBe(true)
+    await button(wrapper, 'Leave').trigger('click')
+    await flushPromises()
+    await finishLoading(wrapper)
+
+    expect(router.currentRoute.value.fullPath).toBe('/play?map=petrel&crew=2')
+    expect(missionOf(wrapper).map.name).toBe('Petrel grotto')
+    expect(missionOf(wrapper).time).toBeLessThan(1)
+  })
+
   it('should keep a bigger crew\'s mission running while it asks, letting go of the held job', async () => {
     const wrapper = await openMission('?crew=2')
     const mission = missionOf(wrapper)
@@ -1620,6 +1637,33 @@ describe('GameScreen', () => {
         guest: guest,
       }
     }
+
+    it('should leave a mission of one\'s own for a crew\'s address once the player answers Leave, and open the crew\'s lobby', async () => {
+      const database = new MemoryDatabase()
+      const crew = await crewOfTwo(database)
+      await router.push('/play?crew=2')
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+          provide: {
+            [CREW_DATABASE]: () => Promise.resolve(database.client('guest')),
+          },
+        },
+      })
+      mounted = wrapper
+      await flushPromises()
+      await finishLoading(wrapper)
+
+      void router.push(`/crew/${crew.code}`)
+      await flushPromises()
+      expect(leaveDialog(wrapper).exists()).toBe(true)
+      await button(wrapper, 'Leave').trigger('click')
+      await flushPromises()
+
+      expect(router.currentRoute.value.name).toBe('crew')
+      expect(lobbyScreen(wrapper).exists()).toBe(true)
+      expect(lobbyScreen(wrapper).get('.crew-lobby-code-value').text()).toBe(crew.code)
+    })
 
     it('should build a crewmate\'s mission with the host\'s tweaks', async () => {
       const database = new MemoryDatabase()

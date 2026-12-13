@@ -1,11 +1,13 @@
 <!-- Each screen is a route of src/router.ts; until the player gives a name, the name screen stands in for all of them -->
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, provide} from 'vue'
+import {useRoute} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import NameScreen from '@/components/screens/name_screen.vue'
 import {playerName} from '@/settings/player_name'
 
+const route = useRoute()
 const sound = new SoundBoard()
 provide(SOUND_BOARD, sound) // one board for every screen: the buttons' press, the lobby's signals and the mission's sounds
 
@@ -53,5 +55,6 @@ onBeforeUnmount(() => {
 
 <template>
   <NameScreen v-if="playerName === null" />
-  <RouterView v-else />
+  <!-- Keyed by the address, so another crew's or map's address gets a fresh screen rather than the router reusing this one -->
+  <RouterView v-else :key="route.fullPath" />
 </template>

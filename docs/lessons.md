@@ -254,6 +254,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `tests/components/screens/game_screen.test.ts`, "should drop the question once the browser goes forward to the mission again, and ask afresh on the next back".
 - **Seen:** 2026-12-06
 
+#### A screen that reads its address once must get a fresh instance for every address, and ask before giving up a mission for another one
+
+- **Bug:** the router reused the game screen between two crews' or maps' addresses and between its solo and crew routes. The screen reads its crew, map and crew size only when it is created, so a jump through the tab's history kept the old mission or lobby under the new address. Between two addresses of the same route only the update guard ran, so a fix that only remounted would have dropped a running mission without asking. Caught by review.
+- **Guard:** the app keys its router view by the full address (`src/app.vue`), and the game screen's update guard asks the leave question for another address (`src/components/screens/game_screen.vue`); `tests/components/screens/game_screen.test.ts`, "should ask before going to another mission's address, …" and "should leave a mission of one's own for a crew's address once the player answers Leave, …".
+- **Seen:** 2026-12-13
+
 #### Keep CSS animations in step by setting their start time on the page's timeline, never with a delay worked out from the clock
 
 - **Bug:** the first attempt to make the lamps flash together gave each one a negative delay from `performance.now()`. Each animation really starts on a later frame, so lamps lit at different moments drifted 30–50 ms apart. Caught in the browser before it shipped.

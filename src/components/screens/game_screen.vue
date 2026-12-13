@@ -804,10 +804,14 @@ function stay(): void {
   answerLeaveQuestion(false)
 }
 
-// Leaving a mission still under way, by any route (the Paused dialog's button, the browser's back button, a link),
-// waits for the player to confirm it; a finished mission leaves at once. A solo player's mission that runs pauses
-// instead, staying on the mission: going back opens the Paused dialog, and asks only once it is open
-onBeforeRouteLeave(() => {
+/**
+ * Leaving a mission still under way, by any route (the Paused dialog's button, the browser's back button, a link, a
+ * jump through the tab's history to another mission's address), waits for the player to confirm it; a finished
+ * mission leaves at once. A solo player's mission that runs pauses instead, staying on the mission: going back opens
+ * the Paused dialog, and asks only once it is open.
+ * @returns Whether to leave, at once or once the player answers.
+ */
+function confirmLeaving(): boolean | Promise<boolean> {
   // Leaving a crew's lobby asks nothing
   if (mission.value.outcome !== null || (crewCode !== null && loading.value)) {
     return true
@@ -824,12 +828,20 @@ onBeforeRouteLeave(() => {
   return new Promise<boolean>((resolve) => {
     answerLeaving = resolve
   })
-})
+}
 
-// Going back or forward onto the mission again while the question waits (a newer navigation that stays in the
-// mission, so no leave guard runs) supersedes the navigation the question holds: the question closes, as above
-onBeforeRouteUpdate(() => {
+onBeforeRouteLeave(confirmLeaving)
+
+// Another mission's address (another crew, map or crew size) shows on the same screen, so the router only updates it:
+// the app mounts a fresh screen for it, keyed by the address, once this one is left. Going back or forward onto this
+// mission's own address while the question waits supersedes the navigation the question holds: the question closes,
+// as above
+onBeforeRouteUpdate((to, from) => {
+  if (to.fullPath !== from.fullPath) {
+    return confirmLeaving()
+  }
   answerLeaveQuestion(true)
+  return true
 })
 
 /**
