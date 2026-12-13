@@ -70,10 +70,6 @@ const dragThreshold = 4
 const sound = inject(SOUND_BOARD, null) // plays a wire seating or being refused; none on screens that hand down no board
 const box = useTemplateRef<HTMLDivElement>('box')
 const drawing = useTemplateRef<SVGSVGElement>('drawing')
-// The box and its terminals wear; the wires, moved about, are left alone
-const wear = useDrawingWear(drawing, () => `wires-${props.wireCount}`, {
-  leftOut: '.wire-puzzle-cable, .wire-puzzle-cable-edge, .wire-puzzle-selection, .wire-puzzle-pin, .wire-puzzle-plug',
-})
 const connected = ref<WireColor[]>([]) // the colours already in their terminals
 const selectedWire = ref<number | null>(null) // the wire chosen by click, waiting for a terminal
 const drag = ref<WireDrag | null>(null) // the wire being dragged, if any
@@ -81,6 +77,12 @@ let ignoreNextClick = false // set after a drag, whose release also fires a clic
 
 /** The wire colours down the left, and the terminal colours down the right, never in the same order */
 const layout = computed(() => wireLayout(props.wireCount, props.seed))
+
+// The box and its terminals wear; the wires, moved about, are left alone. Each terminal's band is worn by its colour,
+// so each order of the terminals keeps its wear under a name of its own
+const wear = useDrawingWear(drawing, () => `wires-${props.wireCount}-${layout.value.terminals.join('-')}`, {
+  leftOut: '.wire-puzzle-cable, .wire-puzzle-cable-edge, .wire-puzzle-selection, .wire-puzzle-pin, .wire-puzzle-plug',
+})
 
 /** The drawing's height, which fits the rows */
 const boxHeight = computed(() => firstRowY * 2 + (layout.value.wires.length - 1) * rowSpacing)

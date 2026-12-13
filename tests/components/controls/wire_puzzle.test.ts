@@ -4,6 +4,17 @@ import type {DOMWrapper} from '@vue/test-utils'
 import type {ControlFeel, SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
+import {useDrawingWear} from '@/components/rooms/part_paint'
+import type * as PartPaint from '@/components/rooms/part_paint'
+
+// The puzzle's wear is painted as usual, while the tests read the name it is kept under
+vi.mock('@/components/rooms/part_paint', async (importOriginal) => {
+  const original = await importOriginal<typeof PartPaint>()
+  return {
+    ...original,
+    useDrawingWear: vi.fn(original.useDrawingWear),
+  }
+})
 
 /**
  * Mounts a puzzle laid out at its drawing's own size at the top left of the screen, so screen pixels equal drawing units.
@@ -216,6 +227,36 @@ describe('WirePuzzle', () => {
       4,
       5,
     ].map(layoutFor)).size).toBeGreaterThan(1)
+  })
+
+  it('should keep its wear under a name of its own for each order of the terminals, whose colours the wear is read from', () => {
+    /**
+     * Mounts a puzzle and returns its terminals' colours and the name its wear is kept under
+     */
+    const wornAs = (seed: number) => {
+      vi.mocked(useDrawingWear).mockClear()
+      const wrapper = mountPuzzle({
+        seed: seed,
+      })
+      const name = vi.mocked(useDrawingWear).mock.calls[0]?.[1]()
+      const order = terminals(wrapper).map(colorOf).join(' ')
+      wrapper.unmount()
+      return {
+        order: order,
+        name: name,
+      }
+    }
+
+    const first = wornAs(1)
+    const other = [
+      2,
+      3,
+      4,
+      5,
+    ].map(wornAs).find((worn) => worn.order !== first.order)
+    expect(other).toBeDefined()
+    expect(other?.name).not.toBe(first.name)
+    expect(wornAs(1).name).toBe(first.name)
   })
 
   it('should keep the wire count between two and eight', () => {
