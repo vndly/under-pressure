@@ -28,6 +28,18 @@ describe('grainSpecks', () => {
     expect(grainSpecks(map, GRAIN_PATTERNS + 1)).toBe(grainSpecks(map, 1))
   })
 
+  it('should scatter 20 specks round each point of the edge, each 1 to 2.5 CSS pixels across', () => {
+    const map = new MissionMap(KESTREL_TRENCH)
+    const points = contourLines(map, COASTLINE_LEVEL, 'heard').reduce((count, line) => count + line.points.length, 0)
+
+    for (let pattern = 0; pattern < GRAIN_PATTERNS; pattern++) {
+      const specks = grainSpecks(map, pattern)
+      expect(specks).toHaveLength(points * 20)
+      expect(Math.min(...specks.map((speck) => speck.size))).toBeGreaterThanOrEqual(1)
+      expect(Math.max(...specks.map((speck) => speck.size))).toBeLessThanOrEqual(2.5)
+    }
+  })
+
   it.each([
     KESTREL_TRENCH,
     PETREL_GROTTO,

@@ -8,7 +8,9 @@
 - think mines are hit before the collision is shown in the sonar
 - add sound for steam valve (squaking sound)
 - improve map selector to see the map bigger
-- create new maps (create labyrinth map)
+- create new maps
+  - create labyrinth map
+  - make terrain more realistic
 - can we tweak the parameters of the game to make it more fun for real multiplayer (even if that means to make it boring or too diffiult for solo players)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
 - translate the game to spanish and french

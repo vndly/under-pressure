@@ -849,6 +849,24 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Why cut:** passed over in the helm telegraph review (https://claude.ai/artifact/JLRgoUbit3TKBiDnRkqXua, round 1); the user took the classic telegraph as the base.
 - **Instead:** option B, a round cream face per order with an open V handle and the ball knob past the rim, with a second round turning the thrust sectors to span the top half and the ballast sectors the right half, without the word "order" on the face.
 
+### The ballast telegraph with Dive at the top
+
+- **Date:** 2026-12-13
+- **Why cut:** passed over in the helm telegraph review (https://claude.ai/artifact/JLRgoUbit3TKBiDnRkqXua, round 2); the user took Rise at the top, so the handle points the way the boat goes.
+- **Instead:** option B: thrust sectors spanning the top half, ballast sectors down the right half with Rise up, Level right and Dive down, each dial's name in its empty half; a third round makes the handle's frame the width and shape of the segment it points at.
+
+### A narrow V frame on the telegraph handle
+
+- **Date:** 2026-12-13
+- **Why cut:** passed over in the helm telegraph review (https://claude.ai/artifact/JLRgoUbit3TKBiDnRkqXua, round 3); the user wanted the frame as wide as the segment it points at.
+- **Instead:** option B, a frame outlining the whole segment from the inner ring to the rim; a fourth round varies its colour and shrinks the thrust dial's lettering.
+
+### Other colours for the telegraph handle's frame: steel grey, signal red, black bakelite, telegraph green
+
+- **Date:** 2026-12-13
+- **Why cut:** passed over in the helm telegraph review (https://claude.ai/artifact/JLRgoUbit3TKBiDnRkqXua, round 4); grey didn't stand out on the cream face, and the user chose brass.
+- **Instead:** option C, a polished brass frame edged in black, with the thrust dial's lettering at 11.5 against the ballast dial's 14.
+
 ### Other handles on the quadrant levers: today's bar grip, a wide T-grip with finger ridges, a toothed slot with a brass latch, a different grip per lever, a cream scale card
 
 - **Date:** 2026-12-12

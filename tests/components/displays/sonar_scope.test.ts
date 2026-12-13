@@ -382,6 +382,42 @@ describe('SonarScope', () => {
     expect(mission.balance.sonarRange * scale).toBeGreaterThan(radius)
   })
 
+  it('should draw the grain\'s specks a pixel or two across, the same at every range', () => {
+    const calls = enableDrawing()
+    const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    mountScope(mission)
+    const radius = 240 / 2 - 2
+    /**
+     * The sizes of the specks drawn once the picture has eased to a range, in CSS pixels.
+     * @param range Metres from the boat to the rim.
+     */
+    const speckSizes = (range: number): number[] => {
+      mission.sonar.scopeRange = range
+      drawFrame(calls)
+      clock.mockReturnValue(performance.now() + 1000) // past the picture's glide to the new range
+      drawFrame(calls)
+      expect(armReachCircle(calls)).toBeCloseTo((mission.balance.armReach / range) * radius, 2)
+      return calls.filter((call) => call.method === 'rect').map((call) => Number(call.args[2]))
+    }
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 1
+    const closest = speckSizes(50)
+    const widest = speckSizes(200)
+
+    expect(closest.length).toBeGreaterThan(0)
+    expect(widest.length).toBeGreaterThan(0)
+    for (const size of [
+      ...closest,
+      ...widest,
+    ]) {
+      expect(size).toBeGreaterThanOrEqual(1)
+      expect(size).toBeLessThanOrEqual(2.5)
+    }
+  })
+
   it('should circle the arm\'s reach round the boat, to the scope\'s scale', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()

@@ -1,7 +1,8 @@
 /**
  * The sonar's grain: specks of echo scattered round the rock's edge as sonar hears it, thinning away from the edge,
  * the way a rock face returns a ping. A few fixed patterns take turns, one per ping, so the grain stirs each ping
- * without ever changing between runs. Specks are in metres and worked out once per map and pattern.
+ * without ever changing between runs. Specks lie in metres but are sized in CSS pixels, so the grain stays as fine
+ * at every range; they are worked out once per map and pattern.
  */
 import {COASTLINE_LEVEL, contourLines} from '@/components/displays/chart_contours'
 import type {MissionMap} from '@/game/mission_map'
@@ -9,16 +10,16 @@ import {Random} from '@/game/random'
 
 export const GRAIN_PATTERNS = 3 // patterns taking turns, one per ping
 export const GRAIN_SPREAD = 22 // metres a speck may lie from the edge
-const SPECKS_PER_POINT = 6 // specks scattered round each point of the edge
-const SMALLEST_SPECK = 1.2 // metres across
-const SPECK_SIZE_RANGE = 1.4 // metres a speck may be larger than the smallest
+const SPECKS_PER_POINT = 20 // specks scattered round each point of the edge
+const SMALLEST_SPECK = 1 // CSS pixels across
+const SPECK_SIZE_RANGE = 1.5 // CSS pixels a speck may be larger than the smallest
 const BRIGHTNESSES = 4 // steps of brightness, 0 the faintest
 
 /** One speck of echo */
 export interface Speck {
   x: number // its centre, in metres across the map
   y: number // its centre, as a depth
-  size: number // metres across
+  size: number // CSS pixels across, the same at every range
   brightness: number // from 0, the faintest, to BRIGHTNESSES - 1
 }
 

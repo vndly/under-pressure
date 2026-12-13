@@ -146,8 +146,8 @@ function drawSeabed(scope: Scope, glow: number, pattern: number): void {
     ctx.beginPath()
     for (const speck of specks) {
       if (speck.brightness === brightness) {
-        const size = speck.size * scale
-        ctx.rect((speck.x - boat.x) * scale - size / 2, (speck.y - boat.y) * scale - size / 2, size, size)
+        // Placed in metres, but sized in CSS pixels, the grain as fine at every range
+        ctx.rect((speck.x - boat.x) * scale - speck.size / 2, (speck.y - boat.y) * scale - speck.size / 2, speck.size, speck.size)
       }
     }
     ctx.fill()
