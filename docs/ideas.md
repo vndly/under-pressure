@@ -37,6 +37,15 @@
 
 ---
 
+## New mines
+
+- **Contact (today's mine, changed):** goes off only when the hull comes within 2 m (today it's 18 m). On the sonar it stays a ring with spikes.
+- **Acoustic:** goes off when the hull comes within 10 m with the propeller still, a range that grows to 40 m at full thrust ahead or astern. On the sonar it's a ring with three short curved lines on each side, like sound waves.
+- **Antenna:** a 50 m wire rises from the mine on the seabed, and touching the wire sets it off. On the sonar it's a ring at the foot with a faint dotted line going up.
+- **Rising:** wakes when the boat comes within 60 m and sounds the klaxon. It climbs toward the boat for 15 s, a bit slower than the boat's top speed, then sinks harmless, and it goes off if it touches the hull. On the sonar it's a ring with a small arrow pointing at the boat, drawn where the last ping found it.
+
+---
+
 ## Purchasing improvements
 
 If a mission is completed, the cargo can be sold.
