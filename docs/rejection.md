@@ -841,6 +841,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-12
 - **Why cut:** passed over in the helm levers review (https://claude.ai/artifact/MiTMDUdexJrsusziMqGErb, round 1); the user likes today's vertical quadrant levers best and wants only their handle and details varied, not another kind of control.
 - **Instead:** the two notched quadrant levers stay; a second round varies their handles and the plate around the notches.
+- **Brought back:** 2026-12-13, by the user, from a game's engine order telegraph: order telegraph dials for thrust and ballast are being tried in the helm telegraph review (https://claude.ai/artifact/JLRgoUbit3TKBiDnRkqXua); see the next entry.
+
+### Other helm telegraphs: a half-moon face, a backlit black face, one twin dial for both orders
+
+- **Date:** 2026-12-13
+- **Why cut:** passed over in the helm telegraph review (https://claude.ai/artifact/JLRgoUbit3TKBiDnRkqXua, round 1); the user took the classic telegraph as the base.
+- **Instead:** option B, a round cream face per order with an open V handle and the ball knob past the rim, with a second round turning the thrust sectors to span the top half and the ballast sectors the right half, without the word "order" on the face.
 
 ### Other handles on the quadrant levers: today's bar grip, a wide T-grip with finger ridges, a toothed slot with a brass latch, a different grip per lever, a cream scale card
 
@@ -1289,3 +1296,9 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-13
 - **Why cut:** the user chose the safest, smallest and fastest option: on the measurement laptop 2× made loading about 1 s longer (6.3 s against 5.2 s at 1×), took four times the pictures' memory, and stood further from today's look.
 - **Instead:** the wear drawn on the graphics card at 1× (option B), as sharp as today's on a retina screen.
+
+### Sonar grain specks sized in metres: today's 1.2–2.6 m squares, half size, half size twice as many, a third the size three times as many
+
+- **Date:** 2026-12-13
+- **Why cut:** passed over in the sonar grain review (https://claude.ai/artifact/A9WqfV9bygK2pbovcnz44h, round 1); specks sized in metres grow when the range switch closes in, so the grain turns to coarse squares at 50 m.
+- **Instead:** specks sized in screen pixels, the same at every range: 1 to 2.5 CSS pixels across, 20 round each point of the edge (option E, set in the mixer from its 1–2 px and 14 per point).
