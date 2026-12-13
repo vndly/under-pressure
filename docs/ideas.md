@@ -1,13 +1,5 @@
 ## Todo
 
-a few questions about the game
-
-- How does the battery load gauge work? when does it go up? does it go up slowly or sharply? what would we lose if we get rid of it?
-- how does the circuit breaker failures work? how often do they fail and for what reason?
-- circuit breakers fail too often
-
----
-
 - Derive sounds from the models: hull creaks from real stress, leaks heard from the direction of the right bulkhead, and machinery that sounds wrong just before it fails.
 
 ---
