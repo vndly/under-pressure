@@ -1,18 +1,3 @@
-### [b/validation-and-coercion/crew-lobby/crew-size-unbounded] A crew record with an out-of-range crew size hangs every visitor's Join panel or breaks the crew's mission
-
-- **Location:** `src/net/crew_lobby.ts:418` (`parseMatch` only checks `typeof crewSize === 'number'`); related: `src/components/crew/join_panel.vue:178` (`v-for="seat in match.crewSize"`), `src/components/crew/crew_lobby.vue:96`, `src/components/screens/game_screen.vue:656` (`crewMembers: match.crewSize`), `src/game/mission.ts:217` (throws for a crew member outside the crew), `src/net/crew_lobby.ts:450` (seat `member` not bounded either)
-- **Severity:** Medium
-- **Confidence:** High
-- **Likelihood:** Low. Only a client that writes a malformed record on purpose (the rules let any signed-in user write) or a garbled write triggers it, but one record affects every visitor.
-- **Defect:** The crew size read from the database is never limited to a whole number from 2 to 4, and seat numbers are never limited to the crew size.
-  - A lobby crew with `crewSize: 1e9` makes the home screen's Join panel, which lists every open crew, render a billion seat pips. The tab of anyone who opens the home screen hangs. A value above 2^32-1 makes the render throw instead.
-  - `2.5` passes the "seats taken < crew size" check, so a player can join. Then `new Mission` throws a RangeError inside the crew watch, the mission is never built, and the player is stuck in the lobby.
-- **Trigger:** Any signed-in client writes `prod/matches/XXXX` with `status: 'lobby'` and `crewSize: 1e9` (or 2.5).
-- **Evidence / verification:** A scratch test showed `CrewLobby.parseMatch` returning `crewSize` 1000000000 unchanged. Vue's `renderList` (runtime-core.esm-bundler.js:3435-3447) builds one vnode per count for any non-negative integer. The Mission constructor throws for a member outside the crew (mission.ts:217-220). Refutation pass: nothing clamps the value between parsing and rendering. A crew size of 0 is narrower than first claimed: it refuses every joiner as full, so it only hits a player who already holds a seat. docs/crew_play.md trusts clients on cheating, not to keep every visitor's screen working, and the same parser already validates tweaks.
-- **Suggested fix:** In `parseMatch`, treat a crew as unreadable (return null) unless `crewSize` is an integer from 2 to 4, and drop seats whose `member` is not an integer from 0 to `crewSize - 1`.
-
-## Low
-
 ### [b/resource-and-configuration-parity/part-wear/wire-puzzle-wear-key-ignores-layout] Later battery-reconnect puzzles show wear painted for the first puzzle's terminal colours
 
 - **Location:** `src/components/controls/wire_puzzle.vue:74` (wear named `wires-${wireCount}`); related: `src/components/controls/wire_puzzle.vue:364` (the terminal bands, coloured by the seeded layout, are part of the worn drawing), `src/components/rooms/part_paint.ts:160` (cache key: name, size, pixel ratio), `src/components/rooms/part_wear.ts` (each mark's material read from the colour drawn)

@@ -2,6 +2,7 @@
  * Where a crew gathers before a mission: one player makes a crew and reads its code out, friends join with the code or
  * from the list of open crews, everyone says they are ready, and the host sets off once every seat is taken.
  */
+import {MAX_CREW} from '@/game/balance'
 import {parseTweaks, STANDARD_TWEAKS, type MissionTweaks} from '@/game/mission_tweaks'
 import {createCrewCode} from '@/net/crew_codes'
 import type {CrewDatabase, Unsubscribe} from '@/net/crew_database'
@@ -49,6 +50,7 @@ export const CREW_UNREACHABLE = 'Could not reach the crews. Try again.'
 const CODE_TRIES = 5 // how many codes to try before giving up on finding a free one
 const DISCONNECT_ANSWER_MS = 5000 // how long to wait for the database to answer a disconnect write being set up
 const DISCONNECT_TRIES = 6 // how many times to ask before giving up on a disconnect write
+const MIN_CREW = 2 // the fewest seats a crew has: one player alone plays solo
 const STATUSES: readonly CrewStatus[] = [
   'lobby',
   'playing',
@@ -448,22 +450,35 @@ export class CrewLobby {
       return null
     }
     const status = STATUSES.find((candidate) => candidate === value.status)
-    if (typeof value.host !== 'string' || typeof value.map !== 'string' || typeof value.crewSize !== 'number'
-      || typeof value.seed !== 'number' || status === undefined) {
+    const crewSize = value.crewSize
+    // Every visitor's list of open crews draws a crew's seats, and the mission is built for them
+    if (typeof value.host !== 'string' || typeof value.map !== 'string' || typeof crewSize !== 'number'
+      || !Number.isInteger(crewSize) || crewSize < MIN_CREW || crewSize > MAX_CREW || typeof value.seed !== 'number'
+      || status === undefined) {
       return null
+    }
+    const seats: Record<string, CrewSeat> = {}
+    for (const [
+      uid,
+      seat,
+    ] of Object.entries(CrewLobby.parseSeats(value.seats))) {
+      // A seat outside the crew plays no crew member the mission has
+      if (Number.isInteger(seat.member) && seat.member >= 0 && seat.member < crewSize) {
+        seats[uid] = seat
+      }
     }
     return {
       code: code,
       host: value.host,
       hostName: typeof value.hostName === 'string' ? value.hostName : '',
       map: value.map,
-      crewSize: value.crewSize,
+      crewSize: crewSize,
       // A crew made before tweaks, or by another version of the game, plays standard
       tweaks: parseTweaks(value.tweaks),
       seed: value.seed,
       status: status,
       createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,
-      seats: CrewLobby.parseSeats(value.seats),
+      seats: seats,
     }
   }
 

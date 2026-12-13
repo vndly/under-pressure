@@ -706,5 +706,74 @@ describe('CrewLobby', () => {
         difficulty: 100,
       })
     })
+
+    it('should read a crew whose size isn\'t a whole number from 2 to 4 as no crew', () => {
+      const saved = {
+        host: 'ana',
+        map: 'kestrel',
+        seed: 1,
+        status: 'lobby',
+      }
+
+      for (const crewSize of [
+        1e9,
+        2.5,
+        1,
+        5,
+        0,
+      ]) {
+        expect(CrewLobby.parseMatch('HF7M', {
+          ...saved,
+          crewSize: crewSize,
+        })).toBeNull()
+      }
+      expect(CrewLobby.parseMatch('HF7M', {
+        ...saved,
+        crewSize: 4,
+      })?.crewSize).toBe(4)
+    })
+
+    it('should leave out seats whose crew member is outside the crew', () => {
+      const seat = {
+        name: 'Ana',
+        ready: false,
+        online: true,
+      }
+
+      const match = CrewLobby.parseMatch('HF7M', {
+        host: 'ana',
+        map: 'kestrel',
+        crewSize: 2,
+        seed: 1,
+        status: 'lobby',
+        seats: {
+          ana: {
+            ...seat,
+            member: 0,
+          },
+          bea: {
+            ...seat,
+            member: 1,
+          },
+          cid: {
+            ...seat,
+            member: 2,
+          },
+          dan: {
+            ...seat,
+            member: -1,
+          },
+          eva: {
+            ...seat,
+            member: 1.5,
+          },
+        },
+      })
+
+      expect(Object.keys(match?.seats ?? {})).toEqual([
+        'ana',
+        'bea',
+      ])
+    })
   })
 })

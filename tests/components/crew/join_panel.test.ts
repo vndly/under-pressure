@@ -104,8 +104,11 @@ describe('JoinPanel', () => {
 
   it('should say a crew that set off without the visitor has already set off', async () => {
     const database = new MemoryDatabase()
-    const code = await crewOf(database, 'ana', 'Ana', 1)
+    const code = await crewOf(database, 'ana', 'Ana', 2)
     const host = new CrewLobby(database.client('ana'))
+    const crewmate = new CrewLobby(database.client('ben'))
+    await crewmate.join(code, 'Ben')
+    await crewmate.setReady(code, true)
     await host.setReady(code, true)
     expect(await host.start(code)).toBe(true)
     const wrapper = await mountPanel(database)
