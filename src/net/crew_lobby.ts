@@ -166,7 +166,8 @@ export class CrewLobby {
         outcome = CrewLobby.refused(JOIN_REFUSALS.missing)
         return null
       }
-      const seats = CrewLobby.parseSeats(current)
+      // Seats outside the crew don't count as taken, and the write below drops them
+      const seats = CrewLobby.parseSeats(current, match.crewSize)
       const mine = seats[this.uid]
       if (mine !== undefined) {
         outcome = {
@@ -198,7 +199,7 @@ export class CrewLobby {
         },
       }
     })
-    if (outcome.joined && CrewLobby.parseSeats(result.value)[this.uid] === undefined) {
+    if (outcome.joined && CrewLobby.parseSeats(result.value, match.crewSize)[this.uid] === undefined) {
       throw new Error('Could not take a seat. Try again.')
     }
     if (outcome.joined) {
@@ -457,16 +458,6 @@ export class CrewLobby {
       || status === undefined) {
       return null
     }
-    const seats: Record<string, CrewSeat> = {}
-    for (const [
-      uid,
-      seat,
-    ] of Object.entries(CrewLobby.parseSeats(value.seats))) {
-      // A seat outside the crew plays no crew member the mission has
-      if (Number.isInteger(seat.member) && seat.member >= 0 && seat.member < crewSize) {
-        seats[uid] = seat
-      }
-    }
     return {
       code: code,
       host: value.host,
@@ -478,15 +469,16 @@ export class CrewLobby {
       seed: value.seed,
       status: status,
       createdAt: typeof value.createdAt === 'number' ? value.createdAt : 0,
-      seats: seats,
+      seats: CrewLobby.parseSeats(value.seats, crewSize),
     }
   }
 
   /**
-   * The seats read from the database, leaving out any that isn't one.
+   * The seats read from the database, leaving out any that isn't one, or that plays no crew member of a crew this size.
    * @param value What the database holds there.
+   * @param crewSize How many seats the crew has.
    */
-  private static parseSeats(value: unknown): Record<string, CrewSeat> {
+  private static parseSeats(value: unknown, crewSize: number): Record<string, CrewSeat> {
     const seats: Record<string, CrewSeat> = {}
     if (!CrewLobby.isRecord(value)) {
       return seats
@@ -495,7 +487,9 @@ export class CrewLobby {
       uid,
       seat,
     ] of Object.entries(value)) {
-      if (CrewLobby.isRecord(seat) && typeof seat.member === 'number') {
+      // A seat outside the crew plays no crew member the mission has
+      if (CrewLobby.isRecord(seat) && typeof seat.member === 'number' && Number.isInteger(seat.member)
+        && seat.member >= 0 && seat.member < crewSize) {
         seats[uid] = {
           name: typeof seat.name === 'string' ? seat.name : '',
           member: seat.member,

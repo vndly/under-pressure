@@ -4,21 +4,27 @@
 
 ---
 
-- apocalypse review
 - add sound for steam valve (squaking sound)
 - improve map selector to see the map bigger
+- translate the game to spanish and french
+
+---
+
 - create new maps
   - create labyrinth map
   - make terrain more realistic
 - can we tweak the parameters of the game to make it more fun for real multiplayer (even if that means to make it boring or too diffiult for solo players)
 - how to make the rooms more balanced so there is the same amount of work to do in each of them
-- translate the game to spanish and french
-- **More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)** (_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings. What about animals. What about eathquakes (screen shake) that cause rockfalls?
-- **Non-mining objectives & side salvage** (_Hadal_, _Barotrauma_, _Darkwater_, _Sortie_, _Wreck Runners_, _Blacktide Salvage_) — Optional wrecks, black-box recoveries, freight deliveries, or stranded escape pods along the route that pay bonuses or add unique weight and power demands.
 
 ---
 
-## Moonshot
+**More seabed hazards (thermal vents, silt clouds, brine pools, rockfalls)**
+
+(_Barotrauma_, _Subnautica_, _Hadal_, _In Other Waters_) — Hot vents that shove the boat up and spike steam, kicked-up silt that temporarily blinds sonar, dense brine layers that abruptly shift buoyancy, and unstable cave roofs shaken down by blasts or heavy pings. What about animals. What about eathquakes (screen shake) that cause rockfalls?
+
+**Non-mining objectives & side salvage**
+
+(_Hadal_, _Barotrauma_, _Darkwater_, _Sortie_, _Wreck Runners_, _Blacktide Salvage_) — Optional wrecks, black-box recoveries, freight deliveries, or stranded escape pods along the route that pay bonuses or add unique weight and power demands.
 
 **Build a headless lab where bot crews play millions of missions**
 

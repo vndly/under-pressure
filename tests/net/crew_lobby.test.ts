@@ -181,6 +181,29 @@ describe('CrewLobby', () => {
       expect(Object.keys((await read(group, code))?.seats ?? {})).toHaveLength(3)
     })
 
+    it('should seat a joiner in place of their own seat outside the crew, counting no seat outside the crew as taken', async () => {
+      const group = players()
+      const code = await anasCrew(group, 2)
+      const writer = group.database.client('writer')
+      for (const uid of [
+        'ben',
+        'cy',
+      ]) {
+        await writer.set(group.lobby('writer').path(code, `seats/${uid}`), {
+          name: uid,
+          member: 5,
+          ready: false,
+          online: true,
+        })
+      }
+
+      expect(await group.lobby('ben').join(code, 'Ben')).toEqual({
+        joined: true,
+        member: 1,
+      })
+      expect((await read(group, code))?.seats.ben?.member).toBe(1)
+    })
+
     it('should turn away a fourth joiner of a crew of 3', async () => {
       const group = players()
       const code = await anasCrew(group, 3)
