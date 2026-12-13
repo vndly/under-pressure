@@ -22,8 +22,8 @@ const walls = new PictureShelf(WALLS_KEPT) // by room, size and pixel density
  */
 function palette(): WallColors {
   return {
-    wall: tokenColor('--color-background'),
-    fresh: tokenColor('--color-panel'),
+    wall: tokenColor('--color-bulkhead'),
+    fresh: tokenColor('--color-steel-dark'),
     light: tokenColor('--color-engraving'),
     dark: tokenColor('--color-plate'),
     steel: tokenColor('--color-bare-steel'),

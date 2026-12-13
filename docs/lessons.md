@@ -310,11 +310,11 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** `.station-panel-cover` in `src/components/rooms/station_panel.vue` is positioned with no z-index; no automated test (checked in the browser with the game paused).
 - **Seen:** 2026-12-06
 
-#### Clip anything that moves past the screen's edges, or the page grows scroll bars while it moves
+#### Clip anything that moves past the screen's edges, or the page grows scroll bars while it moves, and paint what it uncovers as what it moves over
 
-- **Bug:** the room's shake moved it up to 6 px past the window's edges, so the page showed scroll bars on every hit and on each depth shudder; found by the user once the shudder made it frequent.
-- **Guard:** `overflow: hidden` on `.game-screen` in `src/components/screens/game_screen.vue`; no automated test, since happy-dom does no layout (checked in the browser: the page overflowed 6 px across and 17 px down while shuddering before the fix, and not at all after).
-- **Seen:** 2026-12-08
+- **Bug:** the room's shake moved it up to 6 px past the window's edges, so the page showed scroll bars on every hit and on each depth shudder; found by the user once the shudder made it frequent. Again when the wall behind the rooms was painted lighter than the page: each shake uncovered a strip of the page's dark grey along the room's edges; caught by review.
+- **Guard:** `overflow: hidden` on `.game-screen` in `src/components/screens/game_screen.vue`, and its background in the wall's paint; no automated test, since happy-dom does no layout (checked in the browser: the page overflowed 6 px across and 17 px down while shuddering before the fix, and not at all after; with the room held mid-shake, the screen behind it reads the wall's grey, not the page's).
+- **Seen:** 2026-12-08, 2026-12-13
 
 #### Size the margin a moving picture wraps round in by the biggest picture that crosses it, on the narrowest screen, with a frame's drift to spare
 

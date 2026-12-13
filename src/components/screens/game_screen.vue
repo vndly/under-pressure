@@ -1026,6 +1026,8 @@ onBeforeUnmount(() => {
   height: 100dvh;
   /* A shaking room moves past the screen's edges; clip it so the page never grows scroll bars */
   overflow: hidden;
+  /* The edges a shaking room uncovers show the wall's paint, not a dark band beside it */
+  background: var(--color-bulkhead);
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

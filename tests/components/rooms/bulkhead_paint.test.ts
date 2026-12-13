@@ -3,6 +3,7 @@ import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
 
 const drawn = vi.hoisted(() => ({
   pieces: 0, // pieces the stand-in for the graphics card has drawn, over every test
+  walls: [] as unknown[], // the walls handed to the stand-in for the graphics card, over every test
 }))
 
 // The wear is drawn on the graphics card, which the tests can't reach: this stand-in draws a picture wherever a
@@ -29,7 +30,10 @@ vi.mock('@/components/rooms/wear_gl', () => {
   return {
     wearDrawable: () => document.createElement('canvas').getContext('webgl2') !== null,
     panelWearOnGl: (_: unknown, __: unknown, ___: unknown, ratio: number) => pictureAt(ratio),
-    wallWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    wallWearOnGl: (wall: unknown, ratio: number) => {
+      drawn.walls.push(wall)
+      return pictureAt(ratio)
+    },
     partWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
     wrinkleTileOnGl: (ratio: number) => pictureAt(ratio)?.paint({
       width: 256,
@@ -180,6 +184,41 @@ describe('bulkhead_paint', () => {
         '384px 192px / 16px 108px no-repeat',
       ])
       hold.release()
+    })
+
+    it('should paint the wall in the bulkhead\'s paint, a few shades darker than the panels, with its fresher plates in the darker steel', async () => {
+      enableDrawing()
+      const tokens = {
+        '--color-bulkhead': 'rgba(66, 71, 75, 1)',
+        '--color-steel-dark': 'rgba(86, 92, 96, 1)',
+        '--color-background': 'rgba(32, 34, 37, 1)',
+        '--color-panel': 'rgba(108, 114, 118, 1)',
+      }
+      for (const [
+        name,
+        value,
+      ] of Object.entries(tokens)) {
+        document.documentElement.style.setProperty(name, value)
+      }
+      const {
+        holdWall,
+      } = await freshPaint()
+
+      try {
+        const hold = await holdWall(300, 200, 'pilot')
+
+        expect(drawn.walls.at(-1)).toMatchObject({
+          colors: {
+            wall: tokens['--color-bulkhead'],
+            fresh: tokens['--color-steel-dark'],
+          },
+        })
+        hold.release()
+      } finally {
+        for (const name of Object.keys(tokens)) {
+          document.documentElement.style.removeProperty(name)
+        }
+      }
     })
 
     it('should paint a room\'s wall once for its size, and again for a new size or another room', async () => {

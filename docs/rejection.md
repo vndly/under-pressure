@@ -110,7 +110,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-06
 - **Why cut:** passed over in the look review (https://claude.ai/artifact/L4D4BZMCFUY3eC8tcggMUo).
-- **Instead:** haze grey panels and a matching dark grey behind them.
+- **Instead:** haze grey panels and a matching dark grey behind them; since 2026-12-13 the wall behind the rooms is the panels' paint a few shades darker (see "Other room walls in the panels' metal").
 
 ### Other screen backgrounds: hull frames with frame numbers, pipe runs, painted cork lining
 
@@ -616,7 +616,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-13
 - **Why cut:** passed over in the room wall review (https://claude.ai/artifact/RGxZGYUEG8G52fgP8gaJCS, round 1).
-- **Instead (planned):** "shadow steel": the bulkhead in the panels' paint a few shades darker (the panels' shadow grey), plates, rivets and wear as before, so the panels stand forward of it.
+- **Instead:** "shadow steel": the bulkhead in the panels' paint a few shades darker (the panels' shadow grey), plates, rivets and wear as before, so the panels stand forward of it.
 
 ## Controls
 

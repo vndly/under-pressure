@@ -222,12 +222,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Painted as the worn wall is, so it matches before its wear is painted, and where it can't be */
 .bulkhead {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   width: 100%;
   height: 100%;
   overflow: hidden;
+  background: var(--color-bulkhead);
 }
 
 /* The plain plates and the worn wall share one cell, the wall over the plates */

@@ -19,6 +19,7 @@
   --color-panel: rgba(108, 114, 118, 1);
   --color-panel-shadow: rgba(66, 71, 75, 1); /* recesses, bevels, rivet shade */
   --color-panel-highlight: rgba(152, 158, 162, 1); /* top bevels */
+  --color-bulkhead: rgba(66, 71, 75, 1); /* the wall behind every room: the panels' paint a few shades darker, so they stand forward of it */
 
   /* The panels' paint worn by use and damp: steel showing through, rust weeping from rivets and chips, grime */
   --color-bare-steel: rgba(168, 172, 172, 1);
