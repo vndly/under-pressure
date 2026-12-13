@@ -1320,3 +1320,4 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-13
 - **Why cut:** passed over in the sonar grain review (https://claude.ai/artifact/A9WqfV9bygK2pbovcnz44h, round 1); specks sized in metres grow when the range switch closes in, so the grain turns to coarse squares at 50 m.
 - **Instead:** specks sized in screen pixels, the same at every range: 1 to 2.5 CSS pixels across, 20 round each point of the edge (option E, set in the mixer from its 1–2 px and 14 per point).
+- **Changed:** 2026-12-13, by the user after measuring in Chrome: 12 specks per point instead of 20, since 20 pushed the slowest frames with a ping's picture lit at the 200 m range to 18.5 ms, past the 16.7 ms a frame gets at 60 fps (12 per point: 11.9 ms; before the change: 7.7 ms).

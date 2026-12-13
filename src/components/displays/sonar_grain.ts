@@ -10,7 +10,7 @@ import {Random} from '@/game/random'
 
 export const GRAIN_PATTERNS = 3 // patterns taking turns, one per ping
 export const GRAIN_SPREAD = 22 // metres a speck may lie from the edge
-const SPECKS_PER_POINT = 20 // specks scattered round each point of the edge
+const SPECKS_PER_POINT = 12 // specks scattered round each point of the edge
 const SMALLEST_SPECK = 1 // CSS pixels across
 const SPECK_SIZE_RANGE = 1.5 // CSS pixels a speck may be larger than the smallest
 const BRIGHTNESSES = 4 // steps of brightness, 0 the faintest
