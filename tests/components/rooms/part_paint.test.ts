@@ -10,11 +10,41 @@ import PingButton from '@/components/controls/ping_button.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import RoomStrip from '@/components/hud/room_strip.vue'
-import {inTurn, paintTextureTile} from '@/components/rooms/panel_paint'
+import {inTurn} from '@/components/rooms/panel_paint'
 import {holdPartWear, useScreenWear, vWorn} from '@/components/rooms/part_paint'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+
+// The wear is drawn on the graphics card, which the tests can't reach: this stand-in draws a picture wherever a
+// canvas can be drawn on, each piece coming back the piece's size in device pixels
+vi.mock('@/components/rooms/wear_gl', () => {
+  /**
+   * A stand-in picture, or null where the browser can't draw.
+   * @param ratio Device pixels per CSS pixel.
+   */
+  const pictureAt = (ratio: number) => document.createElement('canvas').getContext('webgl2') === null ? null : {
+    paint: (area: {width: number,
+      height: number}) => Promise.resolve({
+      picture: {
+        close: () => undefined,
+      } as unknown as ImageBitmap,
+      width: Math.max(1, Math.round(area.width * ratio)),
+      height: Math.max(1, Math.round(area.height * ratio)),
+    }),
+    free: () => undefined,
+  }
+  return {
+    wearDrawable: () => document.createElement('canvas').getContext('webgl2') !== null,
+    panelWearOnGl: (_: unknown, __: unknown, ___: unknown, ratio: number) => pictureAt(ratio),
+    wallWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    partWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    wrinkleTileOnGl: (ratio: number) => pictureAt(ratio)?.paint({
+      width: 256,
+      height: 256,
+    }) ?? Promise.resolve(null),
+  }
+})
 
 /**
  * A stand-in 2D context that takes every drawing call, handing back a part drawn opaque in the panels' grey where
@@ -216,8 +246,6 @@ describe('part_paint', () => {
 
     it('should let the panels and walls paint first, so a room\'s panels never wait behind the parts on them', async () => {
       enableDrawing()
-      // The wrinkle tile is painted already, as it is once the home screen has shown
-      await paintTextureTile()
       const order: string[] = []
       let unblock: () => void = () => undefined
       const blocked = new Promise<void>((resolve) => {
@@ -252,7 +280,6 @@ describe('part_paint', () => {
 
     it('should let the next part paint while a part\'s pictures are still being made, so the line never waits on the browser', async () => {
       enableDrawing()
-      await paintTextureTile()
       const answers: BlobCallback[] = []
       vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
         answers.push(callback)
@@ -280,6 +307,17 @@ describe('part_paint', () => {
       }
       expect((await first).pieces).toHaveLength(1)
       expect((await second).pieces).toHaveLength(1)
+    })
+
+    it('should not read a part where the browser can\'t draw its wear, sparing work that would come to nothing', async () => {
+      enableDrawing()
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+      const read = vi.fn(() => Promise.resolve(document.createElement('canvas')))
+
+      const hold = await holdPartWear('Part with no graphics card', 60, 20, read)
+
+      expect(hold.pieces).toBeNull()
+      expect(read).not.toHaveBeenCalled()
     })
 
     it('should give no picture where the part can\'t be drawn', async () => {

@@ -1,5 +1,42 @@
-import {describe, it, expect, vi, afterEach, type MockInstance} from 'vitest'
+import {describe, it, expect, vi, afterEach} from 'vitest'
 import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
+
+const drawn = vi.hoisted(() => ({
+  pieces: 0, // pieces the stand-in for the graphics card has drawn, over every test
+}))
+
+// The wear is drawn on the graphics card, which the tests can't reach: this stand-in draws a picture wherever a
+// canvas can be drawn on, each piece coming back the piece's size in device pixels
+vi.mock('@/components/rooms/wear_gl', () => {
+  /**
+   * A stand-in picture, or null where the browser can't draw.
+   * @param ratio Device pixels per CSS pixel.
+   */
+  const pictureAt = (ratio: number) => document.createElement('canvas').getContext('webgl2') === null ? null : {
+    paint: (area: {width: number,
+      height: number}) => {
+      drawn.pieces++
+      return Promise.resolve({
+        picture: {
+          close: () => undefined,
+        } as unknown as ImageBitmap,
+        width: Math.max(1, Math.round(area.width * ratio)),
+        height: Math.max(1, Math.round(area.height * ratio)),
+      })
+    },
+    free: () => undefined,
+  }
+  return {
+    wearDrawable: () => document.createElement('canvas').getContext('webgl2') !== null,
+    panelWearOnGl: (_: unknown, __: unknown, ___: unknown, ratio: number) => pictureAt(ratio),
+    wallWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    partWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    wrinkleTileOnGl: (ratio: number) => pictureAt(ratio)?.paint({
+      width: 256,
+      height: 256,
+    }) ?? Promise.resolve(null),
+  }
+})
 
 const MOST_FRAMES = 200 // the most frames a test lets go by waiting for a painting to get somewhere
 
@@ -27,15 +64,14 @@ function drawingContext(): CanvasRenderingContext2D {
 
 /**
  * Lets canvases draw and turn into pictures, each picture at an address of its own.
- * @returns The addresses made and freed, and the encodings started (each piece's, a moment before its address).
+ * @returns The addresses made and freed.
  */
 function enableDrawing(): {made: string[],
-  freed: string[],
-  encodings: MockInstance<HTMLCanvasElement['toBlob']>} {
+  freed: string[]} {
   const made: string[] = []
   const freed: string[] = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
-  const encodings = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
     callback(new Blob(['png']))
   })
   vi.spyOn(URL, 'createObjectURL').mockImplementation(() => {
@@ -49,7 +85,6 @@ function enableDrawing(): {made: string[],
   return {
     made: made,
     freed: freed,
-    encodings: encodings,
   }
 }
 
@@ -326,20 +361,21 @@ describe('bulkhead_paint', () => {
       const {
         made,
         freed,
-        encodings,
       } = enableDrawing()
       const letFramesGo = frameByFrame()
       const {
         holdWall,
       } = await freshPaint()
+      const drawnBefore = drawn.pieces
 
       let wanted = true
       const givenUp = holdWall(1000, 600, 'mining', () => wanted)
       // Let go of once its first piece is painted, so it is given up part way through its pieces
       await letFramesGoUntil(letFramesGo, () => made.length > 0)
       wanted = false
-      // Counted as started: a piece started just before the wall was let go of gets its address a moment after
-      const startedWhenGivenUp = encodings.mock.calls.length
+      // Counted as started once drawn: a piece drawn just before the wall was let go of is encoded, and gets its
+      // address, a moment after
+      const startedWhenGivenUp = drawn.pieces - drawnBefore
       // Frames enough for the rest of the wall, were it still painted
       await letFramesGo(MOST_FRAMES)
       const hold = await givenUp

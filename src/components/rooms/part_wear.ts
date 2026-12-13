@@ -333,38 +333,17 @@ export function edgeDistances(opaque: Uint8Array, materials: Uint8Array, brightn
  * @param reading How to read the part's materials where its colours say too little.
  */
 export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartColors, reading: MaterialReading = {}): Generator<undefined, PartWear | null, undefined> {
-  const {
-    pixels, width, height, ratio,
-  } = drawing
-  if (width < 4 || height < 4) {
+  const read = yield* readingSteps(drawing, colors, reading)
+  if (read === null) {
     return null
   }
+  const {
+    opaque, materials, distance,
+  } = read
+  const {
+    width, height, ratio,
+  } = drawing
   const count = width * height
-  const opaque = new Uint8Array(count)
-  const materials = new Uint8Array(count)
-  const brightness = new Float32Array(count)
-  const known = new Map<number, number>()
-  for (let index = 0; index < count; index++) {
-    if ((pixels[index * 4 + 3] ?? 0) <= 110) {
-      continue
-    }
-    opaque[index] = 1
-    const red = pixels[index * 4] ?? 0
-    const green = pixels[index * 4 + 1] ?? 0
-    const blue = pixels[index * 4 + 2] ?? 0
-    const key = (red << 16) | (green << 8) | blue
-    let material = known.get(key)
-    if (material === undefined) {
-      const read = reading.forced ?? materialOf(red, green, blue, colors)
-      material = MATERIALS.indexOf(reading.remap?.[read] ?? read)
-      known.set(key, material)
-    }
-    materials[index] = material
-    brightness[index] = (0.3 * red + 0.59 * green + 0.11 * blue) / 255
-  }
-  yield
-  const distance = edgeDistances(opaque, materials, brightness, width, height)
-  yield
 
   const seed = seedOf(name) % 100000
   const finish = partFinishOf(reading)
@@ -476,6 +455,69 @@ export function* partWearSteps(drawing: PartDrawing, name: string, colors: PartC
     pixels: out,
     painted: painted,
     ...marksOf(drawing, name, finish, opaque, materials, distance),
+  }
+}
+
+/**
+ * A part's chips, scratches, spots and streaks, placed as partWearSteps places them, worked out a few steps at a time
+ * so a caller can let frames go by between steps; returns them once done, or null for a part too small to wear. The
+ * graphics card works the rest of the wear out.
+ * @param drawing The part as drawn.
+ * @param name Names the part, so each part wears its own way, and the same way every time.
+ * @param colors The colours to read materials by.
+ * @param reading How to read the part's materials where its colours say too little.
+ */
+export function* partMarksSteps(drawing: PartDrawing, name: string, colors: PartColors, reading: MaterialReading = {}): Generator<undefined, Omit<PartWear, 'pixels' | 'painted'> | null, undefined> {
+  const read = yield* readingSteps(drawing, colors, reading)
+  return read === null ? null : marksOf(drawing, name, partFinishOf(reading), read.opaque, read.materials, read.distance)
+}
+
+/**
+ * Reads a part's drawing: which pixels are drawn, each one's material, and its distance from the nearest edge, a few
+ * steps at a time; null for a part too small to wear.
+ * @param drawing The part as drawn.
+ * @param colors The colours to read materials by.
+ * @param reading How to read the part's materials where its colours say too little.
+ */
+function* readingSteps(drawing: PartDrawing, colors: PartColors, reading: MaterialReading): Generator<undefined, {opaque: Uint8Array,
+  materials: Uint8Array,
+  distance: Float32Array} | null, undefined> {
+  const {
+    pixels, width, height,
+  } = drawing
+  if (width < 4 || height < 4) {
+    return null
+  }
+  const count = width * height
+  const opaque = new Uint8Array(count)
+  const materials = new Uint8Array(count)
+  const brightness = new Float32Array(count)
+  const known = new Map<number, number>()
+  for (let index = 0; index < count; index++) {
+    if ((pixels[index * 4 + 3] ?? 0) <= 110) {
+      continue
+    }
+    opaque[index] = 1
+    const red = pixels[index * 4] ?? 0
+    const green = pixels[index * 4 + 1] ?? 0
+    const blue = pixels[index * 4 + 2] ?? 0
+    const key = (red << 16) | (green << 8) | blue
+    let material = known.get(key)
+    if (material === undefined) {
+      const read = reading.forced ?? materialOf(red, green, blue, colors)
+      material = MATERIALS.indexOf(reading.remap?.[read] ?? read)
+      known.set(key, material)
+    }
+    materials[index] = material
+    brightness[index] = (0.3 * red + 0.59 * green + 0.11 * blue) / 255
+  }
+  yield
+  const distance = edgeDistances(opaque, materials, brightness, width, height)
+  yield
+  return {
+    opaque: opaque,
+    materials: materials,
+    distance: distance,
   }
 }
 

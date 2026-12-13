@@ -2,6 +2,36 @@ import {describe, it, expect, vi, afterEach} from 'vitest'
 import {mount} from '@vue/test-utils'
 import StationPanel from '@/components/rooms/station_panel.vue'
 
+// The wear is drawn on the graphics card, which the tests can't reach: this stand-in draws a picture wherever a
+// canvas can be drawn on, each piece coming back the piece's size in device pixels
+vi.mock('@/components/rooms/wear_gl', () => {
+  /**
+   * A stand-in picture, or null where the browser can't draw.
+   * @param ratio Device pixels per CSS pixel.
+   */
+  const pictureAt = (ratio: number) => document.createElement('canvas').getContext('webgl2') === null ? null : {
+    paint: (area: {width: number,
+      height: number}) => Promise.resolve({
+      picture: {
+        close: () => undefined,
+      } as unknown as ImageBitmap,
+      width: Math.max(1, Math.round(area.width * ratio)),
+      height: Math.max(1, Math.round(area.height * ratio)),
+    }),
+    free: () => undefined,
+  }
+  return {
+    wearDrawable: () => document.createElement('canvas').getContext('webgl2') !== null,
+    panelWearOnGl: (_: unknown, __: unknown, ___: unknown, ratio: number) => pictureAt(ratio),
+    wallWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    partWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    wrinkleTileOnGl: (ratio: number) => pictureAt(ratio)?.paint({
+      width: 256,
+      height: 256,
+    }) ?? Promise.resolve(null),
+  }
+})
+
 /**
  * Mounts a panel holding one button.
  * @param dark Whether the panel's system has no power.

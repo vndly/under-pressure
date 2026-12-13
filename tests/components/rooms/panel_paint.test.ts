@@ -2,6 +2,36 @@ import {describe, it, expect, vi, afterEach} from 'vitest'
 import {controlSpots} from '@/components/rooms/panel_paint'
 import type {ControlSpot} from '@/components/rooms/panel_wear'
 
+// The wear is drawn on the graphics card, which the tests can't reach: this stand-in draws a picture wherever a
+// canvas can be drawn on, each piece coming back the piece's size in device pixels
+vi.mock('@/components/rooms/wear_gl', () => {
+  /**
+   * A stand-in picture, or null where the browser can't draw.
+   * @param ratio Device pixels per CSS pixel.
+   */
+  const pictureAt = (ratio: number) => document.createElement('canvas').getContext('webgl2') === null ? null : {
+    paint: (area: {width: number,
+      height: number}) => Promise.resolve({
+      picture: {
+        close: () => undefined,
+      } as unknown as ImageBitmap,
+      width: Math.max(1, Math.round(area.width * ratio)),
+      height: Math.max(1, Math.round(area.height * ratio)),
+    }),
+    free: () => undefined,
+  }
+  return {
+    wearDrawable: () => document.createElement('canvas').getContext('webgl2') !== null,
+    panelWearOnGl: (_: unknown, __: unknown, ___: unknown, ratio: number) => pictureAt(ratio),
+    wallWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    partWearOnGl: (_: unknown, ratio: number) => pictureAt(ratio),
+    wrinkleTileOnGl: (ratio: number) => pictureAt(ratio)?.paint({
+      width: 256,
+      height: 256,
+    }) ?? Promise.resolve(null),
+  }
+})
+
 const WHEEL: ControlSpot = {
   kind: 'wheel',
   x: 10,
@@ -355,9 +385,11 @@ describe('panel_paint', () => {
         frames.push(callback)
         return frames.length
       })
+      // Each step of the painting takes a frame's share: the graphics card draws a piece in a moment, so at a
+      // millisecond a step a panel of two pieces would fit in one frame whether or not its painting gives way
       let clock = 0
       vi.spyOn(performance, 'now').mockImplementation(() => {
-        clock += 1
+        clock += 8
         return clock
       })
       const {
@@ -381,7 +413,8 @@ describe('panel_paint', () => {
       }
       const hold = await painting
 
-      expect(framesGone).toBeGreaterThan(1)
+      // A frame after working the wear out and one before each piece: a painting that gave way only once makes two
+      expect(framesGone).toBeGreaterThan(2)
       expect(hold.layers).toBe([
         'url("blob:panel/1") 0px 0px / 192px 120px no-repeat',
         'url("blob:panel/2") 192px 0px / 108px 120px no-repeat',
@@ -389,29 +422,26 @@ describe('panel_paint', () => {
       hold.release()
     })
 
-    it('should paint the wear once per CSS pixel on a sharp screen, keeping the work a quarter as big', async () => {
+    it.each([
+      2,
+      3,
+    ])('should paint the wear once per CSS pixel on a sharp screen, keeping the work a quarter as big (%i)', async (density) => {
       const sizes: string[] = []
-      const context = drawingContext()
-      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (this: HTMLCanvasElement) {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(drawingContext())
+      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (this: HTMLCanvasElement, callback: BlobCallback) {
         sizes.push(`${this.width}x${this.height}`)
-        return context
-      })
-      vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback: BlobCallback) => {
         callback(new Blob(['png']))
       })
       vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:panel/1')
-      vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(2)
+      vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(density)
       const {
         holdWear,
       } = await freshPaint()
 
-      const hold = await holdWear(60, 40, [WHEEL], 'Sharp screen')
+      const hold = await holdWear(60, 40, [WHEEL], `Sharp screen ${density}`)
 
-      expect(sizes).toEqual([
-        '15x10',
-        '60x40',
-        '60x40',
-      ])
+      expect(sizes).toEqual(['60x40'])
+      expect(hold.layers).toBe('url("blob:panel/1") 0px 0px / 60px 40px no-repeat')
       hold.release()
     })
 

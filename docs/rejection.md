@@ -592,7 +592,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 
 - **Date:** 2026-12-12
 - **Why cut:** passed over.
-- **Instead (planned):** the wear drawn at up to 2 pixels per CSS pixel.
+- **Instead (planned):** the wear drawn at up to 2 pixels per CSS pixel. Overturned 2026-12-13 for the 1× half: once measured, the user chose to keep the wear at 1× (see "Wear at up to 2× on sharp screens" below).
 
 ### Re-tuning the wear for the graphics card, or matching today's wear pixel for pixel
 
@@ -1283,3 +1283,9 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-12
 - **Why cut:** passed over; "Pressure" doesn't say which (hydraulics read in bar too), a nuclear boat has no boiler, and "Reactor" would name the engine room's Power dial's reading.
 - **Instead:** "Steam", one word like the indicators' other gauges, matching the Steam alarm lamp beside it; the engine room's gauge, on its Steam panel, keeps "Steam pressure".
+
+### Wear at up to 2× on sharp screens (option C of the side-by-side page)
+
+- **Date:** 2026-12-13
+- **Why cut:** the user chose the safest, smallest and fastest option: on the measurement laptop 2× made loading about 1 s longer (6.3 s against 5.2 s at 1×), took four times the pictures' memory, and stood further from today's look.
+- **Instead:** the wear drawn on the graphics card at 1× (option B), as sharp as today's on a retina screen.
