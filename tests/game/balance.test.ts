@@ -1,7 +1,7 @@
 import {describe, it, expect} from 'vitest'
 import {clampCrewSize, MAX_CREW, resolveBalance, TOOL_WALK_FACTORS} from '@/game/balance'
 import type {Balance} from '@/game/balance'
-import {STANDARD_TWEAKS, TWEAK_RANGES, type MissionTweaks} from '@/game/mission_tweaks'
+import {hazardFactor, STANDARD_TWEAKS, TWEAK_RANGES, type MissionTweaks} from '@/game/mission_tweaks'
 
 /**
  * Tweaks standard but for the ones given.
@@ -29,6 +29,30 @@ function everyCrewAndDifficulty(): Balance[] {
 }
 
 /**
+ * The energy per second each held job on the boat's power draws: the oxygen generator, the hydraulic pump and the mining arm.
+ * @param balance The crew's balance values.
+ */
+function heldJobDraws(balance: Balance): number[] {
+  return [
+    balance.oxygenDraw,
+    balance.hydraulicPumpDraw,
+    balance.armDraw,
+  ]
+}
+
+/**
+ * The energy per second each heavy thing draws: full thrust, blowing the tanks at full speed and the held jobs.
+ * @param balance The crew's balance values.
+ */
+function heavyDraws(balance: Balance): number[] {
+  return [
+    balance.thrustDraw,
+    balance.blowDraw,
+    ...heldJobDraws(balance),
+  ]
+}
+
+/**
  * The energy per second the boat's panels draw all the time, with nothing running.
  * @param balance The crew's balance values.
  */
@@ -47,14 +71,14 @@ describe('balance', () => {
       const balance = resolveBalance(1)
 
       expect(balance.oxygenDrainPerSecond).toBe(0.15)
-      expect(balance.breakerLoadLimit).toBe(12.5)
+      expect(balance.breakerLoadLimit).toBe(3.8)
     })
 
     it('should give the full-crew values to a full crew', () => {
       const balance = resolveBalance(MAX_CREW)
 
       expect(balance.oxygenDrainPerSecond).toBeCloseTo(0.45)
-      expect(balance.breakerLoadLimit).toBe(11)
+      expect(balance.breakerLoadLimit).toBe(3.5)
     })
 
     it('should make a bigger crew face a harder mission', () => {
@@ -87,25 +111,56 @@ describe('balance', () => {
     })
   })
 
-  describe('lights', () => {
-    it('should dip the lights for a ping at full thrust, at every crew size', () => {
-      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
-        const balance = resolveBalance(crewSize)
+  describe('battery breaker', () => {
+    it('should disconnect a solo player only for full thrust, blowing the tanks and a held job at once', () => {
+      const balance = resolveBalance(1)
+      const always = alwaysOnDraw(balance)
 
-        const load = alwaysOnDraw(balance) + balance.thrustDraw + balance.sonarPingEnergy / balance.sonarPingSeconds
+      for (const job of heldJobDraws(balance)) {
+        expect(always + balance.thrustDraw + balance.blowDraw + job).toBeGreaterThan(balance.breakerLoadLimit)
+        expect(always + balance.thrustDraw + job).toBeLessThan(balance.breakerLoadLimit)
+        expect(always + balance.thrustDraw + job).toBeGreaterThanOrEqual(balance.brownoutLoad)
+      }
+      expect(always + balance.thrustDraw + balance.blowDraw).toBeLessThan(balance.breakerLoadLimit)
+      expect(always + balance.thrustDraw + balance.blowDraw).toBeGreaterThanOrEqual(balance.brownoutLoad)
+    })
 
-        expect(load).toBeGreaterThanOrEqual(balance.brownoutLoadShare * balance.breakerLoadLimit)
+    it('should disconnect a full crew for any three heavy draws at once, and never for two', () => {
+      const balance = resolveBalance(MAX_CREW)
+      const always = alwaysOnDraw(balance)
+      const heavy = heavyDraws(balance)
+
+      for (let i = 0; i < heavy.length; i++) {
+        for (let j = i + 1; j < heavy.length; j++) {
+          const pair = (heavy[i] ?? 0) + (heavy[j] ?? 0)
+          expect(always + pair).toBeLessThan(balance.breakerLoadLimit)
+          for (let k = j + 1; k < heavy.length; k++) {
+            expect(always + pair + (heavy[k] ?? 0)).toBeGreaterThan(balance.breakerLoadLimit)
+          }
+        }
       }
     })
 
-    it('should never dip the lights for steady draws, at every crew size', () => {
+    it('should never disconnect for two heavy draws, nor half thrust, blowing the tanks and the oxygen generator, at every crew size', () => {
       for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
         const balance = resolveBalance(crewSize)
+        const always = alwaysOnDraw(balance)
+        const twoBiggest = [...heavyDraws(balance)].sort((a, b) => b - a).slice(0, 2).reduce((sum, draw) => sum + draw, 0)
 
-        const biggestHeldJob = Math.max(balance.oxygenDraw, balance.armDraw, balance.hydraulicPumpDraw)
-        const load = alwaysOnDraw(balance) + balance.thrustDraw + balance.blowDraw + biggestHeldJob
+        expect(always + twoBiggest).toBeLessThan(balance.breakerLoadLimit)
+        expect(always + balance.halfThrust * balance.thrustDraw + balance.blowDraw + balance.oxygenDraw).toBeLessThan(balance.breakerLoadLimit)
+      }
+    })
 
-        expect(load).toBeLessThan(balance.brownoutLoadShare * balance.breakerLoadLimit)
+    it('should dip the lights for any two heavy draws but never for one alone, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const balance = resolveBalance(crewSize)
+        const always = alwaysOnDraw(balance)
+        const heavy = heavyDraws(balance)
+
+        expect(always + Math.max(...heavy)).toBeLessThan(balance.brownoutLoad)
+        const twoSmallest = [...heavy].sort((a, b) => a - b).slice(0, 2).reduce((sum, draw) => sum + draw, 0)
+        expect(always + twoSmallest).toBeGreaterThanOrEqual(balance.brownoutLoad)
       }
     })
   })
@@ -200,6 +255,24 @@ describe('balance', () => {
         expect(balance.mineLeaks).toBe(standard.mineLeaks)
         expect(balance.steadySpeed).toBe(standard.steadySpeed)
         expect(balance.fuelStart).toBe(standard.fuelStart)
+      }
+    })
+
+    it('should scale the chances a hit disconnects the battery at the extreme difficulties, leaving the breaker limit alone', () => {
+      const standard = resolveBalance(3)
+      for (const difficulty of [
+        TWEAK_RANGES.difficulty.min,
+        TWEAK_RANGES.difficulty.max,
+      ]) {
+        const factor = hazardFactor(difficulty)
+        const balance = resolveBalance(3, tweaked({
+          difficulty: difficulty,
+        }))
+
+        expect(balance.collisionDisconnectChancePerSpeed).toBeCloseTo(standard.collisionDisconnectChancePerSpeed * factor)
+        expect(balance.mineDisconnectChance).toBeCloseTo(standard.mineDisconnectChance * factor)
+        expect(balance.breakerLoadLimit).toBe(standard.breakerLoadLimit)
+        expect(balance.brownoutLoad).toBe(standard.brownoutLoad)
       }
     })
 

@@ -4,7 +4,6 @@ import {computed} from 'vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
-import SystemPanel from '@/components/rooms/system_panel.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN} from '@/game/catalog'
@@ -15,7 +14,7 @@ const props = defineProps<{
 }>()
 
 /** Whether the damage board has power */
-const boardLive = computed(() => props.mission.isPowered('damageBoard'))
+const boardLive = computed(() => props.mission.powered)
 
 /** Rooms from bow to stern, as the board draws the boat with its bow to the left, like the room strip */
 const boardRooms = computed(() => {
@@ -25,7 +24,6 @@ const boardRooms = computed(() => {
     fire: mission.fireWatch.fires.some((fire) => fire.room === room),
     leak: mission.hull.leaks.some((leak) => leak.room === room),
     flood: mission.hull.water[room] > 0,
-    breaker: mission.breakers.trippedIn(room).length > 0,
   }))
 })
 
@@ -36,9 +34,7 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
 <template>
   <div class="room damage-control">
     <RoomHazards :mission="mission" room="damage" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="damageBoard"
+    <StationPanel
       title="Damage board"
       class="damage-board-panel"
       :dark="!boardLive"
@@ -51,11 +47,10 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
             <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
             <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="red" label="Leak" />
             <IndicatorLamp :state="boardLive && entry.flood ? 'blink' : 'off'" color="red" label="Flood" />
-            <IndicatorLamp :state="boardLive && entry.breaker ? 'blink' : 'off'" color="red" label="Breaker" />
           </div>
         </li>
       </ol>
-    </SystemPanel>
+    </StationPanel>
     <StationPanel title="Tool rack" class="damage-tools-panel">
       <ToolCabinet
         class="damage-tools-cabinet"
@@ -85,7 +80,7 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
   grid-area: tools;
 }
 
-/* The boat's compartments from bow to stern, four lamps each, all flashing red when lit */
+/* The boat's compartments from bow to stern, three lamps each, all flashing red when lit */
 .damage-board {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));

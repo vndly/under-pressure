@@ -209,49 +209,44 @@ describe('MaintenanceRoom', () => {
     expect(holdButton(wrapper, 'Pump').props('disabled')).toBe(true)
   })
 
-  it('should darken the oxygen generator and block it while its breaker is tripped', async () => {
+  it('should darken both panels and block both machines while the battery is disconnected, with no wires and no breaker lamp', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'maintenance')
     mission.oxygen.level = 50
+    mission.hydraulics.pressure = 40
     const wrapper = mountRoom(mission)
+    expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(false)
+    expect(holdButton(wrapper, 'Pump').props('disabled')).toBe(false)
 
-    mission.breakers.tripped.push({
-      system: 'oxygenGenerator',
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     expect(holdButton(wrapper, 'Make oxygen').props('disabled')).toBe(true)
+    expect(holdButton(wrapper, 'Pump').props('disabled')).toBe(true)
     expect(wrapper.get('section[aria-label="Oxygen generator"]').classes()).toContain('is-dark')
-    expect(wrapper.get('section[aria-label="Hydraulic pump"]').classes()).not.toContain('is-dark')
+    expect(wrapper.get('section[aria-label="Hydraulic pump"]').classes()).toContain('is-dark')
+    expect(wrapper.find('.station-panel-cover').exists()).toBe(false)
+    expect(wrapper.find('.station-panel-foot').exists()).toBe(false)
+    expect(wrapper.find('[aria-label*="breaker"], [aria-label*="Breaker"]').exists()).toBe(false)
   })
 
-  it.each([
-    [
-      'oxygenGenerator',
-      'Oxygen',
-      'Hydraulic pressure',
-    ],
-    [
-      'hydraulicPump',
-      'Hydraulic pressure',
-      'Oxygen',
-    ],
-  ] as const)('should read zero on the dial of the %s only while its breaker is tripped', async (system, deadDial, liveDial) => {
+  it('should read zero on both dials while the battery is disconnected, and the levels again once it is reconnected', async () => {
     const mission = reactiveMission()
     mission.oxygen.level = 70
     mission.hydraulics.pressure = 60
     const wrapper = mountRoom(mission)
-    const before = dialReading(wrapper, liveDial)
 
-    mission.breakers.tripped.push({
-      system: system,
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
-    expect(dialReading(wrapper, deadDial)).toBe(0)
-    expect(dialReading(wrapper, liveDial)).toBe(before)
+    expect(dialReading(wrapper, 'Oxygen')).toBe(0)
+    expect(dialReading(wrapper, 'Hydraulic pressure')).toBe(0)
+
+    mission.grid.reconnect()
+    await wrapper.vm.$nextTick()
+
+    expect(dialReading(wrapper, 'Oxygen')).toBe(70)
+    expect(dialReading(wrapper, 'Hydraulic pressure')).toBe(60)
   })
 
   it('should read zero on both dials in a blackout', async () => {

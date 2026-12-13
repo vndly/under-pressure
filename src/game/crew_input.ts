@@ -3,7 +3,7 @@
  * whether the player sits at this computer or another.
  */
 import {SONAR_SCOPE_RANGES} from '@/game/balance'
-import {RESOURCES, ROOMS_BOW_TO_STERN, SYSTEMS, TOOLS, type RoomId, type SystemId, type ToolId} from '@/game/catalog'
+import {RESOURCES, ROOMS_BOW_TO_STERN, TOOLS, type RoomId, type ToolId} from '@/game/catalog'
 import {BALLAST_ORDERS, THRUST_NOTCHES, type BallastOrder, type ThrustNotch} from '@/game/helm'
 import type {HeldAction} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
@@ -30,8 +30,8 @@ export type CrewInput =
     range: number} // metres to the scope's rim: one of the range switch's stops
   | {kind: 'chartMark',
     point: Point}
-  | {kind: 'resetBreaker',
-    system: SystemId}
+  | {kind: 'reconnectBattery',
+    seed: number} // the seed of the wire puzzle solved, so a reconnect sent before the battery tripped again closes nothing
   | {kind: 'takeTool',
     tool: ToolId}
   | {kind: 'returnTool',
@@ -82,14 +82,14 @@ export function isCrewInput(value: unknown): value is CrewInput {
       return THRUST_NOTCHES.some((notch) => notch === value.notch)
     case 'ballast':
       return BALLAST_ORDERS.some((order) => order === value.order)
+    case 'reconnectBattery':
+      return isFiniteNumber(value.seed)
     case 'sonarAuto':
       return typeof value.on === 'boolean'
     case 'sonarScope':
       return SONAR_SCOPE_RANGES.some((range) => range === value.range)
     case 'chartMark':
       return isRecord(value.point) && isFiniteNumber(value.point.x) && isFiniteNumber(value.point.y)
-    case 'resetBreaker':
-      return SYSTEMS.some((system) => system === value.system)
     case 'takeTool':
     case 'returnTool':
       return TOOLS.some((tool) => tool === value.tool)

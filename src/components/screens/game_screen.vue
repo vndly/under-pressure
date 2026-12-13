@@ -21,7 +21,7 @@ import {vWorn} from '@/components/rooms/part_paint'
 import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import RoomSmoke from '@/components/rooms/room_smoke.vue'
-import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, SYSTEM_ROOMS, type RoomId} from '@/game/catalog'
+import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import type {CrewMember} from '@/game/crew_member'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {FrameStats} from '@/game/frame_stats'
@@ -222,7 +222,7 @@ function tick(now: number): void {
       shake(shudderStrength(current))
     }
     announceEmergencies(current, now)
-    // The lights dip as the draw rises near the breaker limit, not on every frame it stays there
+    // The lights dip as the draw rises past the dip mark, one heavy draw short of the breaker limit, not on every frame it stays there
     const nearOverload = current.grid.nearOverload
     if (nearOverload && !wasNearOverload) {
       dip()
@@ -306,7 +306,7 @@ function withinEarshot(current: Mission, event: MissionEvent): boolean {
 
 /**
  * The room an event happens in, or null for one the whole boat feels: a hit or a soft bump, a mine, a pipe bursting,
- * the mission's end. A job done in any room happens where the crew member doing it stands.
+ * the battery's breaker blowing, the mission's end. A job done in any room happens where the crew member doing it stands.
  * @param current The mission.
  * @param event The event, other than a footstep.
  */
@@ -316,22 +316,21 @@ function eventRoom(current: Mission, event: Exclude<MissionEvent, {kind: 'footst
     case 'bump':
     case 'mine':
     case 'burst':
+    case 'disconnected':
     case 'ended':
       return null
     case 'ping':
-      return SYSTEM_ROOMS.sonar
+      return 'control'
     case 'leak':
     case 'fire':
     case 'arrived':
       return event.room
-    case 'breaker':
-    case 'restored':
-      return SYSTEM_ROOMS[event.system]
     case 'extracted':
     case 'burnt':
     case 'dumped':
       return 'mining'
     case 'vented':
+    case 'reconnected':
       return 'engine'
     case 'taken':
     case 'returned':
@@ -366,7 +365,7 @@ function jobsWithinEarshot(current: Mission): HeldAction['kind'][] {
  * @param now The frame's timestamp in milliseconds.
  */
 function announceEmergencies(current: Mission, now: number): void {
-  // Two rooms' systems can share a name, so their breakers' messages too: the room tells them apart
+  // Keyed by room as well as message, so the same message in two rooms counts as two
   const emergencies = new Set(current.emergencies.filter((emergency) => emergency.kind !== 'depth').map((emergency) => `${emergency.room}: ${emergency.message}`))
   const fresh = [...emergencies].some((emergency) => !knownEmergencies.has(emergency))
   knownEmergencies = emergencies
@@ -976,11 +975,11 @@ onBeforeUnmount(() => {
         aria-hidden="true"
       />
     </main>
-    <!-- The room's light, laid over the strip and the room by page order: red on a low battery, dark in a blackout; the
+    <!-- The room's light, laid over the strip and the room by page order: red on a low battery, dark while the boat has no power; the
          loading screen and the dialogs come after it, so it never lights them -->
     <div
       class="game-room-light"
-      :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': mission.grid.blackout, 'is-dipping': dipping}"
+      :class="{'is-emergency': mission.grid.emergencyLit, 'is-blackout': !mission.grid.live, 'is-dipping': dipping}"
       aria-hidden="true"
     />
     <LoadingScreen v-if="loading && crewCode === null" :ready="roomsReady" @card="showCard" @full="fillBar" />

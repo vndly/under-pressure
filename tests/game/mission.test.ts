@@ -5,8 +5,10 @@ import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
 import type {CrewInput} from '@/game/crew_input'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type HeldAction, type MissionEvent} from '@/game/mission'
+import type {MissionSnapshot} from '@/game/mission_snapshot'
 import type {MapLayout} from '@/game/mission_map'
 import {Random} from '@/game/random'
+import {MemoryDatabase} from '@/net/memory_database'
 
 // 25 m cells: the boat starts at the left, a mine sits to the right, a deposit on the floor below the start
 const TEST_SEA: MapLayout = {
@@ -104,6 +106,18 @@ function first<T>(items: readonly T[]): T {
     throw new Error('The test expects at least one item')
   }
   return item
+}
+
+/**
+ * The seed of the wire puzzle that reconnects a disconnected battery.
+ * @param mission The mission, its battery disconnected.
+ */
+function puzzleSeed(mission: Mission): number {
+  const seed = mission.grid.disconnectSeed
+  if (seed === null) {
+    throw new Error('The test expects the battery disconnected')
+  }
+  return seed
 }
 
 /**
@@ -681,16 +695,13 @@ describe('Mission', () => {
     it('should hold the sonar ready a moment after its power comes back before the Auto switch pings, as its ring was dark', () => {
       const mission = testMission()
       walk(mission, 'control')
-      mission.breakers.tripped.push({
-        system: 'sonar',
-        puzzleSeed: 1,
-      })
+      mission.disconnectBattery()
       mission.setSonarAuto(true)
       run(mission, mission.balance.sonarCooldown * 2)
       mission.takeEvents()
       const pings = (): number => mission.takeEvents().filter((event) => event.kind === 'ping').length
 
-      mission.breakers.reset('sonar')
+      mission.grid.reconnect()
       run(mission, mission.balance.sonarAutoHoldSeconds - 0.1)
       expect(pings()).toBe(0)
       run(mission, 0.2)
@@ -711,135 +722,214 @@ describe('Mission', () => {
       expect(mission.takeEvents().some((event) => event.kind === 'ping')).toBe(false)
 
       walk(mission, 'control')
-      mission.breakers.tripped.push({
-        system: 'sonar',
-        puzzleSeed: 1,
-      })
+      mission.disconnectBattery()
       mission.takeEvents()
       run(mission, mission.balance.sonarCooldown * 2)
       expect(mission.takeEvents().some((event) => event.kind === 'ping')).toBe(false)
 
-      mission.breakers.reset('sonar')
+      mission.grid.reconnect()
       mission.grid.battery = mission.balance.sonarPingEnergy / 2
       mission.reactor.fuel = 0
       run(mission, 0.1)
       expect(mission.takeEvents().some((event) => event.kind === 'ping')).toBe(false)
     })
 
-    it('should not ping with the sonar breaker tripped', () => {
+    it('should not ping while the battery is disconnected', () => {
       const mission = testMission()
       walk(mission, 'control')
-      mission.breakers.tripped.push({
-        system: 'sonar',
-        puzzleSeed: 1,
-      })
+      mission.disconnectBattery()
 
       expect(mission.ping()).toBe(false)
     })
-  })
 
-  describe('breakers', () => {
-    it('should trip a breaker of a busy system when too much is drawn at once', () => {
-      const mission = new Mission({
-        layout: TEST_SEA,
-        crewSize: MAX_CREW,
-        seed: 2,
-      })
-      mission.helm.setThrust('full')
-      run(mission, 5)
-      walk(mission, 'control')
-      mission.grid.battery = 100
-
-      mission.ping()
-      run(mission, mission.balance.sonarPingSeconds)
-
-      const systems = mission.breakers.tripped.map((breaker) => breaker.system)
-      expect(systems.length).toBe(1)
-      expect([
-        'helm',
-        'sonar',
-      ]).toContain(systems[0])
-    })
-
-    it('should trip a breaker for a ping at full thrust while the ballast tanks blow, at every crew size', () => {
-      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
-        const mission = testMission(crewSize)
-        expect(mission.here).toBe('control')
-        mission.helm.setThrust('full')
-        run(mission, 4.5)
-        mission.grid.battery = 100
-
-        // Thrown to Rise, the trim blows the tanks at full speed until the boat climbs
-        mission.helm.setBallast('rise')
-        mission.step(Mission.STEP_SECONDS)
-        expect(mission.ping()).toBe(true)
-        run(mission, mission.balance.sonarPingSeconds)
-
-        expect(mission.breakers.tripped.length).toBe(1)
-      }
-    })
-
-    it('should let a solo player ping at full thrust with the ballast tanks still, without tripping a breaker', () => {
+    it('should pay for a ping from the battery without ever adding to the load', () => {
       const mission = testMission()
+      walk(mission, 'control')
       mission.helm.setThrust('full')
       run(mission, 4.5)
       mission.grid.battery = 100
+      const load = mission.grid.load
 
       expect(mission.ping()).toBe(true)
-      run(mission, mission.balance.sonarPingSeconds)
-
-      expect(mission.breakers.tripped).toEqual([])
+      expect(mission.grid.battery).toBeCloseTo(100 - mission.balance.sonarPingEnergy)
+      for (let time = 0; time < 1; time += Mission.STEP_SECONDS) {
+        mission.step(Mission.STEP_SECONDS)
+        expect(mission.grid.load).toBeCloseTo(load)
+      }
     })
+  })
 
-    it('should let the player reset a breaker only in its room', () => {
-      const mission = testMission()
-      walk(mission, 'engine')
-      mission.breakers.tripped.push({
-        system: 'sonar',
-        puzzleSeed: 1,
+  describe('battery breaker', () => {
+    /**
+     * Stands the player in maintenance with the oxygen generator held, after running at full thrust and throwing Rise,
+     * so the trim blows the tanks at full speed: three heavy draws at once.
+     * @param mission The mission.
+     */
+    function drawThreeHeavyThings(mission: Mission): void {
+      mission.standIn('maintenance')
+      mission.oxygen.level = mission.balance.oxygenWarning
+      mission.helm.setThrust('full')
+      run(mission, 4.5)
+      mission.grid.battery = 100
+      // Thrown to Rise, the trim blows the tanks at full speed until the boat climbs
+      mission.helm.setBallast('rise')
+      mission.hold({
+        kind: 'oxygen',
       })
+    }
 
-      mission.resetBreaker('sonar')
-      expect(mission.breakers.isOn('sonar')).toBe(false)
-
-      walk(mission, 'control')
-      mission.resetBreaker('sonar')
-      expect(mission.breakers.isOn('sonar')).toBe(true)
-    })
-
-    it('should report a breaker reset, and nothing for one that was not tripped', () => {
+    it('should disconnect a solo boat at full thrust while the tanks blow and the oxygen generator runs, keeping the charge', () => {
       const mission = testMission()
-      mission.breakers.tripped.push({
-        system: 'sonar',
-        puzzleSeed: 1,
-      })
+      drawThreeHeavyThings(mission)
       mission.takeEvents()
 
-      mission.resetBreaker('sonar')
-      mission.resetBreaker('sonar')
-      mission.resetBreaker('alarmPanel')
+      run(mission, mission.balance.overloadGraceSeconds + 0.2)
+
+      expect(mission.grid.disconnectSeed).not.toBeNull()
+      expect(mission.powered).toBe(false)
+      expect(mission.grid.battery).toBeGreaterThan(90)
+      expect(mission.takeEvents().filter((event) => event.kind === 'disconnected')).toHaveLength(1)
+    })
+
+    it('should not disconnect a solo boat at full thrust while the tanks blow, nor while the oxygen generator runs', () => {
+      const rising = testMission()
+      rising.helm.setThrust('full')
+      run(rising, 4.5)
+      rising.helm.setBallast('rise')
+      run(rising, 3)
+      expect(rising.powered).toBe(true)
+
+      const generating = testMission()
+      generating.standIn('maintenance')
+      generating.oxygen.level = generating.balance.oxygenWarning
+      generating.helm.setThrust('full')
+      generating.hold({
+        kind: 'oxygen',
+      })
+      run(generating, 6)
+      expect(generating.holding).not.toBeNull()
+      expect(generating.powered).toBe(true)
+    })
+
+    it('should leave the overload to the host without authority', () => {
+      const mission = new Mission({
+        layout: TEST_SEA,
+        crewSize: 2,
+        seed: 1,
+        crewMembers: 2,
+        authority: false,
+      })
+      drawThreeHeavyThings(mission)
+
+      run(mission, 1)
+
+      expect(mission.grid.disconnectSeed).toBeNull()
+    })
+
+    it('should cut every system off while disconnected, the battery charging all the while', () => {
+      const mission = testMission()
+      walk(mission, 'maintenance')
+      mission.oxygen.level = mission.balance.oxygenWarning
+      mission.helm.thrustNotch = 'full'
+      mission.helm.actualThrust = 1
+      mission.grid.battery = 50
+
+      mission.disconnectBattery()
+      const output = mission.reactor.output
+      run(mission, 1)
+
+      expect(output).toBeGreaterThan(0)
+      expect(mission.grid.battery).toBeCloseTo(50 + output * 1, 0)
+      expect(mission.grid.load).toBe(0)
+      expect(mission.propellerThrust).toBe(0)
+      expect(mission.blocker({
+        kind: 'oxygen',
+      })).toBe('No power: the battery is disconnected')
+    })
+
+    it('should add the dev drawer\'s extra load to the draw, dipping the lights and then disconnecting the battery', () => {
+      const mission = testMission()
+      run(mission, 0.5)
+      const idle = mission.grid.load
+
+      mission.extraLoad = mission.balance.brownoutLoad
+      run(mission, 0.5)
+      expect(mission.grid.load).toBeCloseTo(idle + mission.balance.brownoutLoad)
+      expect(mission.grid.nearOverload).toBe(true)
+      expect(mission.powered).toBe(true)
+
+      mission.extraLoad = mission.balance.breakerLoadLimit
+      run(mission, mission.balance.overloadGraceSeconds + 0.2)
+      expect(mission.grid.disconnectSeed).not.toBeNull()
+    })
+
+    it('should report a disconnect only once', () => {
+      const mission = testMission()
+      mission.takeEvents()
+
+      mission.disconnectBattery()
+      mission.disconnectBattery()
 
       expect(mission.takeEvents()).toEqual([
         {
-          kind: 'restored',
-          system: 'sonar',
+          kind: 'disconnected',
+        },
+      ])
+    })
+
+    it('should let the player reconnect the battery only in the engine room, reporting it once', () => {
+      const mission = testMission()
+      mission.disconnectBattery()
+      const seed = puzzleSeed(mission)
+      mission.takeEvents()
+
+      mission.reconnectBattery(seed)
+      expect(mission.powered).toBe(false)
+
+      walk(mission, 'engine')
+      mission.reconnectBattery(seed)
+      mission.reconnectBattery(seed)
+      expect(mission.powered).toBe(true)
+      expect(mission.takeEvents().filter((event) => event.kind === 'reconnected')).toEqual([
+        {
+          kind: 'reconnected',
           member: 0,
         },
       ])
     })
 
-    it('should stop thrust while the helm breaker is tripped', () => {
+    it('should refuse a reconnect for a puzzle solved before the battery tripped again', () => {
+      const mission = testMission()
+      walk(mission, 'engine')
+      mission.disconnectBattery()
+      const solved = puzzleSeed(mission)
+      mission.grid.reconnect()
+      mission.disconnectBattery()
+      const fresh = puzzleSeed(mission)
+      expect(fresh).not.toBe(solved)
+
+      mission.reconnectBattery(solved)
+      expect(mission.powered).toBe(false)
+
+      mission.reconnectBattery(fresh)
+      expect(mission.powered).toBe(true)
+    })
+
+    it('should stop thrust while the battery is disconnected', () => {
       const mission = testMission()
       walk(mission, 'pilot')
       mission.setThrust('full')
-      mission.breakers.tripped.push({
-        system: 'helm',
-        puzzleSeed: 1,
-      })
+      mission.disconnectBattery()
 
       run(mission, 3)
 
       expect(mission.body.velocityX).toBe(0)
+    })
+
+    it('should give the puzzle that reconnects the battery four wires more than the crew size, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        expect(testMission(crewSize).wiresPerBreaker).toBe(crewSize + 4)
+      }
     })
   })
 
@@ -1239,8 +1329,8 @@ describe('Mission', () => {
         mission.takeTool('pump')
         mission.hull.water.damage = 30
         mission.grid.battery = 50
-        // The trim blows the tanks as the pumped boat lightens: with the helm off, only the pump could draw
-        mission.tripBreaker('helm')
+        // The trim would blow the tanks as the pumped boat lightens: with no hydraulic pressure they stay still, so only the pump could draw
+        mission.hydraulics.pressure = 0
       }
 
       pumping.hold({
@@ -1543,10 +1633,10 @@ describe('Mission', () => {
       expect(still.hydraulics.pressure - diving.hydraulics.pressure).toBeCloseTo(moved * diving.balance.hydraulicsDrainPerTonne, 1)
     })
 
-    it('should flood the tanks but not blow them while the helm has no power', () => {
+    it('should flood the tanks but not blow them while the boat has no power', () => {
       const mission = testMission()
       walk(mission, 'pilot')
-      mission.tripBreaker('helm')
+      mission.disconnectBattery()
       const startFill = mission.helm.actualBallast
 
       mission.setBallast('rise')
@@ -1582,6 +1672,8 @@ describe('Mission', () => {
               impacts.push(event.speed)
             }
           }
+          // A hit may disconnect the battery, which would stop the thrust: the crew reconnects it at once
+          mission.grid.reconnect()
         }
 
         // It rose into the overhang, then rammed the wall at full speed, yet no harder than the speed dial's top
@@ -1646,7 +1738,7 @@ describe('Mission', () => {
       expect(mission.takeEvents().some((event) => event.kind === 'mine')).toBe(true)
     })
 
-    it('should damage the hull and trip breakers in the room that hits rock hard', () => {
+    it('should damage the hull and disconnect the battery when the boat hits rock hard', () => {
       const mission = testMission()
       mission.body.y = 95
       mission.body.velocityY = 8
@@ -1654,19 +1746,37 @@ describe('Mission', () => {
       run(mission, 0.5)
 
       expect(mission.hull.strength).toBeLessThan(100)
-      expect(mission.takeEvents().some((event) => event.kind === 'collision')).toBe(true)
+      const events = mission.takeEvents()
+      const speeds = events.flatMap((event) => event.kind === 'collision' ? [event.speed] : [])
+      expect(first(speeds) * mission.balance.collisionDisconnectChancePerSpeed).toBeGreaterThanOrEqual(1)
+      expect(mission.grid.disconnectSeed).not.toBeNull()
+      expect(events.filter((event) => event.kind === 'disconnected')).toHaveLength(1)
     })
 
-    it('should turn the propeller with the thrust the hydraulics reached, and not at all while the helm has no power', () => {
+    it('should disconnect the battery on a hit by the chance its speed gives, at every crew size', () => {
+      const chance = vi.spyOn(Random.prototype, 'chance')
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const mission = testMission(crewSize)
+        mission.body.y = 95
+        mission.body.velocityY = 2
+        chance.mockClear()
+
+        run(mission, 0.5)
+
+        const speeds = mission.takeEvents().flatMap((event) => event.kind === 'collision' ? [event.speed] : [])
+        expect(speeds).toHaveLength(1)
+        expect(chance).toHaveBeenCalledWith(Math.min(1, first(speeds) * mission.balance.collisionDisconnectChancePerSpeed))
+      }
+      chance.mockRestore()
+    })
+
+    it('should turn the propeller with the thrust the hydraulics reached, and not at all while the boat has no power', () => {
       const mission = testMission()
       mission.helm.thrustNotch = 'full'
       mission.helm.actualThrust = 0.5
       expect(mission.propellerThrust).toBe(0.5)
 
-      mission.breakers.tripped.push({
-        system: 'helm',
-        puzzleSeed: 1,
-      })
+      mission.disconnectBattery()
 
       expect(mission.propellerThrust).toBe(0)
     })
@@ -1689,7 +1799,7 @@ describe('Mission', () => {
       expect(first(bumps)).toBeLessThan(mission.balance.collisionMinimumSpeed)
       expect(events.some((event) => event.kind === 'collision')).toBe(false)
       expect(mission.hull.strength).toBe(100)
-      expect(mission.breakers.tripped).toEqual([])
+      expect(mission.grid.disconnectSeed).toBeNull()
     })
 
     it('should tell of nothing for a touch of rock slower than a bump, nor for a hit, which is a collision', () => {
@@ -2305,7 +2415,7 @@ describe('Mission', () => {
   })
 
   describe('mineBlast', () => {
-    it('should damage the hull, open leaks, start a fire and trip a breaker in the room, leaving the boat where it is', () => {
+    it('should damage the hull, open leaks and start a fire in the room, leaving the boat where it is', () => {
       const mission = testMission()
 
       mission.mineBlast('control')
@@ -2314,26 +2424,39 @@ describe('Mission', () => {
       expect(mission.hull.leaks.map((leak) => leak.room)).toEqual(['control'])
       expect(mission.hull.leaks.map((leak) => leak.size)).toEqual([1])
       expect(mission.fireWatch.fires.map((fire) => fire.room)).toEqual(['control'])
-      expect(mission.breakers.trippedIn('control').length).toBe(1)
       expect(mission.body.speed).toBe(0)
       expect(mission.takeEvents().some((event) => event.kind === 'mine' && event.room === 'control')).toBe(true)
     })
-  })
 
-  describe('tripBreaker', () => {
-    it('should cut a system off and report the trip only once', () => {
-      const mission = testMission()
-
-      mission.tripBreaker('sonar')
-      mission.tripBreaker('sonar')
-
-      expect(mission.isPowered('sonar')).toBe(false)
-      expect(mission.takeEvents()).toEqual([
-        {
-          kind: 'breaker',
-          system: 'sonar',
-        },
-      ])
+    it('should disconnect the battery for about a quarter of a solo boat\'s mines and three quarters of a full crew\'s', () => {
+      for (const {
+        crewSize, share,
+      } of [
+          {
+            crewSize: 1,
+            share: 0.25,
+          },
+          {
+            crewSize: MAX_CREW,
+            share: 0.75,
+          },
+        ]) {
+        let disconnects = 0
+        const blasts = 400
+        for (let seed = 1; seed <= blasts; seed++) {
+          const mission = new Mission({
+            layout: TEST_SEA,
+            crewSize: crewSize,
+            seed: seed,
+          })
+          mission.mineBlast('control')
+          if (mission.grid.disconnectSeed !== null) {
+            disconnects++
+          }
+        }
+        expect(disconnects / blasts).toBeGreaterThan(share - 0.08)
+        expect(disconnects / blasts).toBeLessThan(share + 0.08)
+      }
     })
   })
 
@@ -2370,25 +2493,50 @@ describe('Mission', () => {
   })
 
   describe('emergencies', () => {
-    it('should list fires, leaks and tripped breakers in the rooms where they are dealt with', () => {
+    it('should list fires and leaks in the rooms where they are dealt with', () => {
       const mission = testMission()
       mission.fireWatch.ignite('engine')
       mission.hull.openLeak('mining')
-      mission.breakers.tripped.push({
-        system: 'sonar',
-        puzzleSeed: 1,
-      })
 
       expect(mission.emergencies.map((emergency) => emergency.message)).toEqual([
         'Fire in the engine room',
         'Leak in the mining room',
-        'Sonar breaker tripped',
       ])
       expect(mission.roomsWithEmergencies).toEqual(new Set([
         'engine',
         'mining',
-        'control',
       ]))
+    })
+
+    it('should list a disconnected battery as critical in the engine room, without lighting the room strip for it', () => {
+      const mission = testMission()
+      mission.hull.openLeak('mining')
+
+      mission.disconnectBattery()
+
+      expect(mission.emergencies).toContainEqual({
+        kind: 'battery',
+        severity: 'critical',
+        room: 'engine',
+        message: 'Battery disconnected',
+      })
+      expect(mission.roomsWithEmergencies).toEqual(new Set(['mining']))
+    })
+
+    it('should still light the engine room on the strip for a flat battery', () => {
+      const mission = testMission()
+      mission.grid.battery = 0
+      mission.grid.blackout = true
+
+      expect(mission.roomsWithEmergencies).toEqual(new Set(['engine']))
+      expect(mission.blocker({
+        kind: 'oxygen',
+      })).toBe('Only from maintenance')
+      mission.standIn('maintenance')
+      mission.oxygen.level = mission.balance.oxygenWarning
+      expect(mission.blocker({
+        kind: 'oxygen',
+      })).toBe('No power: the battery is flat')
     })
 
     it('should warn of low fuel in the mining room, where methane is burnt into fuel', () => {
@@ -2463,12 +2611,6 @@ describe('Mission', () => {
       expect(testMission(1).stripShowsEmergencies).toBe(true)
       expect(testMission(2).stripShowsEmergencies).toBe(false)
       expect(testMission(MAX_CREW).stripShowsEmergencies).toBe(false)
-    })
-
-    it('should give a breaker\'s reset puzzle four wires more than the crew size, at every crew size', () => {
-      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
-        expect(testMission(crewSize).wiresPerBreaker).toBe(crewSize + 4)
-      }
     })
 
     it('should let every player carry one tool at a time, whatever the crew size', () => {
@@ -3084,15 +3226,13 @@ describe('Mission', () => {
         },
       ],
       [
-        'restored',
+        'reconnected',
         (mission: Mission) => {
-          mission.breakers.tripped.push({
-            system: 'sonar',
-            puzzleSeed: 1,
-          })
+          mission.disconnectBattery()
+          placeMember(mission, 1, 'engine')
           mission.apply(1, {
-            kind: 'resetBreaker',
-            system: 'sonar',
+            kind: 'reconnectBattery',
+            seed: puzzleSeed(mission),
           })
         },
       ],
@@ -3541,10 +3681,11 @@ describe('Mission', () => {
       expect(mission.takeEvents().filter((event) => event.kind === 'ping')).toEqual([])
     })
 
-    it('should take on the host\'s fires, leaks, trips and end from its snapshot', () => {
+    it('should take on the host\'s fires, leaks, disconnect and end from its snapshot', () => {
       const mission = follower()
       const host = crewMission(2)
       host.mineBlast('engine')
+      host.disconnectBattery()
       host.end({
         kind: 'lost',
         cause: 'hull',
@@ -3552,8 +3693,28 @@ describe('Mission', () => {
       mission.restore(host.snapshot)
       expect(mission.fireWatch.fires).toEqual(host.fireWatch.fires)
       expect(mission.hull.leaks).toEqual(host.hull.leaks)
-      expect(mission.breakers.tripped).toEqual(host.breakers.tripped)
+      expect(mission.grid.disconnectSeed).toBe(host.grid.disconnectSeed)
       expect(mission.outcome).toEqual(host.outcome)
+    })
+
+    it('should take on the host\'s reconnect through the shared database, which drops nulls', async () => {
+      const mission = follower()
+      const host = crewMission(2)
+      const database = new MemoryDatabase().client('host')
+      host.disconnectBattery()
+      await database.set('state', host.snapshot)
+      mission.restore(await database.get('state') as MissionSnapshot)
+      expect(mission.powered).toBe(false)
+
+      placeMember(host, 0, 'engine')
+      host.reconnectBattery(puzzleSeed(host))
+      await database.set('state', host.snapshot)
+      const reconnected = await database.get('state') as MissionSnapshot
+      expect(reconnected.grid.disconnectSeed).toBeUndefined()
+      mission.restore(reconnected)
+
+      expect(mission.grid.disconnectSeed).toBeNull()
+      expect(mission.powered).toBe(true)
     })
   })
 })

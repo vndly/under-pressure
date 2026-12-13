@@ -76,12 +76,12 @@ const BALANCE_TABLE = {
   collisionLeakChancePerSpeed: scaled(0.08, 0.2), // chance of a leak for each m/s of impact speed
   collisionLeakFullSizeSpeed: 5, // m/s: hits at least this hard open the largest breach; softer ones a smaller one
   collisionFireSpeed: scaled(4, 2.5), // m/s: impacts at least this hard start a fire
-  collisionBreakersPerSpeed: scaled(0.25, 0.6), // breakers tripped in the hit room for each m/s of impact (rounded)
+  collisionDisconnectChancePerSpeed: scaled(0.25, 0.6), // chance for each m/s of impact speed that the hit disconnects the battery
   mineRadius: 18, // metres from a mine's centre at which it goes off
   mineHullDamage: scaled(12, 30), // hull lost to one mine
   mineShoveSpeed: 1.5, // m/s a mine's blast shoves the boat away from it
   mineLeaks: scaled(1, 2), // leaks one mine opens in the hit room (rounded), each the largest breach
-  mineBreakers: scaled(1, 3), // breakers one mine trips in the hit room (rounded)
+  mineDisconnectChance: scaled(0.25, 0.75), // chance that one mine disconnects the battery
 
   // ==== Power ====
   batteryCapacity: 100, // the most energy the battery holds; more is wasted
@@ -89,9 +89,9 @@ const BALANCE_TABLE = {
   blackoutRecovery: 3, // energy the battery needs before systems restart after running flat
   batteryWarning: 15, // energy below which the battery alarm lights
   reactorMaxOutput: 3, // energy per second at full power
-  breakerLoadLimit: scaled(12.5, 11), // energy per second all systems may draw at once before a breaker trips; a ping at full thrust while the tanks blow goes over it for every crew
-  brownoutLoadShare: 0.9, // share of the breaker limit at which the lights dip
-  overloadGraceSeconds: scaled(0.4, 0.2), // how long the load may stay above the limit before a breaker trips; shorter than a ping
+  breakerLoadLimit: scaled(3.8, 3.5), // energy per second all systems may draw at once before the battery's breaker disconnects it: any three heavy draws for a full crew, only full thrust, blowing the tanks and a held job for a solo player
+  brownoutLoad: 2.3, // energy per second at which the lights dip: above any one heavy draw with the panels, so it warns of a second
+  overloadGraceSeconds: scaled(0.4, 0.2), // how long the load may stay above the limit before the battery's breaker trips
   controlPanelDraw: 0.05, // energy per second, always
   alarmPanelDraw: 0.03, // energy per second, always
   pilotPanelDraw: 0.06, // energy per second, always
@@ -100,8 +100,7 @@ const BALANCE_TABLE = {
   holdFuelGaugeDraw: 0.01, // energy per second the mining room's fuel gauge draws, always
   thrustDraw: 1.6, // energy per second at full thrust
   blowDraw: 1.2, // energy per second while the ballast tanks are blown at full speed, less in proportion; flooding them is free
-  sonarPingEnergy: 5, // energy for one ping
-  sonarPingSeconds: 0.5, // the ping's energy is drawn over this time, which counts towards the load
+  sonarPingEnergy: 5, // energy for one ping, paid at once; it never counts towards the load
   armDraw: 1.2, // energy per second while the arm extracts
   oxygenDraw: 1.2, // energy per second while the oxygen generator runs, however low the supply
   hydraulicPumpDraw: 1, // energy per second while the hydraulic pump runs
@@ -178,8 +177,8 @@ const BALANCE_TABLE = {
   dumpSecondsPerUnit: scaled(1, 2), // seconds of holding the dump button to let one unit of cargo out of the hold
   priceFactor: scaled(1, MAX_CREW), // multiplies each resource's price: the crew's size, so each player adds a solo crew's price
 
-  // ==== Breakers ====
-  wiresPerBreaker: scaled(5, 8), // wires to match to reset a breaker: the crew size plus four (rounded)
+  // ==== Battery breaker ====
+  wiresPerBreaker: scaled(5, 8), // wires to match to reconnect the battery: the crew size plus four (rounded)
 } as const satisfies Record<string, number | Scaled>
 
 /** The balance values for one crew size, every one a plain number */
@@ -253,7 +252,7 @@ export function clampCrewSize(crewSize: number): number {
 
 /**
  * The hazards the difficulty tweak multiplies: how hard hits, depth and mines strike, how often hits and depth open
- * leaks, trip breakers and start fires, how fast air, fuel, hydraulic pressure and steam run away, and how long ore
+ * leaks, disconnect the battery and start fires, how fast air, fuel, hydraulic pressure and steam run away, and how long ore
  * and a shut-down reactor take. A repair that races a hazard (the welder and the pump against a breach, the
  * extinguisher against a fire, the vent against the steam) is left alone, and so are the breaches a mine opens, so a
  * whole crew can still save the boat from a mine.
@@ -264,9 +263,9 @@ const WORSE_WHEN_HIGHER: readonly (keyof Balance)[] = [
   'depthLeakChancePerSecond',
   'collisionDamagePerSpeed',
   'collisionLeakChancePerSpeed',
-  'collisionBreakersPerSpeed',
+  'collisionDisconnectChancePerSpeed',
   'mineHullDamage',
-  'mineBreakers',
+  'mineDisconnectChance',
   'fuelPerSecondAtFullPower',
   'pressureRiseAtFullPower',
   'scramSeconds',

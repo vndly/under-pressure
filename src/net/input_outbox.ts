@@ -17,7 +17,7 @@ const SUMMED_TURN_KINDS: readonly CrewInput['kind'][] = [
 ] // every turn counts, so they add up: the vent's by size, as it lets steam out whichever way it turns
 
 /**
- * Sends each press (a walk, a hold, a ping, a switch, a breaker reset, a tool) at once, after whatever lever, wheel or
+ * Sends each press (a walk, a hold, a ping, a switch, a battery reconnect, a tool) at once, after whatever lever, wheel or
  * chart message is waiting, so order holds. A lever or the chart mark sends its latest value and a wheel its turns added
  * up: the first at once, then at most one message per control every 100 ms. A wheel turn joins the one waiting only
  * while that is the newest message waiting, so the host, confirming by the newest number it applied, never confirms a

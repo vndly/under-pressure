@@ -45,7 +45,6 @@ export interface Ping extends Point {
 export class Sonar {
   cooldown = 0 // seconds before the sonar can ping again
   readySeconds: number // seconds the sonar has stood ready, with power and charge for a ping, since it last couldn't
-  burstSeconds = 0 // seconds left of the last ping's energy burst
   lastPing: Ping | null = null // the latest ping, for drawing its ring
   pingCount = 0 // pings sent this mission
   returns: SonarReturn[] = [] // echoes still glowing or about to light up
@@ -85,7 +84,6 @@ export class Sonar {
   ping(time: number, origin: Point, mines: readonly Point[], deposits: readonly DepositLayout[], dock: Area): void {
     this.cooldown = this.balance.sonarCooldown
     this.readySeconds = 0
-    this.burstSeconds = this.balance.sonarPingSeconds
     this.pingCount++
     this.lastPing = {
       x: origin.x,
@@ -146,7 +144,7 @@ export class Sonar {
   }
 
   /**
-   * Counts down the cooldown and burst, counts up the time stood ready once the cooldown is over, and drops faded returns.
+   * Counts down the cooldown, counts up the time stood ready once the cooldown is over, and drops faded returns.
    * The time stood ready starts over while a ping couldn't go out, as the ping button's ring is dark then.
    * @param seconds The length of the step.
    * @param time The mission time after the step.
@@ -159,7 +157,6 @@ export class Sonar {
       this.readySeconds += seconds
     }
     this.cooldown = Math.max(0, this.cooldown - seconds)
-    this.burstSeconds = Math.max(0, this.burstSeconds - seconds)
     if (this.returns.length > 0) {
       this.returns = this.returns.filter((echo) => time - echo.appearsAt < this.balance.sonarFadeSeconds)
     }

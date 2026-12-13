@@ -133,13 +133,13 @@ describe('IndicatorLamp', () => {
       props: {
         state: 'on',
         color: 'green',
-        label: 'Sonar breaker',
+        label: 'Auto',
         bare: true,
       },
     })
 
     expect(wrapper.find('.label-plate').exists()).toBe(false)
-    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Sonar breaker, on')
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Auto, on')
   })
 
   it('should read out its reading in place of its state when given one', () => {

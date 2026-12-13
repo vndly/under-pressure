@@ -6,7 +6,7 @@ import ControlLever from '@/components/controls/control_lever.vue'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import PilotStation from '@/components/rooms/pilot_station.vue'
-import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 
@@ -81,18 +81,6 @@ function reactiveMission(): Mission {
 function placePlayer(mission: Mission, room: RoomId): void {
   mission.crew.destination = room
   mission.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
-}
-
-/**
- * Trips a system's breaker.
- * @param mission The mission.
- * @param system The system cut off.
- */
-function trip(mission: Mission, system: SystemId): void {
-  mission.breakers.tripped.push({
-    system: system,
-    puzzleSeed: 1,
-  })
 }
 
 /**
@@ -226,7 +214,7 @@ describe('PilotStation', () => {
     const wrapper = mountStation(mission)
 
     mission.hydraulics.pressure = 0
-    trip(mission, 'helm')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('section[aria-label="Helm"] [aria-label="Hydraulics, off"]').classes()).toContain('is-off')
@@ -250,54 +238,68 @@ describe('PilotStation', () => {
   it('should drop the gauges to zero and darken them without power', async () => {
     const mission = reactiveMission()
     mission.body.y = mission.balance.depthLimit + 5
+    mission.body.velocityX = 3
     const wrapper = mountStation(mission)
+    expect(dialReading(wrapper, 'Speed')).toBeGreaterThan(0)
 
-    trip(mission, 'pilotPanel')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
+    expect(dialReading(wrapper, 'Speed')).toBe(0)
     expect(dialReading(wrapper, 'Depth')).toBe(0)
     expect(dialReading(wrapper, 'Tanks')).toBe(0)
     expect(wrapper.find('[aria-label="Depth limit, off"]').exists()).toBe(true)
     expect(wrapper.get('section[aria-label="Indicators"]').classes()).toContain('is-dark')
   })
 
-  it('should darken the helm while its breaker is tripped', async () => {
+  it('should darken both panels while the battery is disconnected, and light them again once it is reconnected', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
-    expect(wrapper.get('section[aria-label="Helm"]').classes()).not.toContain('is-dark')
+    const panels = () => wrapper.findAll('section.station-panel')
+    expect(panels().map((panel) => panel.attributes('aria-label'))).toEqual([
+      'Helm',
+      'Indicators',
+    ])
+    expect(panels().filter((panel) => panel.classes('is-dark'))).toHaveLength(0)
 
-    trip(mission, 'helm')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
+    expect(panels().filter((panel) => panel.classes('is-dark'))).toHaveLength(2)
 
-    expect(wrapper.get('section[aria-label="Helm"]').classes()).toContain('is-dark')
+    mission.grid.reconnect()
+    await wrapper.vm.$nextTick()
+    expect(panels().filter((panel) => panel.classes('is-dark'))).toHaveLength(0)
   })
 
-  it('should keep the levers usable, with the wires under them, while the helm breaker is tripped', async () => {
+  it('should keep the levers usable while the battery is disconnected', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
 
-    trip(mission, 'helm')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
     lever(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
+    lever(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
     await wrapper.vm.$nextTick()
 
-    const helm = wrapper.get('section[aria-label="Helm"]')
-    expect(helm.get('.station-panel-body').attributes('inert')).toBeUndefined()
-    expect(helm.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
+    expect(wrapper.get('section[aria-label="Helm"] .station-panel-body').attributes('inert')).toBeUndefined()
     expect(mission.helm.thrustNotch).toBe('full')
+    expect(mission.helm.ballastOrder).toBe('dive')
   })
 
-  it('should lay the wires over the dead gauges while the pilot gauges breaker is tripped', async () => {
+  it('should show no wires and no breaker lamp on either panel while the battery is disconnected, its controls left open', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
 
-    trip(mission, 'pilotPanel')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
-    const gauges = wrapper.get('section[aria-label="Indicators"]')
-    expect(gauges.find('[aria-label="Indicators breaker, tripped"]').exists()).toBe(true)
-    expect(gauges.get('.station-panel-body').attributes('inert')).toBeDefined()
-    expect(gauges.find('.station-panel-cover').findComponent(WirePuzzle).exists()).toBe(true)
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
+    expect(wrapper.find('.station-panel-cover').exists()).toBe(false)
+    expect(wrapper.find('.station-panel-foot').exists()).toBe(false)
+    expect(wrapper.find('[aria-label*="breaker"], [aria-label*="Breaker"]').exists()).toBe(false)
+    for (const body of wrapper.findAll('.station-panel-body')) {
+      expect(body.attributes('inert')).toBeUndefined()
+    }
   })
 
   describe('crewmates', () => {

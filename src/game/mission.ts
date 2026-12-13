@@ -2,17 +2,12 @@
  * One mission from start to finish: every system aboard, the seabed, and the rules that tie them together.
  */
 import {resolveBalance, RESOURCE_BALANCE, SONAR_SCOPE_RANGES, TOOL_WALK_FACTORS, type Balance} from '@/game/balance'
-import {BreakerBox} from '@/game/breaker_box'
 import {CargoHold} from '@/game/cargo_hold'
 import {RESOURCE_NAMES,
   ROOM_IN_SENTENCE,
   ROOMS_BOW_TO_STERN,
-  SYSTEM_NAMES,
-  SYSTEM_ROOMS,
-  SYSTEMS,
   type ResourceKind,
   type RoomId,
-  type SystemId,
   type ToolId} from '@/game/catalog'
 import {INPUT_CONTROLS, type ControlId, type ControlTouch, type CrewInput} from '@/game/crew_input'
 import {CrewMember} from '@/game/crew_member'
@@ -68,8 +63,7 @@ export type MissionEvent =
   | {kind: 'mine',
     room: RoomId}
   | {kind: 'burst'}
-  | {kind: 'breaker',
-    system: SystemId}
+  | {kind: 'disconnected'} // the battery's breaker opened
   | {kind: 'leak',
     room: RoomId}
   | {kind: 'fire',
@@ -108,8 +102,7 @@ export type MissionEvent =
   | {kind: 'returned',
     tool: ToolId,
     member?: number}
-  | {kind: 'restored',
-    system: SystemId,
+  | {kind: 'reconnected', // the battery's breaker closed again
     member?: number}
   | {kind: 'ended',
     outcome: MissionOutcome}
@@ -118,7 +111,6 @@ export type MissionEvent =
 export type EmergencyKind =
   | 'fire'
   | 'leak'
-  | 'breaker'
   | 'shutdown'
   | 'pressure'
   | 'depth'
@@ -187,6 +179,7 @@ export interface MissionOptions {
 export class Mission {
   static readonly STEP_SECONDS = 1 / 30 // the simulation's fixed step
   static readonly PUMP_STROKE_SECONDS = 1 // the pump sounds once per stroke, this often while it is held
+  static readonly DISCONNECTED_MESSAGE = 'Battery disconnected' // what the status panel says while the battery's breaker is open
   readonly balance: Balance // the values for this crew size
   readonly crewSize: number // how many players the balance is set for
   readonly map: MissionMap // the seabed
@@ -197,7 +190,6 @@ export class Mission {
   onLocalInput: ((input: CrewInput) => void) | null = null // told of every action this computer's player takes
   touches: Partial<Record<ControlId, ControlTouch>> = {} // whose hand last worked each lever, wheel and switch
   grid: PowerGrid // battery and load
-  breakers = new BreakerBox() // tripped breakers
   reactor: Reactor // power, fuel and steam pressure
   oxygen: OxygenSupply // the air
   hydraulics: Hydraulics // pressure for the helm
@@ -211,6 +203,7 @@ export class Mission {
   mines: Mine[] // every mine in the water
   extractSeconds = 0 // work done on the deposit the arm is on
   extractDepositId: number | null = null // the deposit the arm is on
+  extraLoad = 0 // dev drawer only: energy per second added to the draw while the boat has power, to try the breaker; never sent to crewmates
   chartMark: Point // the crew's one pencil mark on the paper chart: where they think the boat is
   outcome: MissionOutcome | null = null // set once the mission is over
   private events: MissionEvent[] = [] // what happened since the screens last asked
@@ -336,9 +329,9 @@ export class Mission {
     return this.weights.total
   }
 
-  /** The thrust that reaches the propeller, from -1 (full astern) to 1 (full ahead): none while the helm has no power */
+  /** The thrust that reaches the propeller, from -1 (full astern) to 1 (full ahead): none while the boat has no power */
   get propellerThrust(): number {
-    return this.isPowered('helm') ? this.helm.actualThrust : 0
+    return this.powered ? this.helm.actualThrust : 0
   }
 
   /** Whether the boat is slow enough for the arm to work */
@@ -370,7 +363,7 @@ export class Mission {
     return Math.min(1, Math.max(0, 1 - this.oxygen.level / this.balance.oxygenWarning))
   }
 
-  /** How many wires a breaker's reset puzzle has */
+  /** How many wires the puzzle that reconnects the battery has */
   get wiresPerBreaker(): number {
     return Math.round(this.balance.wiresPerBreaker)
   }
@@ -454,6 +447,9 @@ export class Mission {
         list.push(this.emergency('water', 'warning', room, `Water in ${ROOM_IN_SENTENCE[room]}`))
       }
     }
+    if (this.grid.disconnectSeed !== null) {
+      list.push(this.emergency('battery', 'critical', 'engine', Mission.DISCONNECTED_MESSAGE))
+    }
     if (this.grid.blackout) {
       list.push(this.emergency('battery', 'critical', 'engine', 'Battery flat: every system is off'))
     } else if (this.grid.battery < this.balance.batteryWarning) {
@@ -468,28 +464,19 @@ export class Mission {
     if (this.depthState === 'near') {
       list.push(this.emergency('depth', 'warning', 'pilot', 'Near the depth limit'))
     }
-    for (const breaker of this.breakers.tripped) {
-      list.push({
-        kind: 'breaker',
-        severity: 'critical',
-        room: SYSTEM_ROOMS[breaker.system],
-        message: `${SYSTEM_NAMES[breaker.system]} breaker tripped`,
-      })
-    }
     return list
   }
 
-  /** Rooms with at least one emergency */
+  /** Rooms with at least one emergency, but for the disconnected battery, which the wires on the Battery panel alone tell of */
   get roomsWithEmergencies(): Set<RoomId> {
-    return new Set(this.emergencies.map((emergency) => emergency.room))
+    return new Set(this.emergencies
+      .filter((emergency) => emergency.message !== Mission.DISCONNECTED_MESSAGE)
+      .map((emergency) => emergency.room))
   }
 
-  /**
-   * Whether a system has power: its breaker is closed and the battery isn't flat.
-   * @param system The system to check.
-   */
-  isPowered(system: SystemId): boolean {
-    return this.grid.live && this.breakers.isOn(system)
+  /** Whether the boat's systems have power: the battery is connected and not flat */
+  get powered(): boolean {
+    return this.grid.live
   }
 
   /**
@@ -511,10 +498,10 @@ export class Mission {
     }
     switch (action.kind) {
       case 'oxygen':
-        return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker('oxygenGenerator')
+        return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker
           ?? (this.oxygen.level >= this.balance.oxygenCapacity ? 'The supply is full' : null)
       case 'hydraulics':
-        return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker('hydraulicPump')
+        return Mission.roomBlocker(member, 'maintenance') ?? this.powerBlocker
           ?? (this.hydraulics.pressure >= this.balance.hydraulicsCapacity ? 'The pressure is full' : null)
       case 'pump': {
         const room = member.room
@@ -553,7 +540,7 @@ export class Mission {
         if (deposit === undefined || deposit.extracted) {
           return 'Already taken'
         }
-        return Mission.roomBlocker(member, 'mining') ?? this.powerBlocker('miningArm')
+        return Mission.roomBlocker(member, 'mining') ?? this.powerBlocker
           ?? (this.distanceTo(deposit) > this.balance.armReach ? 'Out of reach' : null)
           ?? (this.steady ? null : 'Too fast to mine')
           ?? (this.cargo.fits(deposit.resource, this.balance.cargoCapacity) ? null : 'The hold is full')
@@ -754,14 +741,13 @@ export class Mission {
           y: Math.min(this.map.height, Math.max(0, input.point.y)),
         }
         return true
-      case 'resetBreaker':
-        if (!Mission.isIn(member, SYSTEM_ROOMS[input.system]) || this.breakers.isOn(input.system)) {
+      case 'reconnectBattery':
+        if (!Mission.isIn(member, 'engine') || this.grid.disconnectSeed !== input.seed) {
           return false
         }
-        this.breakers.reset(input.system)
+        this.grid.reconnect()
         this.events.push({
-          kind: 'restored',
-          system: input.system,
+          kind: 'reconnected',
           member: index,
         })
         return true
@@ -938,13 +924,14 @@ export class Mission {
   }
 
   /**
-   * Resets a tripped breaker once its wires are matched; the player must be in the breaker's room.
-   * @param system The system to restore.
+   * Reconnects the battery once the wires on the Battery panel are matched; the player must be in the engine room, and
+   * the battery still disconnected with the puzzle they solved.
+   * @param seed The seed of the wire puzzle solved.
    */
-  resetBreaker(system: SystemId): void {
+  reconnectBattery(seed: number): void {
     this.actLocally({
-      kind: 'resetBreaker',
-      system: system,
+      kind: 'reconnectBattery',
+      seed: seed,
     })
   }
 
@@ -996,7 +983,7 @@ export class Mission {
    * @param member The index of the crew member who pressed the button; left out when the Auto switch sends it.
    */
   private sendPing(member?: number): boolean {
-    if (!this.isPowered('sonar') || !this.sonar.ready) {
+    if (!this.powered || !this.sonar.ready) {
       return false
     }
     if (!this.grid.spend(this.balance.sonarPingEnergy)) {
@@ -1049,8 +1036,8 @@ export class Mission {
         load: this.grid.load,
         wasted: this.grid.wasted,
         overloadSeconds: this.grid.overloadSeconds,
+        disconnectSeed: this.grid.disconnectSeed,
       },
-      tripped: copy(this.breakers.tripped),
       reactor: {
         power: this.reactor.power,
         fuel: this.reactor.fuel,
@@ -1086,7 +1073,6 @@ export class Mission {
       },
       sonar: {
         cooldown: this.sonar.cooldown,
-        burstSeconds: this.sonar.burstSeconds,
         lastPing: copy(this.sonar.lastPing),
         pingCount: this.sonar.pingCount,
         returns: copy(this.sonar.returns),
@@ -1129,7 +1115,8 @@ export class Mission {
     this.crewMembers.length = state.crew.length
     this.touches = state.touches ?? {}
     Object.assign(this.grid, state.grid)
-    this.breakers.tripped = state.tripped ?? []
+    // The shared database drops nulls, so a connected battery comes without a puzzle seed
+    this.grid.disconnectSeed = state.grid.disconnectSeed ?? null
     Object.assign(this.reactor, state.reactor)
     this.oxygen.level = state.oxygen
     this.hydraulics.pressure = state.hydraulics
@@ -1145,7 +1132,6 @@ export class Mission {
     this.fireWatch.smoke = state.fireWatch.smoke
     this.fireWatch.nextFireId = state.fireWatch.nextFireId
     this.sonar.cooldown = state.sonar.cooldown
-    this.sonar.burstSeconds = state.sonar.burstSeconds
     this.sonar.lastPing = state.sonar.lastPing ?? null
     this.sonar.pingCount = state.sonar.pingCount
     this.sonar.returns = state.sonar.returns ?? []
@@ -1182,7 +1168,7 @@ export class Mission {
       this.walk(member, timeBefore, seconds)
     }
 
-    // Steady draws, and the systems drawing beyond their idle needs, which a breaker trip can hit
+    // Steady draws: the panels always on, the thrust, the tanks blowing and the held jobs that run on the boat's power
     const jobs = this.crewMembers.flatMap((member) => {
       const action = this.workingFor(member)
       return action === null
@@ -1202,32 +1188,16 @@ export class Mission {
       displacement: before.displacement,
     }, {
       leverRate: this.hydraulics.leverRate,
-      canBlow: this.isPowered('helm'),
+      canBlow: this.powered,
     })
     // Blowing the tanks takes power, the harder the more; flooding them only opens their vents
-    const blowing = helmStep.blowShare > 0
     const thrust = this.propellerThrust
     let draw = Math.abs(thrust) * this.balance.thrustDraw + helmStep.blowShare * this.balance.blowDraw
-    const busy: SystemId[] = thrust !== 0 || blowing ? ['helm'] : []
-    for (const [
-      system,
-      idleDraw,
-    ] of this.idleDraws) {
-      if (this.isPowered(system)) {
-        draw += idleDraw
-      }
+    if (this.powered) {
+      draw += this.idleDraw + this.extraLoad
     }
     for (const job of jobs) {
       draw += this.actionDraw(job.action)
-      const system = Mission.actionSystem(job.action)
-      if (system !== null && !busy.includes(system)) {
-        busy.push(system)
-      }
-    }
-    let burst = 0
-    if (this.sonar.burstSeconds > 0) {
-      burst += this.balance.sonarPingEnergy / this.balance.sonarPingSeconds
-      busy.push('sonar')
     }
 
     // A computer without authority leaves everything chance decides, and the mission's end, to the host's
@@ -1238,16 +1208,12 @@ export class Mission {
       this.startFire('engine')
       this.openLeak('engine', this.balance.burstLeakSize)
     }
-    if (this.grid.step(seconds, this.reactor.output, draw, burst) && this.authority) {
-      const system = this.random.pick(busy.filter((candidate) => this.breakers.isOn(candidate)))
-        ?? this.random.pick(SYSTEMS.filter((candidate) => this.breakers.isOn(candidate)))
-      if (system !== undefined) {
-        this.tripBreaker(system)
-      }
+    if (this.grid.step(seconds, this.reactor.output, draw) && this.authority) {
+      this.disconnectBattery()
     }
-    // Jobs done by hand go on through a blackout; anything on a breaker needs the battery
+    // Jobs done by hand go on through a blackout; anything on the boat's power needs the battery
     for (const job of jobs) {
-      if (Mission.actionSystem(job.action) === null || this.grid.live) {
+      if (!Mission.needsPower(job.action) || this.grid.live) {
         this.work(job.member, job.action, seconds)
       }
     }
@@ -1284,7 +1250,7 @@ export class Mission {
     }
     this.oxygen.step(seconds, this.fireWatch.totalSize)
     this.hydraulics.step(seconds, helmStep.thrustMoved, helmStep.tonnesMoved)
-    this.sonar.step(seconds, this.time, this.isPowered('sonar') && this.grid.battery >= this.balance.sonarPingEnergy)
+    this.sonar.step(seconds, this.time, this.powered && this.grid.battery >= this.balance.sonarPingEnergy)
     // Thrown up, the Auto switch pings once the sonar has stood ready a moment, while anyone stands in the control room, as by hand
     if (this.authority && this.sonar.auto && this.sonar.autoDue && this.crewMembers.some((member) => Mission.isIn(member, 'control'))) {
       this.sendPing()
@@ -1294,46 +1260,14 @@ export class Mission {
     }
   }
 
-  /** What each always-on system draws per second */
-  private get idleDraws(): [SystemId, number][] {
-    return [
-      [
-        'controlPanel',
-        this.balance.controlPanelDraw,
-      ],
-      [
-        'alarmPanel',
-        this.balance.alarmPanelDraw,
-      ],
-      [
-        'pilotPanel',
-        this.balance.pilotPanelDraw,
-      ],
-      [
-        'holdFuelGauge',
-        this.balance.holdFuelGaugeDraw,
-      ],
-      [
-        'damageBoard',
-        this.balance.damageBoardDraw,
-      ],
-      [
-        'reactorGauges',
-        this.balance.engineGaugeDraw,
-      ],
-      [
-        'steamGauges',
-        this.balance.engineGaugeDraw,
-      ],
-      [
-        'fuelGauges',
-        this.balance.engineGaugeDraw,
-      ],
-      [
-        'batteryGauges',
-        this.balance.engineGaugeDraw,
-      ],
-    ]
+  /** What the panels and gauges that are always on draw per second, together */
+  private get idleDraw(): number {
+    return this.balance.controlPanelDraw
+      + this.balance.alarmPanelDraw
+      + this.balance.pilotPanelDraw
+      + this.balance.holdFuelGaugeDraw
+      + this.balance.damageBoardDraw
+      + 4 * this.balance.engineGaugeDraw
   }
 
   /**
@@ -1358,23 +1292,21 @@ export class Mission {
   }
 
   /**
-   * The system a held action runs on, or null for one that needs no power from the boat: done by hand, or welding on the welder's own battery.
+   * Whether a held action runs on the boat's power, rather than by hand or, welding, on the welder's own battery.
    * @param action The action.
    */
-  private static actionSystem(action: HeldAction): SystemId | null {
+  private static needsPower(action: HeldAction): boolean {
     switch (action.kind) {
       case 'oxygen':
-        return 'oxygenGenerator'
       case 'hydraulics':
-        return 'hydraulicPump'
       case 'extract':
-        return 'miningArm'
+        return true
       case 'weld':
       case 'burn':
       case 'dump':
       case 'extinguish':
       case 'pump':
-        return null
+        return false
     }
   }
 
@@ -1584,8 +1516,8 @@ export class Mission {
   }
 
   /**
-   * Applies a hit against rock: hull damage, maybe a leak as large as the hit is hard, maybe a fire, and tripped
-   * breakers in the room that hit.
+   * Applies a hit against rock: hull damage, maybe a leak as large as the hit is hard, maybe a fire, and maybe, the
+   * likelier the harder the hit, a disconnected battery.
    * @param collision The hit.
    */
   private collide(collision: Collision): void {
@@ -1603,7 +1535,9 @@ export class Mission {
     if (speed >= this.balance.collisionFireSpeed) {
       this.startFire(room)
     }
-    this.tripBreakersIn(room, Math.round(speed * this.balance.collisionBreakersPerSpeed))
+    if (this.random.chance(Math.min(1, speed * this.balance.collisionDisconnectChancePerSpeed))) {
+      this.disconnectBattery()
+    }
   }
 
   /**
@@ -1631,8 +1565,8 @@ export class Mission {
   }
 
   /**
-   * Applies a mine's blast against one room: hull damage, leaks (each the largest breach), a fire and tripped
-   * breakers there.
+   * Applies a mine's blast against one room: hull damage, leaks (each the largest breach), a fire, and maybe a
+   * disconnected battery.
    * @param room The room nearest the mine.
    */
   mineBlast(room: RoomId): void {
@@ -1645,7 +1579,9 @@ export class Mission {
       this.openLeak(room, 1)
     }
     this.startFire(room)
-    this.tripBreakersIn(room, Math.round(this.balance.mineBreakers))
+    if (this.random.chance(Math.min(1, this.balance.mineDisconnectChance))) {
+      this.disconnectBattery()
+    }
   }
 
   /**
@@ -1691,31 +1627,17 @@ export class Mission {
   }
 
   /**
-   * Trips a breaker and reports it.
-   * @param system The system cut off.
+   * Opens the battery's breaker, cutting every system off until someone in the engine room matches its wires, and
+   * reports it. Does nothing while it is already open.
    */
-  tripBreaker(system: SystemId): void {
-    if (this.breakers.trip(system, this.random)) {
-      this.events.push({
-        kind: 'breaker',
-        system: system,
-      })
+  disconnectBattery(): void {
+    if (this.grid.disconnectSeed !== null) {
+      return
     }
-  }
-
-  /**
-   * Trips some of the closed breakers in a room, picked at random.
-   * @param room The room that was hit.
-   * @param count How many breakers to trip.
-   */
-  private tripBreakersIn(room: RoomId, count: number): void {
-    for (let i = 0; i < count; i++) {
-      const system = this.random.pick(SYSTEMS.filter((candidate) => SYSTEM_ROOMS[candidate] === room && this.breakers.isOn(candidate)))
-      if (system === undefined) {
-        return
-      }
-      this.tripBreaker(system)
-    }
+    this.grid.disconnect(this.random.integer(1, 1_000_000))
+    this.events.push({
+      kind: 'disconnected',
+    })
   }
 
   /**
@@ -1761,13 +1683,10 @@ export class Mission {
     return member.room === room ? null : `Only from ${ROOM_IN_SENTENCE[room]}`
   }
 
-  /**
-   * Why a system can't run, or null when it has power.
-   * @param system The system.
-   */
-  private powerBlocker(system: SystemId): string | null {
-    if (!this.breakers.isOn(system)) {
-      return `${SYSTEM_NAMES[system]} breaker tripped`
+  /** Why a system on the boat's power can't run, or null when it has power */
+  private get powerBlocker(): string | null {
+    if (this.grid.disconnectSeed !== null) {
+      return 'No power: the battery is disconnected'
     }
     return this.grid.live ? null : 'No power: the battery is flat'
   }
@@ -1782,7 +1701,7 @@ export class Mission {
   }
 
   /**
-   * An emergency that isn't tied to one leak, fire or breaker.
+   * An emergency that isn't tied to one leak or fire.
    * @param kind The kind of trouble.
    * @param severity How bad it is.
    * @param room Where it is dealt with.

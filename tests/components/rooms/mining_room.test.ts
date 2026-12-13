@@ -273,10 +273,7 @@ describe('MiningRoom', () => {
       'In reach, off',
     ]
 
-    mission.breakers.tripped.push({
-      system: 'miningArm',
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('section[aria-label="Robotic arm"]').classes()).toContain('is-dark')
@@ -284,7 +281,7 @@ describe('MiningRoom', () => {
     expect(holdButton(wrapper, 'Extract').props('disabled')).toBe(true)
     expect(wrapper.find('.room-note').exists()).toBe(false)
 
-    mission.breakers.tripped = []
+    mission.grid.reconnect()
     mission.grid.blackout = true
     await wrapper.vm.$nextTick()
 
@@ -298,14 +295,11 @@ describe('MiningRoom', () => {
     const wrapper = mountRoom(mission)
     expect(wrapper.find('[aria-label="Steady, on"]').exists()).toBe(true)
 
-    mission.breakers.tripped.push({
-      system: 'miningArm',
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[aria-label="Steady, off"]').exists()).toBe(true)
 
-    mission.breakers.tripped = []
+    mission.grid.reconnect()
     mission.grid.blackout = true
     await wrapper.vm.$nextTick()
     expect(wrapper.find('[aria-label="Steady, off"]').exists()).toBe(true)
@@ -456,26 +450,29 @@ describe('MiningRoom', () => {
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(true)
   })
 
-  it('should read zero on the fuel gauge and dim its panel while its breaker is tripped, leaving the burn button working by hand over the wires', async () => {
+  it('should read zero on the fuel gauge and dim the arm and fuel panels while the battery is disconnected, leaving the burn and dump buttons working by hand with no wires', async () => {
     const mission = reactiveMission()
     placePlayer(mission, 'mining')
     mission.reactor.fuel = 50
     mission.cargo.units.methane = 1
     const wrapper = mountRoom(mission)
 
-    mission.breakers.tripped.push({
-      system: 'holdFuelGauge',
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     const fuel = wrapper.get('section[aria-label="Fuel"]')
     expect(dialReading(wrapper, 'Fuel')).toBe(0)
     expect(fuel.classes('is-dark')).toBe(true)
-    expect(fuel.get('.station-panel-body').attributes('inert')).toBeUndefined()
-    expect(fuel.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
+    expect(wrapper.get('section[aria-label="Robotic arm"]').classes('is-dark')).toBe(true)
+    expect(wrapper.get('section[aria-label="Cargo hold"]').classes('is-dark')).toBe(false)
+    for (const body of wrapper.findAll('.station-panel-body')) {
+      expect(body.attributes('inert')).toBeUndefined()
+    }
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
+    expect(wrapper.find('.station-panel-foot').exists()).toBe(false)
+    expect(wrapper.find('[aria-label*="breaker"], [aria-label*="Breaker"]').exists()).toBe(false)
     expect(holdButton(wrapper, 'Burn methane').props('disabled')).toBe(false)
-    expect(wrapper.get('section[aria-label="Robotic arm"]').classes('is-dark')).toBe(false)
+    expect(holdButton(wrapper, 'Dump methane').props('disabled')).toBe(false)
   })
 
   it('should dim the fuel panel in a blackout, leaving the burn and dump buttons working by hand', async () => {

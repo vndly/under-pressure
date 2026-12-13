@@ -49,8 +49,7 @@ const EVENTS: MissionEvent[] = [
     kind: 'burst',
   },
   {
-    kind: 'breaker',
-    system: 'sonar',
+    kind: 'disconnected',
   },
   {
     kind: 'leak',
@@ -114,8 +113,7 @@ const EVENTS: MissionEvent[] = [
     tool: 'pump',
   },
   {
-    kind: 'restored',
-    system: 'sonar',
+    kind: 'reconnected',
   },
   {
     kind: 'ended',

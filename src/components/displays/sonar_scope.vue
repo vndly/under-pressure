@@ -379,7 +379,7 @@ function draw(): void {
   ctx.fill()
   ctx.clip()
 
-  if (mission.isPowered('sonar')) {
+  if (mission.powered) {
     // Range rings and crosshair: distances from the boat
     ctx.strokeStyle = phosphor
     ctx.globalAlpha = 0.14

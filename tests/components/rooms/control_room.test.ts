@@ -8,7 +8,7 @@ import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import ControlRoom from '@/components/rooms/control_room.vue'
 import type {Balance} from '@/game/balance'
-import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 
@@ -80,18 +80,6 @@ function reactiveMission(): Mission {
 function placePlayer(mission: Mission, room: RoomId): void {
   mission.crew.destination = room
   mission.crew.position = ROOMS_BOW_TO_STERN.indexOf(room)
-}
-
-/**
- * Trips a system's breaker.
- * @param mission The mission.
- * @param system The system cut off.
- */
-function trip(mission: Mission, system: SystemId): void {
-  mission.breakers.tripped.push({
-    system: system,
-    puzzleSeed: 1,
-  })
 }
 
 /**
@@ -291,7 +279,7 @@ describe('ControlRoom', () => {
     await pingButton(wrapper).trigger('click')
     runFor(mission, 0.5)
 
-    trip(mission, 'sonar')
+    mission.disconnectBattery()
     runFor(mission, 1.5)
     await wrapper.vm.$nextTick()
 
@@ -312,34 +300,53 @@ describe('ControlRoom', () => {
     expect(litPingLamps(wrapper)).toBe(0)
   })
 
-  it('should show a breaker lamp on each of its powered panels, and none on the paper chart', () => {
-    const wrapper = mountRoom(reactiveMission())
+  it('should show no breaker lamp and no wires on any of its panels, connected or not: the battery\'s breaker is in the engine room', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.find('[aria-label*="breaker" i]').exists()).toBe(false)
 
-    expect(wrapper.get('section[aria-label="Chart"]').find('[aria-label$="breaker, on"]').exists()).toBe(false)
-    expect(wrapper.find('section[aria-label="Sonar"] [aria-label="Sonar breaker, on"]').exists()).toBe(true)
-    expect(wrapper.find('section[aria-label="Indicators"] [aria-label="Indicators breaker, on"]').exists()).toBe(true)
-    expect(wrapper.find('section[aria-label="Alarms"] [aria-label="Alarms breaker, on"]').exists()).toBe(true)
+    mission.disconnectBattery()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.find('[aria-label*="breaker" i]').exists()).toBe(false)
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
   })
 
-  it('should not ping and should go dark, offering the wires on the sonar, while its breaker is tripped', async () => {
+  it('should not ping and should dim the sonar while the battery is disconnected, and ping again once it is reconnected', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    trip(mission, 'sonar')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     const sonar = wrapper.get('section[aria-label="Sonar"]')
     expect(pingButton(wrapper).attributes('disabled')).toBeDefined()
+    expect(litPingLamps(wrapper)).toBe(0)
     expect(sonar.classes()).toContain('is-dark')
-    expect(sonar.find('[aria-label="Sonar breaker, tripped"]').exists()).toBe(true)
-    expect(sonar.findComponent(WirePuzzle).exists()).toBe(true)
+    await pingButton(wrapper).trigger('click')
+    expect(mission.sonar.lastPing).toBeNull()
+
+    mission.grid.reconnect()
+    await wrapper.vm.$nextTick()
+
+    expect(sonar.classes()).not.toContain('is-dark')
+    expect(litPingLamps(wrapper)).toBe(12)
+    await pingButton(wrapper).trigger('click')
+    expect(mission.sonar.lastPing).not.toBeNull()
   })
 
-  it('should keep the paper chart lit and readable in a blackout, as it needs no power', async () => {
+  it.each([
+    'in a blackout',
+    'while the battery is disconnected',
+  ])('should keep the paper chart lit and readable %s, as it needs no power', async (cut) => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    mission.grid.blackout = true
+    if (cut === 'in a blackout') {
+      mission.grid.blackout = true
+    } else {
+      mission.disconnectBattery()
+    }
     await wrapper.vm.$nextTick()
 
     const chart = wrapper.get('section[aria-label="Chart"]')
@@ -465,7 +472,6 @@ describe('ControlRoom', () => {
       'Fire, clear',
       'Leak, clear',
       'Flooding, clear',
-      'Breaker, clear',
       'Depth, clear',
       'Engine, clear',
       'Steam, clear',
@@ -492,14 +498,20 @@ describe('ControlRoom', () => {
     expect(wrapper.get('.control-alarms [aria-label="Oxygen, warning"]').classes()).toContain('is-on')
   })
 
-  it('should flash the breaker alarm for a breaker tripped in any room', async () => {
+  it('should carry no Breaker lamp, a disconnected battery being a critical battery emergency', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    trip(mission, 'damageBoard')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
-    expect(soundingAlarms(wrapper)).toEqual(['Breaker, alarm'])
+    expect(mission.emergencies).toContainEqual({
+      kind: 'battery',
+      severity: 'critical',
+      room: 'engine',
+      message: Mission.DISCONNECTED_MESSAGE,
+    })
+    expect(alarmLamps(wrapper).some((name) => name.startsWith('Breaker'))).toBe(false)
   })
 
   it('should say nothing in words on the status panel, whatever is wrong: the alarm lamps beside it say it', async () => {
@@ -522,41 +534,35 @@ describe('ControlRoom', () => {
     expect(panel.text()).not.toContain('Engine shut down')
   })
 
-  it('should zero the gauges while the status panel has no power, leaving the alarm lamps lit', async () => {
+  it('should dim the status panel and zero its gauges while the battery is disconnected', async () => {
     const mission = reactiveMission()
-    mission.fireWatch.ignite('engine')
-    mission.oxygen.level = mission.balance.oxygenWarning - 1
+    mission.hull.strength = 72
     const wrapper = mountRoom(mission)
+    expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
 
-    trip(mission, 'controlPanel')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
+    expect(mission.grid.battery).toBeGreaterThan(0)
     expect(dialReading(wrapper, 'Battery')).toBe(0)
+    expect(dialReading(wrapper, 'Hull')).toBe(0)
     expect(wrapper.get('section[aria-label="Indicators"]').classes()).toContain('is-dark')
-    expect(soundingAlarms(wrapper)).toEqual([
-      'Fire, alarm',
-      'Breaker, alarm',
-      'Oxygen, warning',
-    ])
-    expect(wrapper.get('section[aria-label="Alarms"]').classes()).not.toContain('is-dark')
   })
 
-  it('should turn every alarm lamp off, offering the wires on the alarm panel, while its breaker is tripped', async () => {
+  it('should dim the alarm panel and turn every alarm lamp off, offering no wires, while the battery is disconnected', async () => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
     mission.oxygen.level = mission.balance.oxygenWarning - 1
     const wrapper = mountRoom(mission)
 
-    trip(mission, 'alarmPanel')
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     const alarmPanel = wrapper.get('section[aria-label="Alarms"]')
-    expect(alarmLamps(wrapper)).toHaveLength(11)
+    expect(alarmLamps(wrapper)).toHaveLength(10)
     expect(alarmLamps(wrapper).every((name) => name.endsWith(', off'))).toBe(true)
     expect(alarmPanel.classes()).toContain('is-dark')
-    expect(alarmPanel.find('[aria-label="Alarms breaker, tripped"]').exists()).toBe(true)
-    expect(alarmPanel.findComponent(WirePuzzle).exists()).toBe(true)
-    expect(dialReading(wrapper, 'Battery')).toBeGreaterThan(0)
+    expect(alarmPanel.findComponent(WirePuzzle).exists()).toBe(false)
   })
 
   it('should not offer a ping the battery cannot pay for', async () => {

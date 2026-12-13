@@ -56,26 +56,27 @@ function weightLine(wrapper: ReturnType<typeof mountPanel>, id: string): string[
 }
 
 describe('DevPanel', () => {
-  it('should trip a breaker, then reset every breaker', async () => {
+  it('should disconnect the battery, then reconnect it, each button disabled while its action would do nothing', async () => {
     const mission = reactiveMission()
     const wrapper = mountPanel(mission)
 
-    await button(wrapper, 'Trip the Sonar breaker').trigger('click')
-    expect(mission.breakers.isOn('sonar')).toBe(false)
-    expect(button(wrapper, 'Trip the Sonar breaker').attributes('disabled')).toBeDefined()
+    expect(button(wrapper, 'Disconnect battery').attributes('disabled')).toBeUndefined()
+    expect(button(wrapper, 'Disconnect battery').classes()).not.toContain('is-tripped')
+    expect(button(wrapper, 'Reconnect battery').attributes('disabled')).toBeDefined()
 
-    await button(wrapper, 'Reset all breakers').trigger('click')
-    expect(mission.breakers.tripped).toEqual([])
-  })
+    await button(wrapper, 'Disconnect battery').trigger('click')
+    expect(mission.grid.disconnectSeed).not.toBeNull()
+    expect(mission.powered).toBe(false)
+    expect(button(wrapper, 'Disconnect battery').attributes('disabled')).toBeDefined()
+    expect(button(wrapper, 'Disconnect battery').classes()).toContain('is-tripped')
+    expect(button(wrapper, 'Reconnect battery').attributes('disabled')).toBeUndefined()
 
-  it('should tell apart two breakers whose systems share a name by their rooms', async () => {
-    const mission = reactiveMission()
-    const wrapper = mountPanel(mission)
-
-    await button(wrapper, 'Trip the Indicators breaker in the control room').trigger('click')
-    expect(mission.breakers.isOn('controlPanel')).toBe(false)
-    expect(mission.breakers.isOn('pilotPanel')).toBe(true)
-    expect(button(wrapper, 'Trip the Indicators breaker in the pilot station').text()).toBe('Indicators (Pilot station)')
+    await button(wrapper, 'Reconnect battery').trigger('click')
+    expect(mission.grid.disconnectSeed).toBeNull()
+    expect(mission.powered).toBe(true)
+    expect(button(wrapper, 'Disconnect battery').attributes('disabled')).toBeUndefined()
+    expect(button(wrapper, 'Disconnect battery').classes()).not.toContain('is-tripped')
+    expect(button(wrapper, 'Reconnect battery').attributes('disabled')).toBeDefined()
   })
 
   it('should start a fire and open a leak in a room, then put them out and seal them', async () => {
@@ -111,6 +112,21 @@ describe('DevPanel', () => {
 
     expect(mission.body.depth).toBe(300)
     expect(wrapper.get('output[for="dev-level-depth"]').text()).toBe('300 m')
+  })
+
+  it('should set the extra load from its slider in tenths of a kW, up to the Load dial\'s top', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountPanel(mission)
+    const slider = wrapper.get('#dev-level-load')
+    expect(slider.attributes('step')).toBe('0.1')
+    expect(slider.attributes('max')).toBe(String(Math.ceil(mission.balance.breakerLoadLimit / 4) * 4 + 4))
+    expect(wrapper.get('output[for="dev-level-load"]').text()).toBe('0.0 kW')
+
+    await slider.setValue('2.4')
+
+    expect(mission.extraLoad).toBeCloseTo(2.4)
+    expect(wrapper.get('output[for="dev-level-load"]').text()).toBe('2.4 kW')
+    expect(wrapper.get('label[for="dev-level-load"]').text()).toBe('Extra load')
   })
 
   it('should leave the boat at the depth its slider set, the trim holding it there on Level', async () => {

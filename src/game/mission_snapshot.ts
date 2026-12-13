@@ -8,7 +8,6 @@ import type {HeldAction, MissionOutcome} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
 import type {Fire} from '@/game/fire_watch'
 import type {BallastOrder, ThrustNotch} from '@/game/helm'
-import type {TrippedBreaker} from '@/game/breaker_box'
 import type {Leak} from '@/game/hull'
 import type {Ping, SonarReturn} from '@/game/sonar'
 
@@ -38,8 +37,8 @@ export interface MissionSnapshot {
     load: number,
     wasted: number,
     overloadSeconds: number,
+    disconnectSeed?: number | null, // the wire puzzle's seed while the battery is disconnected; left out while it is connected
   }
-  tripped?: TrippedBreaker[] // tripped breakers, in the order they tripped
   reactor: {
     power: number,
     fuel: number,
@@ -75,7 +74,6 @@ export interface MissionSnapshot {
   }
   sonar: {
     cooldown: number,
-    burstSeconds: number,
     lastPing?: Ping | null,
     pingCount: number,
     returns?: SonarReturn[],

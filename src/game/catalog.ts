@@ -1,6 +1,6 @@
 /**
- * The submarine's fixed vocabulary: its rooms from bow to stern, the systems behind a breaker and the
- * room each is reset in, the tools on the damage control rack and the resources found on the seabed.
+ * The submarine's fixed vocabulary: its rooms from bow to stern, the tools on the damage control rack and the
+ * resources found on the seabed.
  */
 
 /** A compartment of the submarine */
@@ -44,77 +44,6 @@ export const ROOM_IN_SENTENCE: Record<RoomId, string> = {
   damage: 'damage control',
   maintenance: 'maintenance',
   engine: 'the engine room',
-}
-
-/** Everything that draws power, each behind its own breaker */
-export type SystemId =
-  | 'sonar'
-  | 'controlPanel'
-  | 'alarmPanel'
-  | 'helm'
-  | 'pilotPanel'
-  | 'miningArm'
-  | 'holdFuelGauge'
-  | 'damageBoard'
-  | 'oxygenGenerator'
-  | 'hydraulicPump'
-  | 'reactorGauges'
-  | 'steamGauges'
-  | 'fuelGauges'
-  | 'batteryGauges'
-
-/** Every system, in the order the dev drawer lists them */
-export const SYSTEMS: readonly SystemId[] = [
-  'sonar',
-  'controlPanel',
-  'alarmPanel',
-  'helm',
-  'pilotPanel',
-  'miningArm',
-  'holdFuelGauge',
-  'damageBoard',
-  'oxygenGenerator',
-  'hydraulicPump',
-  'reactorGauges',
-  'steamGauges',
-  'fuelGauges',
-  'batteryGauges',
-]
-
-/** The room where each system's breaker is reset, on that system's panel */
-export const SYSTEM_ROOMS: Record<SystemId, RoomId> = {
-  sonar: 'control',
-  controlPanel: 'control',
-  alarmPanel: 'control',
-  helm: 'pilot',
-  pilotPanel: 'pilot',
-  miningArm: 'mining',
-  holdFuelGauge: 'mining',
-  damageBoard: 'damage',
-  oxygenGenerator: 'maintenance',
-  hydraulicPump: 'maintenance',
-  reactorGauges: 'engine',
-  steamGauges: 'engine',
-  fuelGauges: 'engine',
-  batteryGauges: 'engine',
-}
-
-/** What each system is called on breaker labels and alarms */
-export const SYSTEM_NAMES: Record<SystemId, string> = {
-  sonar: 'Sonar',
-  controlPanel: 'Indicators',
-  alarmPanel: 'Alarms',
-  helm: 'Helm',
-  pilotPanel: 'Indicators',
-  miningArm: 'Robotic arm',
-  holdFuelGauge: 'Hold fuel gauge',
-  damageBoard: 'Damage board',
-  oxygenGenerator: 'Oxygen generator',
-  hydraulicPump: 'Hydraulic pump',
-  reactorGauges: 'Engine gauge',
-  steamGauges: 'Steam gauge',
-  fuelGauges: 'Fuel gauge',
-  batteryGauges: 'Battery gauges',
 }
 
 /** A hand tool kept on the damage control rack */

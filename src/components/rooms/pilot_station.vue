@@ -8,7 +8,7 @@ import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import SystemPanel from '@/components/rooms/system_panel.vue'
+import StationPanel from '@/components/rooms/station_panel.vue'
 import {BALLAST_ORDERS, NOTCH_NAMES, THRUST_NOTCHES} from '@/game/helm'
 import type {Mission} from '@/game/mission'
 
@@ -21,7 +21,7 @@ const {
 } = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
 
 /** Whether the gauges have power */
-const gaugesLive = computed(() => props.mission.isPowered('pilotPanel'))
+const gaugesLive = computed(() => props.mission.powered)
 
 /** The depth gauge's warning lamp */
 const depthLamp = computed(() => {
@@ -39,7 +39,7 @@ const depthLamp = computed(() => {
  * none sticks them; out while the helm has no power */
 const hydraulicsLamp = computed(() => {
   const rate = props.mission.hydraulics.leverRate
-  if (!props.mission.isPowered('helm') || rate >= 1) {
+  if (!props.mission.powered || rate >= 1) {
     return {
       state: 'off',
       color: 'amber',
@@ -94,13 +94,10 @@ function setBallast(position: number): void {
 <template>
   <div class="room pilot-station">
     <RoomHazards :mission="mission" room="pilot" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="helm"
+    <StationPanel
       title="Helm"
       class="pilot-helm"
-      :dark="!mission.isPowered('helm')"
-      hand-controls
+      :dark="!mission.powered"
     >
       <div class="pilot-levers">
         <div class="pilot-lever crew-pin-host">
@@ -131,10 +128,8 @@ function setBallast(position: number): void {
         </div>
       </div>
       <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" label="Hydraulics" />
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="pilotPanel"
+    </StationPanel>
+    <StationPanel
       title="Indicators"
       class="pilot-gauges-panel"
       :dark="!gaugesLive"
@@ -167,7 +162,7 @@ function setBallast(position: number): void {
         />
       </div>
       <IndicatorLamp class="pilot-depth-lamp" :state="gaugesLive ? depthLamp : 'off'" color="red" label="Depth limit" />
-    </SystemPanel>
+    </StationPanel>
   </div>
 </template>
 

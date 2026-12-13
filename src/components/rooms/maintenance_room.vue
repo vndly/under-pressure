@@ -4,7 +4,7 @@ import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import SystemPanel from '@/components/rooms/system_panel.vue'
+import StationPanel from '@/components/rooms/station_panel.vue'
 import type {HeldAction, Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -26,16 +26,14 @@ const HYDRAULICS: HeldAction = {
 <template>
   <div class="room maintenance-room">
     <RoomHazards :mission="mission" room="maintenance" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="oxygenGenerator"
+    <StationPanel
       title="Oxygen generator"
       class="maintenance-oxygen"
-      :dark="!mission.isPowered('oxygenGenerator')"
+      :dark="!mission.powered"
     >
       <div class="maintenance-pair">
         <AnalogDial
-          :value="mission.isPowered('oxygenGenerator') ? mission.oxygen.level : 0"
+          :value="mission.powered ? mission.oxygen.level : 0"
           :min="0"
           :max="mission.balance.oxygenCapacity"
           label="Oxygen"
@@ -54,17 +52,15 @@ const HYDRAULICS: HeldAction = {
           />
         </div>
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="hydraulicPump"
+    </StationPanel>
+    <StationPanel
       title="Hydraulic pump"
       class="maintenance-hydraulics"
-      :dark="!mission.isPowered('hydraulicPump')"
+      :dark="!mission.powered"
     >
       <div class="maintenance-pair">
         <AnalogDial
-          :value="mission.isPowered('hydraulicPump') ? mission.hydraulics.pressure : 0"
+          :value="mission.powered ? mission.hydraulics.pressure : 0"
           :min="0"
           :max="mission.balance.hydraulicsCapacity"
           label="Hydraulic pressure"
@@ -83,7 +79,7 @@ const HYDRAULICS: HeldAction = {
           />
         </div>
       </div>
-    </SystemPanel>
+    </StationPanel>
   </div>
 </template>
 

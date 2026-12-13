@@ -195,10 +195,7 @@ describe('SonarScope', () => {
     drawFrame(calls)
     expect(calls.some((call) => call.method === 'bezierCurveTo')).toBe(true)
 
-    mission.breakers.tripped.push({
-      system: 'sonar',
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
     drawFrame(calls)
 
@@ -478,10 +475,7 @@ describe('SonarScope', () => {
   it('should mark no depths while the sonar has no power', () => {
     const calls = enableDrawing()
     const mission = reactiveMission()
-    mission.breakers.tripped.push({
-      system: 'sonar',
-      puzzleSeed: 1,
-    })
+    mission.disconnectBattery()
     mountScope(mission)
     drawFrame(calls)
 

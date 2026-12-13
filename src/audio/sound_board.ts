@@ -563,7 +563,7 @@ export class SoundBoard {
       case 'burst':
         this.steamBurst()
         return
-      case 'breaker':
+      case 'disconnected':
         this.fuseBlow()
         return
       case 'leak':
@@ -607,7 +607,7 @@ export class SoundBoard {
         this.clink(event.tool, 0)
         this.glassPanel(true, 0.22)
         return
-      case 'restored':
+      case 'reconnected':
         this.breakerClose()
         return
       case 'ended':

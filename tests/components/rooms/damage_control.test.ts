@@ -4,7 +4,7 @@ import {mount} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import DamageControl from '@/components/rooms/damage_control.vue'
-import {ROOMS_BOW_TO_STERN, type RoomId, type SystemId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 
@@ -31,15 +31,16 @@ function placePlayer(mission: Mission, room: RoomId): void {
 }
 
 /**
- * Trips a system's breaker.
+ * Cuts the boat's power, the way a test names it.
  * @param mission The mission.
- * @param system The system cut off.
+ * @param cut 'blackout' to run the battery flat, 'disconnect' to open the battery's breaker.
  */
-function trip(mission: Mission, system: SystemId): void {
-  mission.breakers.tripped.push({
-    system: system,
-    puzzleSeed: 1,
-  })
+function cutPower(mission: Mission, cut: 'blackout' | 'disconnect'): void {
+  if (cut === 'blackout') {
+    mission.grid.blackout = true
+  } else {
+    mission.disconnectBattery()
+  }
 }
 
 /**
@@ -178,10 +179,13 @@ describe('DamageControl', () => {
     expect(wrapper.findComponent(HoldButton).exists()).toBe(false)
   })
 
-  it('should carry no breaker on the tool rack, as the welder runs on its own battery', async () => {
+  it.each([
+    'blackout',
+    'disconnect',
+  ] as const)('should carry no lamp on the tool rack and hand tools over without power (%s), as the welder runs on its own battery', async (cut) => {
     const mission = reactiveMission()
     placePlayer(mission, 'damage')
-    mission.grid.blackout = true
+    cutPower(mission, cut)
     const wrapper = mountRoom(mission)
 
     const rack = wrapper.get('section[aria-label="Tool rack"]')
@@ -191,61 +195,54 @@ describe('DamageControl', () => {
     expect(mission.crew.tools).toEqual(['welder'])
   })
 
-  it('should light each room\'s fire, leak, flood and breaker lamps on the board', async () => {
+  it('should light each room\'s fire, leak and flood lamps on the board, three to a room with no Breaker lamp', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
     expect(boardLamps(wrapper, 'Engine room')).toEqual([
       'Fire, off',
       'Leak, off',
       'Flood, off',
-      'Breaker, off',
     ])
 
     mission.fireWatch.ignite('engine')
     mission.hull.openLeak('mining')
     mission.hull.water.maintenance = 0.5
-    trip(mission, 'helm')
     await wrapper.vm.$nextTick()
 
     expect(boardLamps(wrapper, 'Engine room')).toEqual([
       'Fire, flashing',
       'Leak, off',
       'Flood, off',
-      'Breaker, off',
     ])
     expect(boardLamps(wrapper, 'Mining room')).toEqual([
       'Fire, off',
       'Leak, flashing',
       'Flood, off',
-      'Breaker, off',
     ])
     expect(boardLamps(wrapper, 'Maintenance')).toEqual([
       'Fire, off',
       'Leak, off',
       'Flood, flashing',
-      'Breaker, off',
     ])
     expect(boardLamps(wrapper, 'Pilot station')).toEqual([
       'Fire, off',
       'Leak, off',
       'Flood, off',
-      'Breaker, flashing',
     ])
   })
 
-  it('should flash every lit lamp on the board red, fire, leak, flood and breaker alike', async () => {
+  it('should flash every lit lamp on the board red, fire, leak and flood alike', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
     mission.fireWatch.ignite('engine')
     mission.hull.openLeak('engine')
     mission.hull.water.engine = 10
-    trip(mission, 'reactorGauges')
     await wrapper.vm.$nextTick()
 
     const lamps = wrapper.findAllComponents(IndicatorLamp).filter((lamp) => lamp.element.closest('.damage-board') !== null)
-    expect(lamps).toHaveLength(ROOMS_BOW_TO_STERN.length * 4)
-    expect(lamps.filter((lamp) => lamp.props('state') === 'blink')).toHaveLength(4)
+    expect(lamps).toHaveLength(ROOMS_BOW_TO_STERN.length * 3)
+    expect(lamps.filter((lamp) => lamp.props('state') === 'blink')).toHaveLength(3)
     expect(new Set(lamps.map((lamp) => lamp.props('color')))).toEqual(new Set(['red']))
   })
 
@@ -291,20 +288,28 @@ describe('DamageControl', () => {
     ])
   })
 
-  it('should keep the board dark while it has no power', async () => {
+  it.each([
+    'blackout',
+    'disconnect',
+  ] as const)('should keep the board dark while it has no power (%s)', async (cut) => {
     const mission = reactiveMission()
     mission.fireWatch.ignite('engine')
+    mission.hull.openLeak('engine')
     mission.hull.water.engine = 30
     const wrapper = mountRoom(mission)
+    expect(boardLamps(wrapper, 'Engine room')).toEqual([
+      'Fire, flashing',
+      'Leak, flashing',
+      'Flood, flashing',
+    ])
 
-    trip(mission, 'damageBoard')
+    cutPower(mission, cut)
     await wrapper.vm.$nextTick()
 
     expect(boardLamps(wrapper, 'Engine room')).toEqual([
       'Fire, off',
       'Leak, off',
       'Flood, off',
-      'Breaker, off',
     ])
     expect(wrapper.get('section[aria-label="Damage board"]').classes()).toContain('is-dark')
   })

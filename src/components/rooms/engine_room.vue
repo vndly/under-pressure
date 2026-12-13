@@ -1,4 +1,4 @@
-<!-- The engine room: the reactor's power valve (a crank wheel), the steam vent (a brass handwheel), the fuel gauge, and the battery and load gauges, each panel's gauges on a breaker of its own -->
+<!-- The engine room: the reactor's power valve (a crank wheel), the steam vent (a brass handwheel), the fuel gauge, and the battery and load gauges, with the wires that reconnect the battery laid over them while its breaker is open -->
 <script setup lang="ts">
 import {computed} from 'vue'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -7,9 +7,10 @@ import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import ValveWheel from '@/components/controls/valve_wheel.vue'
 import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
+import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
-import SystemPanel from '@/components/rooms/system_panel.vue'
-import type {SystemId} from '@/game/catalog'
+import StationPanel from '@/components/rooms/station_panel.vue'
+import {vWorn} from '@/components/rooms/part_paint'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -20,22 +21,25 @@ const {
   toucher,
 } = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
 
-/** Whether the reactor gauges have power, to light the reactor's lamps */
-const gaugesLive = computed(() => props.mission.isPowered('reactorGauges'))
-
-/** Whether a breaker of the reactor or steam panel is tripped, so phones give that row's wires the full width */
-const topPairTripped = computed(() => !props.mission.breakers.isOn('reactorGauges') || !props.mission.breakers.isOn('steamGauges'))
-
-/** Whether a breaker of the battery or fuel panel is tripped, so phones give that row's wires the full width */
-const bottomPairTripped = computed(() => !props.mission.breakers.isOn('batteryGauges') || !props.mission.breakers.isOn('fuelGauges'))
+/** The seed of the wires that reconnect the battery, while its breaker is open; null while it is connected */
+const disconnectSeed = computed(() => props.mission.grid.disconnectSeed)
 
 /**
- * A gauge reading, or zero while its panel's gauges have no power.
- * @param system The breaker the gauge is wired to.
+ * A gauge reading, or zero while the gauges have no power.
  * @param value The real reading.
  */
-function reading(system: SystemId, value: number): number {
-  return props.mission.isPowered(system) ? value : 0
+function reading(value: number): number {
+  return props.mission.powered ? value : 0
+}
+
+/**
+ * Closes the battery's breaker once its wires are matched: the wires shown, as a new disconnect lays new ones.
+ */
+function onSolved(): void {
+  const seed = disconnectSeed.value
+  if (seed !== null) {
+    props.mission.reconnectBattery(seed)
+  }
 }
 </script>
 
@@ -43,18 +47,14 @@ function reading(system: SystemId, value: number): number {
   <div
     class="room engine-room"
     :class="{
-      'has-tripped-top-pair': topPairTripped,
-      'has-tripped-bottom-pair': bottomPairTripped,
+      'is-disconnected': disconnectSeed !== null,
     }"
   >
     <RoomHazards :mission="mission" room="engine" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="reactorGauges"
+    <StationPanel
       title="Engine"
       class="engine-reactor"
-      :dark="!mission.isPowered('reactorGauges')"
-      hand-controls
+      :dark="!mission.powered"
     >
       <div class="engine-pair engine-reactor-pair">
         <div class="engine-valve crew-pin-host">
@@ -63,7 +63,7 @@ function reading(system: SystemId, value: number): number {
         </div>
         <AnalogDial
           class="engine-power"
-          :value="reading('reactorGauges', mission.reactor.power * 100)"
+          :value="reading(mission.reactor.power * 100)"
           :min="0"
           :max="100"
           label="Power"
@@ -72,26 +72,23 @@ function reading(system: SystemId, value: number): number {
         <div class="engine-lamps">
           <IndicatorLamp
             class="engine-lamp"
-            :state="gaugesLive && mission.reactor.running ? 'on' : 'off'"
+            :state="mission.powered && mission.reactor.running ? 'on' : 'off'"
             color="green"
             label="Running"
           />
           <IndicatorLamp
             class="engine-lamp"
-            :state="gaugesLive && mission.reactor.shutdownSeconds > 0 ? 'blink' : 'off'"
+            :state="mission.powered && mission.reactor.shutdownSeconds > 0 ? 'blink' : 'off'"
             color="red"
             label="Shut down"
           />
         </div>
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="steamGauges"
+    </StationPanel>
+    <StationPanel
       title="Steam"
       class="engine-steam"
-      :dark="!mission.isPowered('steamGauges')"
-      hand-controls
+      :dark="!mission.powered"
     >
       <div class="engine-pair">
         <div class="engine-valve crew-pin-host">
@@ -99,7 +96,7 @@ function reading(system: SystemId, value: number): number {
           <CrewPin :crewmate="toucher('ventValve')" />
         </div>
         <AnalogDial
-          :value="reading('steamGauges', mission.reactor.pressure)"
+          :value="reading(mission.reactor.pressure)"
           :min="0"
           :max="mission.balance.pressureLimit"
           label="Steam pressure"
@@ -107,17 +104,15 @@ function reading(system: SystemId, value: number): number {
           :danger-above="mission.balance.pressureWarning"
         />
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="fuelGauges"
+    </StationPanel>
+    <StationPanel
       title="Fuel"
       class="engine-fuel"
-      :dark="!mission.isPowered('fuelGauges')"
+      :dark="!mission.powered"
     >
       <div class="engine-pair">
         <AnalogDial
-          :value="reading('fuelGauges', mission.reactor.fuel * mission.tonnesPerFuel)"
+          :value="reading(mission.reactor.fuel * mission.tonnesPerFuel)"
           :min="0"
           :max="mission.balance.fuelCapacity * mission.tonnesPerFuel"
           label="Fuel"
@@ -125,17 +120,26 @@ function reading(system: SystemId, value: number): number {
           :danger-below="mission.balance.fuelWarning * mission.tonnesPerFuel"
         />
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="batteryGauges"
+    </StationPanel>
+    <StationPanel
       title="Battery"
       class="engine-battery"
-      :dark="!mission.isPowered('batteryGauges')"
+      :dark="!mission.powered"
     >
+      <template v-if="disconnectSeed !== null" #cover>
+        <div class="engine-breaker">
+          <span v-worn class="label-plate engine-breaker-plate">Battery breaker</span>
+          <WirePuzzle
+            :key="disconnectSeed"
+            :wire-count="mission.wiresPerBreaker"
+            :seed="disconnectSeed"
+            @solved="onSolved"
+          />
+        </div>
+      </template>
       <div class="engine-pair">
         <AnalogDial
-          :value="reading('batteryGauges', mission.grid.battery)"
+          :value="reading(mission.grid.battery)"
           :min="0"
           :max="mission.balance.batteryCapacity"
           label="Charge"
@@ -143,7 +147,7 @@ function reading(system: SystemId, value: number): number {
           :danger-below="mission.balance.batteryWarning"
         />
         <AnalogDial
-          :value="reading('batteryGauges', mission.grid.load)"
+          :value="reading(mission.grid.load)"
           :min="0"
           :max="Math.ceil(mission.balance.breakerLoadLimit / 4) * 4 + 4"
           label="Load"
@@ -152,7 +156,7 @@ function reading(system: SystemId, value: number): number {
           :divisions="4"
         />
       </div>
-    </SystemPanel>
+    </StationPanel>
   </div>
 </template>
 
@@ -249,30 +253,29 @@ function reading(system: SystemId, value: number): number {
   }
 }
 
-/* Phones and small tablets: half the width leaves a tripped breaker's wires too small to touch, so a row
-   stacks while one of its two breakers is out */
-@media (max-width: 40rem) {
-  .engine-room.has-tripped-top-pair {
-    grid-template-areas:
-      'hazards hazards'
-      'reactor reactor'
-      'steam steam'
-      'battery fuel';
-  }
+/* The battery breaker's access plate, unscrewed and held over the Battery panel */
+.engine-breaker {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem 0.75rem;
+  border: 0.125rem solid var(--color-alarm);
+  border-radius: 0.375rem;
+  background: var(--color-plate);
+  box-shadow: 0 0.375rem 1.25rem var(--color-shadow);
+}
 
-  .engine-room.has-tripped-bottom-pair {
+/* The breaker's name, engraved on the access plate */
+.engine-breaker-plate {
+  justify-self: start;
+}
+
+/* Phones and small tablets: half the width leaves the battery breaker's wires too small to touch, so the bottom
+   row stacks while the battery is disconnected */
+@media (max-width: 40rem) {
+  .engine-room.is-disconnected {
     grid-template-areas:
       'hazards hazards'
       'reactor steam'
-      'battery battery'
-      'fuel fuel';
-  }
-
-  .engine-room.has-tripped-top-pair.has-tripped-bottom-pair {
-    grid-template-areas:
-      'hazards hazards'
-      'reactor reactor'
-      'steam steam'
       'battery battery'
       'fuel fuel';
   }

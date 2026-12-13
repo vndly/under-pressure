@@ -14,7 +14,6 @@ import PaperChart from '@/components/displays/paper_chart.vue'
 import SonarScope from '@/components/displays/sonar_scope.vue'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
-import SystemPanel from '@/components/rooms/system_panel.vue'
 import {SONAR_SCOPE_RANGES} from '@/game/balance'
 import type {EmergencyKind, EmergencySeverity, Mission} from '@/game/mission'
 
@@ -27,10 +26,10 @@ const {
 } = useCrewmates(() => props.mission) // whose hand last worked each lever, wheel and switch, shown on it a moment
 
 /** Whether the status panel has power */
-const panelLive = computed(() => props.mission.isPowered('controlPanel'))
+const panelLive = computed(() => props.mission.powered)
 
 /** Whether the alarm panel has power */
-const alarmsLive = computed(() => props.mission.isPowered('alarmPanel'))
+const alarmsLive = computed(() => props.mission.powered)
 
 /** The alarm lamps, in the order they sit on the panel */
 const ALARMS: {kind: EmergencyKind,
@@ -46,10 +45,6 @@ const ALARMS: {kind: EmergencyKind,
   {
     kind: 'flooding',
     label: 'Flooding',
-  },
-  {
-    kind: 'breaker',
-    label: 'Breaker',
   },
   {
     kind: 'depth',
@@ -195,13 +190,13 @@ const gauges = computed(() => {
 const lowCharge = computed(() => props.mission.grid.live && props.mission.grid.battery < props.mission.balance.sonarPingEnergy)
 
 /** Whether a ping can go out now */
-const canPing = computed(() => props.mission.isPowered('sonar') && props.mission.sonar.ready && !lowCharge.value)
+const canPing = computed(() => props.mission.powered && props.mission.sonar.ready && !lowCharge.value)
 
 /** The wait the ping button's lamps count through: none while no ping could follow it, so the lamps stay dark without power or charge */
-const pingWait = computed(() => props.mission.isPowered('sonar') && !lowCharge.value ? props.mission.sonar.cooldown : 0)
+const pingWait = computed(() => props.mission.powered && !lowCharge.value ? props.mission.sonar.cooldown : 0)
 
 /** Whether the Auto lamp is lit: while the switch is up and the sonar has power */
-const autoLit = computed(() => props.mission.sonar.auto && props.mission.isPowered('sonar'))
+const autoLit = computed(() => props.mission.sonar.auto && props.mission.powered)
 
 /**
  * Sends a ping.
@@ -229,12 +224,10 @@ function turnRange(range: number): void {
 <template>
   <div class="room control-room">
     <RoomHazards :mission="mission" room="control" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="sonar"
+    <StationPanel
       title="Sonar"
       class="control-sonar"
-      :dark="!mission.isPowered('sonar')"
+      :dark="!mission.powered"
     >
       <div class="control-sonar-layout">
         <div class="control-scope">
@@ -278,10 +271,8 @@ function turnRange(range: number): void {
           </div>
         </div>
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="controlPanel"
+    </StationPanel>
+    <StationPanel
       title="Indicators"
       class="control-status"
       :dark="!panelLive"
@@ -300,10 +291,8 @@ function turnRange(range: number): void {
           :divisions="4"
         />
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="alarmPanel"
+    </StationPanel>
+    <StationPanel
       title="Alarms"
       class="control-alarm-panel"
       :dark="!alarmsLive"
@@ -313,7 +302,7 @@ function turnRange(range: number): void {
           <IndicatorLamp v-bind="alarmLamp(alarm.kind)" :label="alarm.label" />
         </li>
       </ul>
-    </SystemPanel>
+    </StationPanel>
     <StationPanel title="Chart" class="control-chart crew-pin-host">
       <PaperChart :map="mission.map" :depth-limit="mission.balance.depthLimit" :mark="mission.chartMark" @move-mark="mission.moveChartMark($event)" />
       <CrewPin :crewmate="toucher('chartMark')" />

@@ -8,7 +8,6 @@ import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
-import SystemPanel from '@/components/rooms/system_panel.vue'
 import {RESOURCE_NAMES, RESOURCES, type ResourceKind} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
 
@@ -43,7 +42,7 @@ const extract = computed((): HeldAction | null => {
 })
 
 /** Whether the arm has power, to light its lamps */
-const armLive = computed(() => props.mission.isPowered('miningArm'))
+const armLive = computed(() => props.mission.powered)
 
 /** Every resource the hold carries, cheapest first, each with the job of dumping it */
 const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
@@ -68,12 +67,10 @@ function startExtract(): void {
 <template>
   <div class="room mining-room">
     <RoomHazards :mission="mission" room="mining" class="room-hazards-area" />
-    <SystemPanel
-      :mission="mission"
-      system="miningArm"
+    <StationPanel
       title="Robotic arm"
       class="mining-arm"
-      :dark="!mission.isPowered('miningArm')"
+      :dark="!mission.powered"
     >
       <div class="mining-controls">
         <div class="mining-extract">
@@ -91,18 +88,15 @@ function startExtract(): void {
           <IndicatorLamp :state="armLive && extract !== null ? 'on' : 'off'" color="green" label="In reach" />
         </div>
       </div>
-    </SystemPanel>
-    <SystemPanel
-      :mission="mission"
-      system="holdFuelGauge"
+    </StationPanel>
+    <StationPanel
       title="Fuel"
       class="mining-fuel"
-      :dark="!mission.isPowered('holdFuelGauge')"
-      hand-controls
+      :dark="!mission.powered"
     >
       <div class="mining-fuel-layout">
         <AnalogDial
-          :value="mission.isPowered('holdFuelGauge') ? mission.reactor.fuel * mission.tonnesPerFuel : 0"
+          :value="mission.powered ? mission.reactor.fuel * mission.tonnesPerFuel : 0"
           :min="0"
           :max="mission.balance.fuelCapacity * mission.tonnesPerFuel"
           label="Fuel"
@@ -118,7 +112,7 @@ function startExtract(): void {
           @hold-end="mission.release()"
         />
       </div>
-    </SystemPanel>
+    </StationPanel>
     <StationPanel title="Cargo hold" class="mining-cargo">
       <div class="mining-cargo-layout">
         <AnalogDial

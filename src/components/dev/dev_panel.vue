@@ -2,7 +2,7 @@
      shows the boat's weight part by part, for testing -->
 <script setup lang="ts">
 import {computed, ref} from 'vue'
-import {RESOURCE_NAMES, RESOURCES, ROOM_IN_SENTENCE, ROOM_NAMES, ROOMS_BOW_TO_STERN, SYSTEM_NAMES, SYSTEM_ROOMS, SYSTEMS, type SystemId} from '@/game/catalog'
+import {RESOURCE_NAMES, RESOURCES, ROOM_IN_SENTENCE, ROOM_NAMES, ROOMS_BOW_TO_STERN} from '@/game/catalog'
 import type {LossCause, Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -20,6 +20,7 @@ interface Level {
   unit: string // follows the value
   min: number // the slider's lowest value
   max: number // the slider's highest value
+  decimals?: number // the decimals the slider moves by and shows; whole numbers unless told
   read: () => number // the value now
   write: (value: number) => void // sets a new value
 }
@@ -42,30 +43,8 @@ const LOSS_CAUSES: Record<LossCause, string> = {
 
 const lossCause = ref<LossCause>('hull') // the cause "Lose now" ends the mission with
 
-/**
- * Whether another system shares this one's name, as both rooms' Indicators panels do, so its chip needs its room.
- * @param system The system.
- */
-function nameShared(system: SystemId): boolean {
-  return SYSTEMS.some((other) => other !== system && SYSTEM_NAMES[other] === SYSTEM_NAMES[system])
-}
-
-/**
- * A breaker chip's text: the system's name, with its room when another system shares the name.
- * @param system The system.
- */
-function chipText(system: SystemId): string {
-  return nameShared(system) ? `${SYSTEM_NAMES[system]} (${ROOM_NAMES[SYSTEM_ROOMS[system]]})` : SYSTEM_NAMES[system]
-}
-
-/**
- * A breaker chip's accessible name, with the system's room when another system shares its name.
- * @param system The system.
- */
-function chipLabel(system: SystemId): string {
-  const room = nameShared(system) ? ` in ${ROOM_IN_SENTENCE[SYSTEM_ROOMS[system]]}` : ''
-  return `Trip the ${SYSTEM_NAMES[system]} breaker${room}`
-}
+/** Whether the battery's breaker is open */
+const disconnected = computed(() => props.mission.grid.disconnectSeed !== null)
 
 /** Every level the sliders set, read live from the mission */
 const levels = computed<Level[]>(() => {
@@ -166,8 +145,31 @@ const levels = computed<Level[]>(() => {
         mission.hull.strength = value
       },
     },
+    {
+      id: 'load',
+      label: 'Extra load',
+      unit: ' kW',
+      min: 0,
+      // The Load dial's top
+      max: Math.ceil(balance.breakerLoadLimit / 4) * 4 + 4,
+      decimals: 1,
+      read: () => mission.extraLoad,
+      write: (value) => {
+        mission.extraLoad = value
+      },
+    },
   ]
 })
+
+/**
+ * A level's value as its slider shows it: rounded to the slider's step, with its unit.
+ * @param level The level.
+ */
+function levelText(level: Level): string {
+  const decimals = level.decimals ?? 0
+  const value = decimals === 0 ? String(Math.round(level.read())) : level.read().toFixed(decimals)
+  return `${value}${level.unit}`
+}
 
 /** The boat's weight part by part, then against the water it displaces, read live from the mission */
 const weightLines = computed<WeightLine[]>(() => {
@@ -268,13 +270,10 @@ function setLevel(level: Level, event: Event): void {
 }
 
 /**
- * Closes every tripped breaker, as if each had been rewired.
+ * Closes the battery's breaker, as if its wires had been matched.
  */
-function resetAllBreakers(): void {
-  const breakers = props.mission.breakers
-  for (const system of SYSTEMS) {
-    breakers.reset(system)
-  }
+function reconnectBattery(): void {
+  props.mission.grid.reconnect()
 }
 
 /**
@@ -336,25 +335,20 @@ function loseNow(): void {
         <button type="button" class="dev-panel-button" aria-keyshortcuts="`" @click="emit('close')">Close</button>
       </header>
 
-      <section class="dev-panel-section" aria-labelledby="dev-panel-breakers">
-        <h3 id="dev-panel-breakers" class="dev-panel-heading">Breakers</h3>
+      <section class="dev-panel-section" aria-labelledby="dev-panel-breaker">
+        <h3 id="dev-panel-breaker" class="dev-panel-heading">Battery breaker</h3>
         <div class="dev-panel-chips">
           <button
-            v-for="system in SYSTEMS"
-            :key="system"
             type="button"
             class="dev-panel-button"
-            :class="{'is-tripped': !mission.breakers.isOn(system)}"
-            :disabled="!mission.breakers.isOn(system)"
-            :aria-label="chipLabel(system)"
-            @click="mission.tripBreaker(system)"
+            :class="{'is-tripped': disconnected}"
+            :disabled="disconnected"
+            @click="mission.disconnectBattery()"
           >
-            {{ chipText(system) }}
+            Disconnect battery
           </button>
-        </div>
-        <div class="dev-panel-chips">
-          <button type="button" class="dev-panel-button" :disabled="mission.breakers.tripped.length === 0" @click="resetAllBreakers">
-            Reset all breakers
+          <button type="button" class="dev-panel-button" :disabled="!disconnected" @click="reconnectBattery">
+            Reconnect battery
           </button>
         </div>
       </section>
@@ -401,13 +395,13 @@ function loseNow(): void {
             :id="`dev-level-${level.id}`"
             class="dev-panel-slider"
             type="range"
-            step="1"
+            :step="10 ** -(level.decimals ?? 0)"
             :min="level.min"
             :max="level.max"
             :value="level.read()"
             @input="setLevel(level, $event)"
           >
-          <output class="dev-panel-value" :for="`dev-level-${level.id}`">{{ Math.round(level.read()) }}{{ level.unit }}</output>
+          <output class="dev-panel-value" :for="`dev-level-${level.id}`">{{ levelText(level) }}</output>
         </div>
       </section>
 
@@ -622,7 +616,7 @@ function loseNow(): void {
   border-color: var(--color-alarm);
 }
 
-/* A breaker already tripped: knocked out, nothing more to do */
+/* The battery already disconnected: knocked out, nothing more to do */
 .dev-panel-button.is-tripped:disabled {
   border-color: var(--color-alarm);
   border-style: dashed;

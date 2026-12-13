@@ -613,8 +613,7 @@ describe('GameScreen', () => {
           room: 'engine',
         },
         {
-          kind: 'breaker',
-          system: 'steamGauges',
+          kind: 'reconnected',
         },
       ]
       vi.spyOn(mission, 'takeEvents').mockReturnValueOnce([
@@ -632,7 +631,7 @@ describe('GameScreen', () => {
       expect(playedKinds(play)).toEqual([
         'fire',
         'leak',
-        'breaker',
+        'reconnected',
       ])
     })
 
@@ -674,6 +673,9 @@ describe('GameScreen', () => {
         {
           kind: 'burst',
         },
+        {
+          kind: 'disconnected',
+        },
       ]
       mission.standIn('pilot')
       play.mockClear()
@@ -684,6 +686,7 @@ describe('GameScreen', () => {
         'bump',
         'mine',
         'burst',
+        'disconnected',
       ])
 
       mission.walkTo('damage')
@@ -697,6 +700,7 @@ describe('GameScreen', () => {
         'bump',
         'mine',
         'burst',
+        'disconnected',
       ])
     })
 
@@ -864,6 +868,25 @@ describe('GameScreen', () => {
       expect(lightOf(wrapper).classes()).not.toContain('is-emergency')
     })
 
+    it('should go darker with no red light while the battery is disconnected, and light again once it is reconnected', async () => {
+      const wrapper = await openMission()
+      const mission = missionOf(wrapper)
+      mission.grid.battery = mission.balance.batteryWarning - 1
+      await wait(50)
+      expect(lightOf(wrapper).classes()).not.toContain('is-blackout')
+
+      mission.disconnectBattery()
+      await wait(50)
+      expect(mission.grid.blackout).toBe(false)
+      expect(lightOf(wrapper).classes()).toContain('is-blackout')
+      expect(lightOf(wrapper).classes()).not.toContain('is-emergency')
+
+      mission.grid.reconnect()
+      await wait(50)
+      expect(lightOf(wrapper).classes()).not.toContain('is-blackout')
+      expect(lightOf(wrapper).classes()).toContain('is-emergency')
+    })
+
     it('should light the room strip and the room, and leave the dialogs out of the light', async () => {
       const wrapper = await openMission()
       missionOf(wrapper).grid.battery = 0
@@ -882,16 +905,22 @@ describe('GameScreen', () => {
       expect(light.element.compareDocumentPosition(pausedDialog(wrapper).element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
-    it('should dip the lights once when the draw rises past the share, and not again while it stays there', async () => {
+    it('should dip the lights once when the load rises past the brownout load, and not again while it stays there', async () => {
       const wrapper = await openMission()
       const mission = missionOf(wrapper)
+      mission.standIn('maintenance')
+      mission.oxygen.level = 50
       mission.helm.setThrust('full')
       mission.helm.actualThrust = 1
       await wait(50)
+      expect(mission.grid.load).toBeLessThan(mission.balance.brownoutLoad)
       expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
 
-      expect(mission.ping()).toBe(true)
+      mission.hold({
+        kind: 'oxygen',
+      })
       await wait(50)
+      expect(mission.grid.load).toBeGreaterThanOrEqual(mission.balance.brownoutLoad)
       expect(mission.grid.nearOverload).toBe(true)
       expect(lightOf(wrapper).classes()).toContain('is-dipping')
 
@@ -899,7 +928,8 @@ describe('GameScreen', () => {
       expect(mission.grid.nearOverload).toBe(true)
       expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
 
-      await wait(500)
+      mission.release()
+      await wait(50)
       expect(mission.grid.nearOverload).toBe(false)
       expect(lightOf(wrapper).classes()).not.toContain('is-dipping')
     })
@@ -1064,15 +1094,14 @@ describe('GameScreen', () => {
     })
   })
 
-  it('should sound the alarm for a breaker tripping in another room, though its system shares the name of one already out', async () => {
+  it('should sound the alarm when the battery is disconnected', async () => {
     const alarm = vi.spyOn(SoundBoard.prototype, 'alarm')
     const wrapper = await openMission()
     const mission = missionOf(wrapper)
-    mission.tripBreaker('pilotPanel')
     await wait(2000)
     const sounded = alarm.mock.calls.length
 
-    mission.tripBreaker('controlPanel')
+    mission.disconnectBattery()
     await wait(100)
 
     expect(alarm.mock.calls.length).toBe(sounded + 1)
@@ -1092,11 +1121,11 @@ describe('GameScreen', () => {
     await wait(100)
     expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
 
-    mission.tripBreaker('oxygenGenerator')
+    mission.disconnectBattery()
     await wait(100)
     expect(work).toHaveBeenLastCalledWith([], expect.any(Number))
 
-    mission.resetBreaker('oxygenGenerator')
+    mission.grid.reconnect()
     await wait(100)
     expect(work).toHaveBeenLastCalledWith(['oxygen'], expect.any(Number))
 

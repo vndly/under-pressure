@@ -34,7 +34,7 @@ vi.mock('@/components/rooms/wear_gl', () => {
 
 /**
  * Mounts a panel holding one button.
- * @param dark Whether the panel's system has no power.
+ * @param dark Whether the boat has no power.
  */
 function mountPanel(dark?: boolean) {
   return mount(StationPanel, {
@@ -124,31 +124,12 @@ describe('StationPanel', () => {
     expect(wrapper.get('section').attributes('aria-label')).toBe('Bilge pump')
   })
 
-  it('should show its name plate alone when it has no breaker lamp to set into it', () => {
+  it('should show only its name on its name plate', () => {
     const wrapper = mountPanel()
     const plate = wrapper.get('.station-panel-head .label-plate')
 
     expect(plate.text()).toBe('Bilge pump')
     expect([...plate.element.children].map((child) => child.tagName)).toEqual(['H2'])
-  })
-
-  it('should set what it is given for the plate into the name plate, left of the name', () => {
-    const wrapper = mount(StationPanel, {
-      props: {
-        title: 'Bilge pump',
-      },
-      slots: {
-        plate: '<span class="stand-in-lamp" role="img" aria-label="Bilge pump breaker, on"></span>',
-      },
-    })
-    const plate = wrapper.get('.station-panel-head .label-plate')
-
-    expect([...plate.element.children].map((child) => child.tagName)).toEqual([
-      'SPAN',
-      'H2',
-    ])
-    expect(plate.get('span').classes()).toContain('stand-in-lamp')
-    expect(plate.get('h2').text()).toBe('Bilge pump')
   })
 
   it('should hold the controls it is given', () => {
@@ -164,7 +145,7 @@ describe('StationPanel', () => {
     expect(wrapper.classes()).not.toContain('is-dark')
   })
 
-  it('should dim while dark, with no words: its breaker lamp says why', async () => {
+  it('should dim while dark, with no words', async () => {
     const wrapper = mountPanel(true)
 
     expect(wrapper.classes()).toContain('is-dark')

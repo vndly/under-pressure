@@ -62,8 +62,8 @@ describe('crew input', () => {
         },
       },
       {
-        kind: 'resetBreaker',
-        system: 'sonar',
+        kind: 'reconnectBattery',
+        seed: 42,
       },
       {
         kind: 'takeTool',
@@ -179,10 +179,16 @@ describe('crew input', () => {
         },
       ],
       [
-        'a breaker the boat doesn\'t have',
+        'a battery reconnect with no puzzle seed',
+        {
+          kind: 'reconnectBattery',
+        },
+      ],
+      [
+        'a breaker reset from before the one battery breaker',
         {
           kind: 'resetBreaker',
-          system: 'warpDrive',
+          system: 'sonar',
         },
       ],
       [

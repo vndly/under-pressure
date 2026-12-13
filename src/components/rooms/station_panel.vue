@@ -1,4 +1,4 @@
-<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate (its breaker lamp, if any, set into the plate), holding one station's controls; dimmed, with no words, while its system has no power -->
+<!-- A console panel bolted to the bulkhead: steel in worn wrinkle paint with an engraved name plate, holding one station's controls; dimmed, with no words, while the boat has no power -->
 <script setup lang="ts">
 import {onBeforeUnmount, onMounted, ref} from 'vue'
 import {controlSpots, holdWear, paintTexture} from '@/components/rooms/panel_paint'
@@ -8,13 +8,12 @@ import {TEXTURE_TILE_SIZE} from '@/components/rooms/panel_wear'
 
 const props = defineProps<{
   title: string // engraved on the panel's name plate
-  dark?: boolean // true dims the panel when its system has no power
+  dark?: boolean // true dims the panel while the boat has no power
 }>()
 
 defineSlots<{
   default(): unknown // the station's controls
-  plate?(): unknown // set into the name plate, left of the name, such as the panel's breaker lamp
-  cover?(): unknown // laid over the controls, centred, such as a tripped breaker's wires
+  cover?(): unknown // laid over the controls, centred, such as the battery breaker's wires
   foot?(): unknown // under the controls, centred
 }>()
 
@@ -103,7 +102,6 @@ onBeforeUnmount(() => {
   <section ref="panel" class="station-panel" :class="{'is-dark': dark}" :style="finish" :aria-label="title">
     <div class="station-panel-head">
       <div v-worn class="label-plate station-panel-plate">
-        <slot name="plate" />
         <h2 class="station-panel-title">{{ title }}</h2>
       </div>
     </div>
@@ -152,7 +150,7 @@ onBeforeUnmount(() => {
   min-width: 0;
 }
 
-/* A larger plate than a control's, its breaker lamp set into its left end in a bakelite ring */
+/* A larger plate than a control's, in a bakelite ring */
 .station-panel-plate {
   display: inline-flex;
   align-items: center;
@@ -166,12 +164,6 @@ onBeforeUnmount(() => {
   font-size: 1rem;
   line-height: 1.2;
   letter-spacing: 0.05em;
-  --lamp-size: 1.25rem;
-}
-
-/* The lamp sits closer to the plate's edge than the name would */
-.station-panel-plate:has(> :not(.station-panel-title)) {
-  padding-left: 0.3125rem;
 }
 
 /* Cut short on one line as the plate is, or wrapped with it on phones */

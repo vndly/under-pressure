@@ -54,6 +54,11 @@ Included:
 10. **Blocked jobs.** A job that needs power reads "No power: the battery is disconnected" or "No power: the battery is flat".
 11. **Dev drawer.** The per-system breaker chips become "Disconnect battery" and "Reconnect battery".
 12. **Unchanged:** the Load dial (its red zone starts at the limit), the hand controls' panels, and the welder on its own battery.
+13. **A missing puzzle seed in a snapshot means connected.** The snapshot carries `disconnectSeed` only while disconnected, and the restore reads a missing one as null. Why: the crew's database drops nulls, so a copied grid block would leave crewmates disconnected for good after the host reconnects. Older versions' snapshots need no support.
+14. **`PowerGrid.step()` loses its burst parameter.** Why: with the ping off the load, nothing else fills it, and the user chose to drop it rather than keep a parameter that is always zero.
+15. **The disconnect's emergency is of the `battery` kind,** and `roomsWithEmergencies` leaves this one emergency out. Why: no new alarm lamp, and the solo room strip still stays dark for a disconnect. (Corrected 2026-12-13: the question said it would light the alarm panel's Battery lamp red as a flat battery does; the alarm panel runs on the battery and goes dark with it, so neither ever lights that lamp. The klaxon still sounds for it.)
+16. **Go/no-go passed (2026-12-13).** In a real run, a solo boat at Full with Rise thrown and the oxygen generator held disconnects within the grace time; Full + Rise and Full + a job don't. The user chose to go on as planned.
+17. **The reconnect carries the solved puzzle's seed.** The host applies `{kind: 'reconnectBattery', seed}` only while `grid.disconnectSeed` equals it. Why: otherwise a second crewmate's late reconnect, after the battery tripped again with new wires, would close the new disconnect unsolved (found by review; the user chose the seed).
 
 ## Facts checked in the code
 
@@ -85,6 +90,7 @@ Checked 2026-12-12 at commit 15f47dc, with the oxygen generator already at a fla
   - A crew can mix a tab opened before a deploy with one opened after (`docs/crew_play.md` line 39).
   - An event kind a version doesn't know is never heard: `eventRoom()` returns nothing for it, and the sound board has no case for it.
   - An old snapshot's `tripped` list would simply be ignored. A new snapshot without `burstSeconds` makes an old follower's burst NaN, which only ever compares false.
+- **Checked again 2026-12-13 at commit ab57b1b:** every fact above still holds. Today's breaker limit is `scaled(12.5, 11)`, sized for the ping's burst. A reset pushes `{kind: 'restored', system}`, which `reconnected` replaces. The crew's database drops nulls (`src/net/crew_message.ts`). `src/net/input_outbox.ts` mentions "a breaker reset" in a comment. `tests/components/displays/sonar_scope.test.ts` pushes into `mission.breakers.tripped`, and `tests/components/rooms/part_paint.test.ts`'s breaker-wires case names no system. The Battery panel is in the engine room's bottom row and has no controls, only its two dials.
 - **Tests that cover breakers** (listed fully under Tests): `tests/game/breaker_box.test.ts`, `power_grid`, `mission` (the `breakers` block and the ping, collision, mine, emergency, wire-count, crew event and authority cases), `crew_input`, `balance`, the room, panel, control, dev panel, sonar scope, sound board and game screen tests.
 
 ## What the user sees
@@ -105,55 +111,56 @@ Checked 2026-12-12 at commit 15f47dc, with the oxygen generator already at a fla
 
 `PowerGrid` can be disconnected and reconnected, and nothing else changes yet.
 
-- [ ] **Disconnected state.** In `src/game/power_grid.ts`:
+- [x] **Disconnected state.** In `src/game/power_grid.ts`:
   - Add `disconnectSeed: number | null` (the wire puzzle's seed while disconnected, null while connected).
   - `live` becomes `!blackout && disconnectSeed === null`.
   - Add `disconnect(seed)`, which returns false when already disconnected, and `reconnect()`.
   - While disconnected, `step()` still charges the battery (and records waste) but draws nothing, sets the load and overload time to 0 and returns false.
   - `emergencyLit` and `nearOverload` follow `live`.
   - Update the class's doc comment.
-- [ ] **Tests.** In `tests/game/power_grid.test.ts`, test that:
+- [x] **Tests.** In `tests/game/power_grid.test.ts`, test that:
   - a disconnected grid charges but draws nothing;
   - it keeps its charge through the disconnect;
   - it isn't live;
   - it reconnects;
   - a second disconnect is refused;
   - `spend()` refuses while disconnected.
-- [ ] **Verify.** `npx vitest run tests/game/power_grid.test.ts` passes.
+- [x] **Verify.** `npx vitest run tests/game/power_grid.test.ts` passes.
 
 ## Phase 2 — The simulation and crew play
 
 The mission disconnects and reconnects the battery by the new rules, with no per-system breakers left. The room views don't compile until Phase 3; Vitest runs without type-checking, so the game and network tests verify this phase.
 
-- [ ] **Balance.** In `src/game/balance.ts`:
+- [x] **Balance.** In `src/game/balance.ts`:
   - `breakerLoadLimit: scaled(3.8, 3.5)`.
   - Replace `brownoutLoadShare` with `brownoutLoad: 2.3` (a load in kW).
   - Remove `sonarPingSeconds`.
   - Replace `collisionBreakersPerSpeed` with `collisionDisconnectChancePerSpeed: scaled(0.25, 0.6)` and `mineBreakers` with `mineDisconnectChance: scaled(0.25, 0.75)`, in `WORSE_WHEN_HIGHER` in their places.
   - Reword that list's doc comment ("trip breakers" → "disconnect the battery").
   - Keep `wiresPerBreaker`.
-- [ ] **The ping off the load.** Remove `burstSeconds` from `src/game/sonar.ts`, the mission's burst sum, the snapshot (`src/game/mission_snapshot.ts`) and the restore. A ping still pays its 5 of charge through `grid.spend()`.
-- [ ] **No per-system breakers.**
+- [x] **The ping off the load.** Remove `burstSeconds` from `src/game/sonar.ts`, the mission's burst sum, the snapshot (`src/game/mission_snapshot.ts`) and the restore, and `PowerGrid.step()`'s burst parameter (its tests pass their load as draw). A ping still pays its 5 of charge through `grid.spend()`.
+- [x] **No per-system breakers.**
   - Delete `src/game/breaker_box.ts` and `tests/game/breaker_box.test.ts`, and remove `Mission.breakers`, `tripBreaker`, `tripBreakersIn` and `resetBreaker(system)`.
   - Replace `isPowered(system)` with a `powered` getter (the battery is live).
   - Replace `actionSystem(action)` with a check of whether a held action needs the boat's power (oxygen, hydraulics, extract).
   - Turn the per-system idle draws into the always-on total.
   - Remove `SystemId`, `SYSTEMS`, `SYSTEM_ROOMS` and `SYSTEM_NAMES` from `src/game/catalog.ts` if nothing else needs them. The ping's room becomes `'control'`.
-- [ ] **Disconnecting.**
+- [x] **Disconnecting.**
   - When `grid.step()` reports an overload and this computer has authority, call `grid.disconnect(random seed)`.
   - In `collide()`, disconnect with chance `min(1, speed × collisionDisconnectChancePerSpeed)`; in `mineBlast()`, with `min(1, mineDisconnectChance)`. Host only, as the old trips were.
   - A successful disconnect pushes the event `{kind: 'disconnected'}`.
   - Add `Mission.disconnectBattery()` for the dev drawer.
-- [ ] **Reconnecting.**
-  - New crew action `{kind: 'reconnectBattery'}`, applied only from a crew member in the engine room while the battery is disconnected. It reconnects and pushes `{kind: 'reconnected', member}`.
-  - Public `Mission.reconnectBattery()` sends it like the other actions.
-  - In `src/game/crew_input.ts`, replace `resetBreaker` with `reconnectBattery` in the type and in `isCrewInput`. The new action carries no other field.
-- [ ] **Emergencies and blockers.**
-  - Replace the `breaker` emergency kind with a critical battery emergency in the engine room, "Battery disconnected", while disconnected. Leave it out of `roomsWithEmergencies`, so it never lights the solo room strip.
+- [x] **Reconnecting.**
+  - New crew action `{kind: 'reconnectBattery', seed}`, applied only from a crew member in the engine room while the battery is disconnected with that puzzle seed. It reconnects and pushes `{kind: 'reconnected', member}`.
+  - Public `Mission.reconnectBattery(seed)` sends it like the other actions.
+  - In `src/game/crew_input.ts`, replace `resetBreaker` with `reconnectBattery` in the type and in `isCrewInput`, which checks the seed is a finite number.
+  - Test that a reconnect with a stale seed is refused.
+- [x] **Emergencies and blockers.**
+  - Replace the `breaker` emergency kind with a critical emergency of the `battery` kind in the engine room, "Battery disconnected", while disconnected. Leave this one emergency out of `roomsWithEmergencies`, so it never lights the solo room strip.
   - The flat-battery emergency stays.
   - The power blocker reads "No power: the battery is disconnected" when disconnected, else the flat-battery message as today.
-- [ ] **Snapshot.** Add `disconnectSeed` to the snapshot's `grid` block and drop `tripped`; the restore takes the grid block as today.
-- [ ] **Tests.** Rewrite or replace:
+- [x] **Snapshot.** Add an optional `disconnectSeed` to the snapshot's `grid` block, left out while connected, and drop `tripped`. The restore takes the grid block as today, then sets `disconnectSeed` to the snapshot's value or null. Fix the "breaker reset" comment in `src/net/input_outbox.ts`.
+- [x] **Tests.** Rewrite or replace:
   - In `tests/game/balance.test.ts`:
     - a solo player's Full + Rise + any held job goes over the limit;
     - Full + Rise, and Full + any job, stay under it and pass 2.3 kW;
@@ -168,46 +175,47 @@ The mission disconnects and reconnects the battery by the new rules, with no per
     - collisions and mines disconnect by their chance, with a seeded random;
     - the emergency, the blocker wording and the solo strip leaving out the disconnect;
     - the wire count;
-    - the crew `reconnected` event and the authority cases.
+    - the crew `reconnected` event and the authority cases;
+    - a snapshot without `disconnectSeed` restores as connected, so a host's reconnect reaches a follower.
   - In `tests/game/crew_input.test.ts`: `reconnectBattery` is valid, and an old `resetBreaker` is refused.
-- [ ] **Verify.** `npx vitest run tests/game tests/net` passes.
+- [x] **Verify.** `npx vitest run tests/game tests/net` passes.
 
 ## Phase 3 — Room views, sounds and the dev drawer
 
 Every screen shows the single breaker, and the project builds again. Use the `frontend-design` skill for these changes.
 
-- [ ] **Panels.**
+- [x] **Panels.**
   - Delete `src/components/rooms/system_panel.vue` and `tests/components/rooms/system_panel.test.ts`.
   - Every panel that used it becomes a `StationPanel` that dims with `!mission.powered`: control room, pilot station, mining room, maintenance and damage control.
   - Remove `station_panel.vue`'s `plate` slot, which nothing uses any more, and fix its comments.
-- [ ] **Engine room** (`src/components/rooms/engine_room.vue`):
-  - The Battery panel's `cover` slot holds a "Battery breaker" name plate and the `WirePuzzle` (keyed and seeded by `grid.disconnectSeed`, `mission.wiresPerBreaker` wires) while disconnected. Solving it calls `mission.reconnectBattery()`.
+- [x] **Engine room** (`src/components/rooms/engine_room.vue`):
+  - The Battery panel's `cover` slot holds a "Battery breaker" name plate and the `WirePuzzle` (keyed and seeded by `grid.disconnectSeed`, `mission.wiresPerBreaker` wires) while disconnected. Solving it calls `mission.reconnectBattery(seed)` with the puzzle's seed.
   - Gauges read 0 while unpowered.
   - Drop the top-row phone class; keep the bottom-row one, driven by the disconnect.
   - Update the header comment.
-- [ ] **Damage board and alarms.**
+- [x] **Damage board and alarms.**
   - `damage_control.vue` shows three lamps per room (Fire, Leak, Flood), with its CSS comment updated.
   - `control_room.vue`'s alarm list loses its Breaker lamp.
-- [ ] **Game screen** (`src/components/screens/game_screen.vue`):
+- [x] **Game screen** (`src/components/screens/game_screen.vue`):
   - The rooms darken while `!grid.live`.
   - `eventRoom()` returns null for `disconnected`, so it is heard everywhere, and `'engine'` for `reconnected`; the ping's room is `'control'`.
   - The light dip reads the new `nearOverload`.
-- [ ] **Sounds.** In `src/audio/sound_board.ts`, `disconnected` plays the fuse blowing and `reconnected` the breaker closing.
-- [ ] **Dev drawer.** In `src/components/dev/dev_panel.vue`, replace the Breakers section with "Disconnect battery" and "Reconnect battery" buttons.
-- [ ] **Sonar scope.** `src/components/displays/sonar_scope.vue` reads `mission.powered`.
-- [ ] **Tests.** Update:
+- [x] **Sounds.** In `src/audio/sound_board.ts`, `disconnected` plays the fuse blowing and `reconnected` the breaker closing.
+- [x] **Dev drawer.** In `src/components/dev/dev_panel.vue`, replace the Breakers section with "Disconnect battery" and "Reconnect battery" buttons.
+- [x] **Sonar scope.** `src/components/displays/sonar_scope.vue` reads `mission.powered`.
+- [x] **Tests.** Update:
   - the room tests: control room, pilot station, mining room, maintenance room, damage control and engine room. The engine room's wires and reconnect, and the damage board's three lamps, are tested; the other rooms are tested dimming on a disconnect;
   - `station_panel`, `indicator_lamp` (its "Sonar breaker" label example), `part_paint` (its breaker-wires wear case, if it names a system);
   - `dev_panel` (the two buttons), `sonar_scope`;
   - `sound_board` (the two events);
   - `game_screen` (darkening on a disconnect, the dip, and the alarm case for a breaker in another room becoming the disconnect).
-- [ ] **Verify.** `npm run lint:fix`, then `npx vitest run tests/components tests/audio`, then `npm run build`, all pass.
+- [x] **Verify.** `npm run lint:fix`, then `npx vitest run tests/components tests/audio`, then `npm run build`, all pass.
 
 ## Phase 4 — Docs
 
 The docs describe the single breaker.
 
-- [ ] **Spec.** In `docs/specs.md`, update:
+- [x] **Spec.** In `docs/specs.md`, update:
   - "Power and breakers", including:
     - how the battery disconnects (the three-heavy-things rule, the ping off the load, the hit chances);
     - the fix;
@@ -224,17 +232,17 @@ The docs describe the single breaker.
   - the sounds;
   - the difficulty tweak;
   - the solo room strip lamps.
-- [ ] **Crew play doc.** In `docs/crew_play.md`:
+- [x] **Crew play doc.** In `docs/crew_play.md`:
   - "breaker reset" becomes "battery reconnect";
   - the version line (line 39) says that across a deploy, a crewmate on the other version can't reconnect the battery, and that the other version's disconnect and reconnect sounds go unheard.
-- [ ] **Project file.** In `AGENTS.md`, the rooms line drops "the panel of a powered system (its breaker lamp and the wires that reset it)" and says the engine room's Battery panel carries the battery breaker's wires; check every other line against the change.
-- [ ] **Verify.** Re-read each changed doc line against the code; `grep -rn "breaker" docs/specs.md docs/crew_play.md AGENTS.md` shows only lines about the battery's breaker.
+- [x] **Project file.** In `AGENTS.md`, the rooms line drops "the panel of a powered system (its breaker lamp and the wires that reset it)" and says the engine room's Battery panel carries the battery breaker's wires; check every other line against the change.
+- [x] **Verify.** Re-read each changed doc line against the code; `grep -rn "breaker" docs/specs.md docs/crew_play.md AGENTS.md` shows only lines about the battery's breaker.
 
 ## Phase 5 — Whole check
 
 The whole change is checked together, in the tests, the build and the browser.
 
-- [ ] **Checks.** `npm run lint:fix`, every test file touching power, breakers, the panels or the sonar, and `npm run build` pass.
+- [x] **Checks.** `npm run lint:fix`, every test file touching power, breakers, the panels or the sonar, and `npm run build` pass.
 - [ ] **Browser** (Chrome, `npm run dev` on its own port):
   - start a solo mission and press "Disconnect battery" in the dev drawer: every room darkens, the panels dim, and no other panel shows wires;
   - in the engine room the wires cover the Battery panel; match them and power returns with the charge kept;
@@ -254,7 +262,7 @@ The whole change is checked together, in the tests, the build and the browser.
   - seeded collision and mine chances;
   - reconnecting only in the engine room;
   - the emergency, the blocker and the strip;
-  - the snapshot round trip with `disconnectSeed`;
+  - the snapshot round trip with `disconnectSeed`, and a reconnect reaching a follower through the null-dropping database;
   - crew events and authority.
 - **Unit, `tests/game/crew_input.test.ts`:** `reconnectBattery` valid; `resetBreaker` refused.
 - **Component tests:**

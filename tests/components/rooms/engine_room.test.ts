@@ -253,104 +253,160 @@ describe('EngineRoom', () => {
     expect(wrapper.get('section[aria-label="Engine"]').text()).not.toContain('Stopped')
   })
 
-  it.each([
-    [
-      'reactorGauges',
-      'Engine',
-      ['Power'],
-    ],
-    [
-      'steamGauges',
-      'Steam',
-      ['Steam pressure'],
-    ],
-    [
-      'fuelGauges',
-      'Fuel',
-      ['Fuel'],
-    ],
-    [
-      'batteryGauges',
-      'Battery',
-      [
-        'Charge',
-        'Load',
-      ],
-    ],
-  ] as const)('should read zero only on the %s panel\'s gauges while its breaker is tripped', async (system, panel, labels) => {
+  it('should lay the battery breaker\'s wires over the Battery panel only while the battery is disconnected', async () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
-    const allLabels = [
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
+    expect(wrapper.find('.engine-breaker').exists()).toBe(false)
+
+    mission.disconnectBattery()
+    await wrapper.vm.$nextTick()
+
+    const battery = wrapper.get('section[aria-label="Battery"]')
+    expect(battery.get('.engine-breaker .label-plate').text()).toBe('Battery breaker')
+    expect(battery.get('.station-panel-body').attributes('inert')).toBeDefined()
+    const puzzle = battery.getComponent(WirePuzzle)
+    expect(puzzle.props('wireCount')).toBe(mission.wiresPerBreaker)
+    expect(puzzle.props('seed')).toBe(mission.grid.disconnectSeed)
+    expect(wrapper.findAllComponents(WirePuzzle)).toHaveLength(1)
+    for (const panel of [
+      'Engine',
+      'Steam',
+      'Fuel',
+    ]) {
+      expect(wrapper.get(`section[aria-label="${panel}"]`).findComponent(WirePuzzle).exists()).toBe(false)
+    }
+
+    mission.grid.reconnect()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
+    expect(wrapper.find('.engine-breaker').exists()).toBe(false)
+    expect(battery.get('.station-panel-body').attributes('inert')).toBeUndefined()
+  })
+
+  it('should reconnect the battery when its wires are matched from the engine room', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.disconnectBattery()
+    const wrapper = mountRoom(mission)
+
+    wrapper.getComponent(WirePuzzle).vm.$emit('solved')
+    await wrapper.vm.$nextTick()
+
+    expect(mission.grid.disconnectSeed).toBeNull()
+    expect(mission.powered).toBe(true)
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
+    expect(wrapper.get('section[aria-label="Battery"]').classes()).not.toContain('is-dark')
+  })
+
+  it('should leave the battery disconnected when its wires are matched while the player is in another room', async () => {
+    const mission = reactiveMission()
+    mission.disconnectBattery()
+    const seed = mission.grid.disconnectSeed
+    const wrapper = mountRoom(mission)
+
+    wrapper.getComponent(WirePuzzle).vm.$emit('solved')
+    await wrapper.vm.$nextTick()
+
+    expect(mission.grid.disconnectSeed).toBe(seed)
+    expect(mission.powered).toBe(false)
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(true)
+  })
+
+  it('should lay new wires when the battery is disconnected again with a new puzzle', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.grid.disconnect(11)
+    const wrapper = mountRoom(mission)
+
+    wrapper.getComponent(WirePuzzle).vm.$emit('solved')
+    mission.grid.disconnect(22)
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.getComponent(WirePuzzle).props('seed')).toBe(22)
+  })
+
+  it.each([
+    'disconnected',
+    'flat',
+  ] as const)('should dim every panel and read zero on every gauge while the battery is %s', async (cause) => {
+    const mission = reactiveMission()
+    mission.reactor.pressure = 60
+    mission.grid.load = 1.5
+    const wrapper = mountRoom(mission)
+    const labels = [
       'Power',
       'Steam pressure',
       'Fuel',
       'Charge',
       'Load',
     ]
-    const before = new Map(allLabels.map((label) => [
-      label,
-      dialReading(wrapper, label),
-    ]))
-
-    mission.breakers.tripped.push({
-      system: system,
-      puzzleSeed: 1,
-    })
-    await wrapper.vm.$nextTick()
-
-    for (const label of allLabels) {
-      expect(dialReading(wrapper, label)).toBe((labels as readonly string[]).includes(label) ? 0 : before.get(label))
+    for (const label of labels) {
+      expect(dialReading(wrapper, label)).toBeGreaterThan(0)
     }
-    expect(wrapper.get(`section[aria-label="${panel}"]`).findComponent(WirePuzzle).exists()).toBe(true)
-  })
 
-  it.each([
-    [
-      'reactorGauges',
-      'has-tripped-top-pair',
-    ],
-    [
-      'steamGauges',
-      'has-tripped-top-pair',
-    ],
-    [
-      'batteryGauges',
-      'has-tripped-bottom-pair',
-    ],
-    [
-      'fuelGauges',
-      'has-tripped-bottom-pair',
-    ],
-  ] as const)('should mark the row holding the %s panel while its breaker is tripped, so phones stack that row only', async (system, rowClass) => {
-    const mission = reactiveMission()
-    const wrapper = mountRoom(mission)
-    expect(wrapper.classes()).not.toContain('has-tripped-top-pair')
-    expect(wrapper.classes()).not.toContain('has-tripped-bottom-pair')
-
-    mission.breakers.tripped.push({
-      system: system,
-      puzzleSeed: 1,
-    })
+    if (cause === 'disconnected') {
+      mission.disconnectBattery()
+    } else {
+      mission.grid.blackout = true
+    }
+    mission.grid.load = 1.5
     await wrapper.vm.$nextTick()
 
-    expect(wrapper.classes()).toContain(rowClass)
-    expect(wrapper.classes()).not.toContain(rowClass === 'has-tripped-top-pair' ? 'has-tripped-bottom-pair' : 'has-tripped-top-pair')
+    for (const label of labels) {
+      expect(dialReading(wrapper, label)).toBe(0)
+    }
+    for (const panel of [
+      'Engine',
+      'Steam',
+      'Fuel',
+      'Battery',
+    ]) {
+      expect(wrapper.get(`section[aria-label="${panel}"]`).classes()).toContain('is-dark')
+    }
   })
 
-  it('should keep the hand valves usable while their panel\'s breaker is tripped, and lay the fuel gauge\'s wires over it', async () => {
+  it('should leave every panel lit while the boat has power', () => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
 
-    for (const system of [
-      'reactorGauges',
-      'steamGauges',
-      'fuelGauges',
-    ] as const) {
-      mission.breakers.tripped.push({
-        system: system,
-        puzzleSeed: 1,
-      })
+    for (const panel of [
+      'Engine',
+      'Steam',
+      'Fuel',
+      'Battery',
+    ]) {
+      expect(wrapper.get(`section[aria-label="${panel}"]`).classes()).not.toContain('is-dark')
     }
+  })
+
+  it('should mark the room while the battery is disconnected, so phones stack the battery\'s row', async () => {
+    const mission = reactiveMission()
+    const wrapper = mountRoom(mission)
+    expect(wrapper.classes()).not.toContain('is-disconnected')
+
+    mission.grid.blackout = true
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).not.toContain('is-disconnected')
+
+    mission.grid.blackout = false
+    mission.disconnectBattery()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).toContain('is-disconnected')
+
+    mission.grid.reconnect()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).not.toContain('is-disconnected')
+  })
+
+  it('should keep the hand valves usable while the battery is disconnected, with no wires on their panels', async () => {
+    const mission = reactiveMission()
+    placePlayer(mission, 'engine')
+    mission.reactor.pressure = 60
+    const wrapper = mountRoom(mission)
+
+    mission.disconnectBattery()
     await wrapper.vm.$nextTick()
 
     for (const panel of [
@@ -359,51 +415,13 @@ describe('EngineRoom', () => {
     ]) {
       const section = wrapper.get(`section[aria-label="${panel}"]`)
       expect(section.get('.station-panel-body').attributes('inert')).toBeUndefined()
-      expect(section.find('.station-panel-foot').findComponent(WirePuzzle).exists()).toBe(true)
+      expect(section.find('.station-panel-foot').exists()).toBe(false)
+      expect(section.findComponent(WirePuzzle).exists()).toBe(false)
     }
-    const fuel = wrapper.get('section[aria-label="Fuel"]')
-    expect(fuel.get('.station-panel-body').attributes('inert')).toBeDefined()
-    expect(fuel.find('.station-panel-foot').exists()).toBe(false)
-    expect(fuel.findComponent(WirePuzzle).exists()).toBe(true)
-  })
-
-  it.each([
-    [
-      'reactorGauges',
-      'Engine',
-    ],
-    [
-      'steamGauges',
-      'Steam',
-    ],
-    [
-      'fuelGauges',
-      'Fuel',
-    ],
-    [
-      'batteryGauges',
-      'Battery',
-    ],
-  ] as const)('should dim only the %s panel and say it has no power while its breaker is tripped', async (system, panel) => {
-    const mission = reactiveMission()
-    const wrapper = mountRoom(mission)
-
-    mission.breakers.tripped.push({
-      system: system,
-      puzzleSeed: 1,
-    })
-    await wrapper.vm.$nextTick()
-
-    for (const other of [
-      'Engine',
-      'Steam',
-      'Fuel',
-      'Battery',
-    ]) {
-      const section = wrapper.get(`section[aria-label="${other}"]`)
-      expect(section.classes('is-dark')).toBe(other === panel)
-      expect(section.classes().includes('is-dark')).toBe(other === panel)
-    }
+    powerValve(wrapper).vm.$emit('turn', Math.PI * 2)
+    ventValve(wrapper).vm.$emit('turn', -Math.PI)
+    expect(mission.reactor.power).toBeCloseTo(mission.balance.startPower + mission.balance.powerPerValveTurn)
+    expect(mission.reactor.pressure).toBeCloseTo(60 - mission.balance.ventPerTurn / 2)
   })
 
   it('should dim every panel in a blackout, leaving the valves working by hand', async () => {
@@ -424,19 +442,24 @@ describe('EngineRoom', () => {
       expect(section.classes('is-dark')).toBe(true)
       expect(section.classes()).toContain('is-dark')
     }
+    expect(wrapper.findComponent(WirePuzzle).exists()).toBe(false)
     powerValve(wrapper).vm.$emit('turn', Math.PI * 2)
     expect(mission.reactor.power).toBeCloseTo(mission.balance.startPower + mission.balance.powerPerValveTurn)
   })
 
-  it('should put both reactor lamps out while the reactor gauges have no power', async () => {
+  it.each([
+    'disconnected',
+    'flat',
+  ] as const)('should put both reactor lamps out while the battery is %s', async (cause) => {
     const mission = reactiveMission()
     const wrapper = mountRoom(mission)
     expect(wrapper.find('[aria-label="Running, on"]').exists()).toBe(true)
 
-    mission.breakers.tripped.push({
-      system: 'reactorGauges',
-      puzzleSeed: 1,
-    })
+    if (cause === 'disconnected') {
+      mission.disconnectBattery()
+    } else {
+      mission.grid.blackout = true
+    }
     mission.reactor.shutdownSeconds = 3
     await wrapper.vm.$nextTick()
 
