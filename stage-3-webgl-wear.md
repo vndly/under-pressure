@@ -42,6 +42,7 @@ Whole plan: shorten the loading screen and make the wear sharper by moving its p
 - **The side-by-side page for approval** (built 2026-12-13, by the autopilot run): https://claude.ai/artifact/W7SH9iASgyTqMvNAgiKoxm (private). Options A (today, 1×), B (WebGL2, 1×) and C (WebGL2, 2×), B and C recommended, for a dial, the ping button, a name plate, the thrust lever, wall plates, the sonar glass, the sonar and chart panels, and all six rooms; side by side or flipped, magnified up to 4×. Approved on: 2026-12-13, option B: the wear on the graphics card at 1×; option C (2×) turned down as slower and heavier (logged in `docs/rejection.md`).
 - **Without WebGL2 no wear is worked out at all** (decided by autopilot, 2026-12-13): review found every panel, wall and part still read its drawing and worked its wear out before learning the graphics card couldn't draw it, again on every room entry; `wearDrawable()` in `wear_gl.ts` is now asked first. Chosen as the reviewer's smallest fix, keeping the plan's plain paint.
 - **Back to 1×** (decided 2026-12-13, at the side-by-side). The user chose option B, the safest, smallest and fastest: on the measurement laptop 2× made loading about 1 s longer (6.3 s against 5.2 s), took four times the pictures' memory, and stood further from today's look. `MOST_PIXELS_PER_CSS_PIXEL` is 1 again; the drawing code keeps taking any density. Option C logged in `docs/rejection.md`.
+- **The encoder's canvas entry goes in Phase 4** (settled 2026-12-13). Since Phase 2 nothing calls `encodePng` or the thread's raw-pixels path; Phase 4 removes them and their tests, moving the pool's "at most 4 threads" and "several pieces under way" tests to the picture entry so no pool behaviour loses its test. Chosen over keeping it and over deferring it to `docs/future.md`.
 
 ## Facts checked in the code
 
@@ -72,6 +73,8 @@ Read 2026-12-12.
 - **Correction 2026-12-12: parts' marks read the pixels.** `marksOf` in `part_wear.ts` places chips and scratches by sampling the `materials`, `opaque` and `distance` arrays that `materialOf` and `edgeDistances` fill.
 - **Correction 2026-12-12: a 1× cap test exists.** `tests/components/rooms/panel_paint.test.ts`, "should paint the wear once per CSS pixel on a sharp screen, keeping the work a quarter as big", expects 1× canvases at devicePixelRatio 2.
 - **Correction 2026-12-12: `tests/components/hud/loading_screen.test.ts` exists** (five tests); Phase 5 adds to it.
+- **Correction 2026-12-13: what Phase 4 removes.** Only test code or nothing calls: `drawStreak`, `traceChip`, `traceScratch` (`panel_paint.ts`); `wrinkleTile`, `wrinkleTileSteps`, `wornSpans`, and `panelWear`'s `surfaceAt` and `grimeAt` (`panel_wear.ts`); `partWearSteps` with `PartWear`'s `pixels` and `painted` (`part_wear.ts`); `encodePng` (`png_encoder.ts`). `bulkhead_wear.ts`, `bulkhead_paint.ts` and `part_paint.ts` have no processor drawing left: walls' grime cells, parts' material reading, edge distances and SVG rasterising feed the graphics card or place marks, and stay. `wear_gl.ts`'s comments name `drawStreak`, `traceChip`, `traceScratch` and `partWearSteps`.
+- **Correction 2026-12-13: some part tests check kept behaviour through `partWearSteps`** (chips placed by material, marks at 1× on a sharp screen, a part too small, a forced material); they move to `partMarksSteps` rather than go.
 
 ## What the user sees
 
@@ -136,9 +139,9 @@ The user has approved the new wear's look.
 
 Only the WebGL2 path is left.
 
-- [ ] **Remove the old code.** Remove from `panel_paint.ts`, `bulkhead_paint.ts` and `part_paint.ts` the processor-side drawing, and the per-pixel loops that the shaders replaced in `panel_wear.ts`, `bulkhead_wear.ts` and `part_wear.ts`. Keep the mark planning (seeded chips, streaks, rivets and the like), which the shaders draw from.
+- [ ] **Remove the old code.** Remove from `panel_paint.ts`, `bulkhead_paint.ts` and `part_paint.ts` the processor-side drawing, and the per-pixel loops that the shaders replaced in `panel_wear.ts`, `bulkhead_wear.ts` and `part_wear.ts`. Keep the mark planning (seeded chips, streaks, rivets and the like), which the shaders draw from. Remove `encodePng` from `png_encoder.ts` and the raw-pixels request from `png_encoder_worker.ts` (see Decisions). Reword `wear_gl.ts`'s comments that name removed functions.
   Skip (autopilot): outside this run, which does Phases 2 and 3 only (user: "build phases 2 and 3, then stop").
-- [ ] **Remove dead tests.** Remove the tests of the deleted per-pixel functions only. For each one removed, name in the report the shader-path test or browser check that now covers its behaviour. No test of a kept behaviour is deleted.
+- [ ] **Remove dead tests.** Remove the tests of the deleted per-pixel functions only; move `png_encoder.test.ts`'s pool tests (at most 4 threads, several pieces under way) to `encodePicture`, and tests of kept part marks to `partMarksSteps`. For each one removed, name in the report the shader-path test or browser check that now covers its behaviour. No test of a kept behaviour is deleted.
   Skip (autopilot): outside this run, which does Phases 2 and 3 only (user: "build phases 2 and 3, then stop").
 - [ ] **Verify.** `npm run lint`, `npm test` and `npm run build` pass, and a search for the removed function names in `src/` finds nothing.
   Skip (autopilot): outside this run, which does Phases 2 and 3 only (user: "build phases 2 and 3, then stop").

@@ -17,6 +17,7 @@ a few questions about the game
 ---
 
 - apocalypse review
+- add sound for steam valve (squaking sound)
 - improve map selector to see the map bigger
 - create new maps (create labyrinth map)
 - can we tweak the parameters of the game to make it more fun for real multiplayer (even if that means to make it boring or too diffiult for solo players)
