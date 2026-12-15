@@ -223,6 +223,33 @@ describe('HomeScreen', () => {
     expect(router.currentRoute.value.name).toBe('home')
   })
 
+  it('should hold the settings shut while a crew is being created, as a language chosen there would build the screen again and give the crew up', async () => {
+    const database = new MemoryDatabase()
+    let connect: () => void = () => {}
+    const connected = new Promise<void>((resolve) => {
+      connect = resolve
+    })
+    await router.push('/')
+    const wrapper = mount(HomeScreen, {
+      global: {
+        plugins: [router],
+        provide: {
+          [CREW_DATABASE]: async () => {
+            await connected
+            return database.client('sam')
+          },
+        },
+      },
+    })
+    const settings = wrapper.findAll('button').find((candidate) => candidate.text() === 'Settings')
+    await wrapper.findAll('.home-crew-key')[1]?.trigger('click')
+    await wrapper.get('.home-start').trigger('click')
+
+    expect(settings?.attributes('disabled')).toBeDefined()
+    connect()
+    await flushPromises()
+  })
+
   it('should not go to a crew created after the home screen has gone', async () => {
     const database = new MemoryDatabase()
     let connect: () => void = () => {}

@@ -3,7 +3,7 @@
      (or, for a crew, creates the crew), the panel that joins a friend's crew, and the settings. The chart, which
      prints the map's name, opens the map selector. -->
 <script setup lang="ts">
-import {computed, inject, nextTick, onBeforeUnmount, ref, useTemplateRef} from 'vue'
+import {computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef} from 'vue'
 import {useRoute, useRouter} from 'vue-router'
 import JoinPanel from '@/components/crew/join_panel.vue'
 import PaperChart from '@/components/displays/paper_chart.vue'
@@ -17,6 +17,7 @@ import {catalogMap, type MapId} from '@/game/map_catalog'
 import {translate} from '@/language/translate'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CrewLobby, isCrewMessage, type CrewMessage} from '@/net/crew_lobby'
+import {takeLanguageChosen} from '@/settings/chosen_language'
 import {chooseMap, chosenMap} from '@/settings/chosen_map'
 import {crewTweaks} from '@/settings/crew_tweaks'
 import {playerName} from '@/settings/player_name'
@@ -153,6 +154,14 @@ async function createCrew(): Promise<void> {
   }
 }
 
+// A language chosen in the settings builds this screen again in it: the keyboard goes back to the Settings button, as it
+// does when the settings close
+onMounted(() => {
+  if (takeLanguageChosen()) {
+    settingsButton.value?.focus()
+  }
+})
+
 onBeforeUnmount(() => {
   gone = true
 })
@@ -234,7 +243,7 @@ function pickMap(id: MapId): void {
                 :key="size"
                 v-worn
                 type="button"
-                class="home-crew-key"
+                class="bakelite-key home-crew-key"
                 :aria-pressed="size === crewKey"
                 @click="crewKey = size"
               >
@@ -274,7 +283,8 @@ function pickMap(id: MapId): void {
         </div>
         <JoinPanel :message="crewMessage" />
       </div>
-      <button ref="settingsButton" type="button" class="home-settings photo-button" @click="settingsOpen = true">{{ translate('home.settings') }}</button>
+      <!-- Shut while a crew is being created: a language chosen there builds this screen again, which gives the crew up -->
+      <button ref="settingsButton" type="button" class="home-settings photo-button" :disabled="creating" @click="settingsOpen = true">{{ translate('home.settings') }}</button>
     </main>
     <SettingsDialog v-if="settingsOpen" @close="closeSettings" />
     <TweakDialog v-if="tweakOpen" @close="closeTweaks" />
@@ -368,29 +378,8 @@ function pickMap(id: MapId): void {
 }
 
 .home-crew-key {
-  display: grid;
-  place-items: center;
   width: 2.75rem;
-  height: 2.75rem;
-  border: 0.125rem solid var(--color-plate);
-  border-radius: 0.3rem;
-  background: var(--color-bakelite);
-  box-shadow: inset 0 1px 0 var(--color-panel-highlight), 0 0.1875rem 0 var(--color-plate);
-  color: var(--color-engraving);
-  font-family: var(--font-label);
   font-size: 1.125rem;
-  cursor: pointer;
-}
-
-.home-crew-key:hover {
-  border-color: var(--color-brass-dark);
-}
-
-.home-crew-key[aria-pressed='true'] {
-  border-color: var(--color-brass);
-  box-shadow: inset 0 0.125rem 0.25rem var(--color-shadow);
-  color: var(--color-lamp);
-  transform: translateY(0.125rem);
 }
 
 /* The crew keys and, a little apart at their right, the gear that opens a crew's tweaks */

@@ -271,5 +271,9 @@
   "cabinet.take.pump": "Tomar la bomba",
   "cabinet.putBack.welder": "Guardar la soldadora",
   "cabinet.putBack.extinguisher": "Guardar el extintor",
-  "cabinet.putBack.pump": "Guardar la bomba"
+  "cabinet.putBack.pump": "Guardar la bomba",
+  "settings.language": "Idioma",
+  "language.en": "English",
+  "language.es": "Español",
+  "language.fr": "Français"
 }

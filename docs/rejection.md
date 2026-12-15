@@ -1350,6 +1350,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-15
 - **Why cut:** passed over; it ignores a player's stated second choice (a browser listing German, then French, would get English).
 - **Instead:** the browser's languages walked in order, the first Spanish, French or English one winning (any regional variant falling back to neutral Spanish or French), English when none matches; the player can't change it.
+- **Changed:** 2026-12-15, by the user: the player can choose the language in the settings; the browser's languages, walked as above, decide only until they do.
 
 ### Translating the game's name and the maps' names
 

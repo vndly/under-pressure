@@ -271,5 +271,9 @@
   "cabinet.take.pump": "Prendre la pompe",
   "cabinet.putBack.welder": "Ranger la soudeuse",
   "cabinet.putBack.extinguisher": "Ranger l’extincteur",
-  "cabinet.putBack.pump": "Ranger la pompe"
+  "cabinet.putBack.pump": "Ranger la pompe",
+  "settings.language": "Langue",
+  "language.en": "English",
+  "language.es": "Español",
+  "language.fr": "Français"
 }

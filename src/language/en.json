@@ -271,5 +271,9 @@
   "cabinet.take.pump": "Take the pump",
   "cabinet.putBack.welder": "Put back the welder",
   "cabinet.putBack.extinguisher": "Put back the extinguisher",
-  "cabinet.putBack.pump": "Put back the pump"
+  "cabinet.putBack.pump": "Put back the pump",
+  "settings.language": "Language",
+  "language.en": "English",
+  "language.es": "Español",
+  "language.fr": "Français"
 }

@@ -1,6 +1,7 @@
 /**
- * The language the game speaks: English, Spanish or French, picked once from the browser's preferred languages as the
- * page opens. The player can't change it; on the dev server only, `?lang=es` or `?lang=fr` in the address forces one.
+ * The language the game speaks: English, Spanish or French, picked from the browser's preferred languages as the page
+ * opens, until the player chooses one in the settings (`src/settings/chosen_language.ts`). On the dev server only,
+ * `?lang=es` or `?lang=fr` in the address forces one over both.
  */
 
 /** A language the game is written in */
@@ -64,13 +65,23 @@ function browserLanguages(): readonly string[] {
   return navigator.language === '' ? [] : [navigator.language]
 }
 
+/** The game's language for the browser's preferred languages */
+export function browserLanguage(): Language {
+  return pickLanguage(browserLanguages())
+}
+
+/** The language `?lang=` in the address forces on the dev server, or null where it forces none */
+export function forcedLanguage(): Language | null {
+  const forced = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('lang') : null
+  return isLanguage(forced) ? forced : null
+}
+
 /**
- * Picks the language as the page opens, before any component reads a word: from the browser's preferred languages, or
- * on the dev server from `?lang=` in the address when it names one of the game's.
+ * Picks the language as the page opens, before any component reads a word: the one the dev server's address forces,
+ * else the browser's. The player's own choice, where they made one, then replaces it.
  */
 export function loadLanguage(): void {
-  const forced = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('lang') : null
-  setLanguage(isLanguage(forced) ? forced : pickLanguage(browserLanguages()))
+  setLanguage(forcedLanguage() ?? browserLanguage())
 }
 
 loadLanguage()

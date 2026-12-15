@@ -308,6 +308,12 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 - **Guard:** the lookup drops its answer when the code changed meanwhile and looks the new one up once it ends (`joinByCode` in `src/components/crew/join_panel.vue`); `tests/components/crew/join_panel.test.ts`, "should look up the code as corrected while the last one was still being looked up, …".
 - **Seen:** 2026-12-11
 
+#### A control that builds a screen again counts as leaving it: hold it shut while work under way there would be given up
+
+- **Bug:** choosing a language in the settings builds the home screen again, which the screen's crew creation read as the player going elsewhere, so a crew still being created when the player switched language was made and given up at once; caught by review.
+- **Guard:** the home screen's Settings button is disabled while a crew is created (`src/components/screens/home_screen.vue`); `tests/components/screens/home_screen.test.ts`, "should hold the settings shut while a crew is being created, …".
+- **Seen:** 2026-12-15
+
 ### Layout
 
 #### Gate any narrow-screen adjustment on the same breakpoint as the layout (64rem), so desktop never changes
@@ -561,9 +567,9 @@ Each entry: the rule, then one line on what broke and one on what now guards it,
 
 #### When a new pick replaces an earlier one, search the logs and the spec for the old pick and fix every line that still names it
 
-- **Slip:** the rejection log still said the 1960s underwater TV won the arm camera's look, and that the tool cabinet held two tools, after later reviews swapped the TV for the vector monitor and added the pump. Caught on a read-through of the log.
+- **Slip:** the rejection log still said the 1960s underwater TV won the arm camera's look, and that the tool cabinet held two tools, after later reviews swapped the TV for the vector monitor and added the pump. Caught on a read-through of the log. Again when the player was let choose the language: the spec was fixed, but the rejection log's language entry still said the player can't change it; caught by review. A dated entry gets a Changed line rather than a rewrite.
 - **Guard:** this rule; no automated test.
-- **Seen:** 2026-12-08
+- **Seen:** 2026-12-08, 2026-12-15
 
 #### Log a design idea the user turns down in `docs/rejection.md` in the same turn, an artifact's options included
 

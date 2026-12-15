@@ -5,6 +5,7 @@ import {useRoute} from 'vue-router'
 import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import NameScreen from '@/components/screens/name_screen.vue'
+import {spokenLanguage} from '@/settings/chosen_language'
 import {playerName} from '@/settings/player_name'
 
 const route = useRoute()
@@ -55,6 +56,6 @@ onBeforeUnmount(() => {
 
 <template>
   <NameScreen v-if="playerName === null" />
-  <!-- Keyed by the address, so another crew's or map's address gets a fresh screen rather than the router reusing this one -->
-  <RouterView v-else :key="route.fullPath" />
+  <!-- Keyed by the address, so another crew's or map's address gets a fresh screen rather than the router reusing this one, and by the language, so a language chosen in the settings builds it again in that language -->
+  <RouterView v-else :key="`${spokenLanguage}:${route.fullPath}`" />
 </template>

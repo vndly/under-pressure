@@ -10,6 +10,7 @@ import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CrewLobby} from '@/net/crew_lobby'
 import {MemoryDatabase} from '@/net/memory_database'
 import router from '@/router'
+import {loadChosenLanguage, takeLanguageChosen} from '@/settings/chosen_language'
 import {chooseMap, chosenMap, loadChosenMap} from '@/settings/chosen_map'
 import {loadPlayerName, playerName, savePlayerName} from '@/settings/player_name'
 
@@ -42,6 +43,8 @@ describe('App', () => {
     window.localStorage.clear()
     loadPlayerName()
     loadChosenMap()
+    loadChosenLanguage()
+    takeLanguageChosen()
   })
 
   it('should open on a home screen with the app name as its heading and a start button', async () => {
@@ -307,6 +310,27 @@ describe('App', () => {
       expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
       expect(wrapper.get('main').attributes('inert')).toBeUndefined()
       expect(document.activeElement).toBe(button(wrapper, 'Settings').element)
+      wrapper.unmount()
+    })
+
+    it('should build the home screen again in a language chosen there, handing the keyboard back to the Settings button', async () => {
+      await router.push('/')
+      const wrapper = mount(App, {
+        global: {
+          plugins: [router],
+        },
+        attachTo: document.body,
+      })
+      await flushPromises()
+
+      await button(wrapper, 'Settings').trigger('click')
+      await button(wrapper, 'Français').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(wrapper.get('.home-card a').text()).toBe('Lancer la mission')
+      expect(document.documentElement.lang).toBe('fr')
+      expect(document.activeElement).toBe(button(wrapper, 'Réglages').element)
       wrapper.unmount()
     })
 
