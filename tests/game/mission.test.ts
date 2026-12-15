@@ -575,7 +575,7 @@ describe('Mission', () => {
   })
 
   describe('turnVentValve', () => {
-    it('should report the part of a turn that let steam out, with the pressure left and its share of the bursting pressure, and nothing once none is left', () => {
+    it('should report the part of a turn that let steam out, with the pressure left and its share of the bursting pressure, and the part past empty as a dry turn', () => {
       const mission = testMission()
       walk(mission, 'engine')
       mission.takeEvents()
@@ -583,13 +583,20 @@ describe('Mission', () => {
 
       mission.turnVentValve(-Math.PI * 2)
       mission.turnVentValve(Math.PI * 2)
-      mission.turnVentValve(Math.PI)
+      mission.turnVentValve(-Math.PI)
 
       const events = mission.takeEvents()
-      expect(events).toHaveLength(2)
+      expect(events.map((event) => event.kind)).toEqual([
+        'vented',
+        'vented',
+        'turnedDry',
+        'turnedDry',
+      ])
       const [
         whole,
         half,
+        pastEmpty,
+        dry,
       ] = events
       expect(whole?.kind === 'vented' && whole.turn).toBeCloseTo(Math.PI * 2)
       expect(whole?.kind === 'vented' && whole.pressure).toBeCloseTo(mission.balance.ventPerTurn * 0.5)
@@ -597,6 +604,22 @@ describe('Mission', () => {
       expect(half?.kind === 'vented' && half.turn).toBeCloseTo(Math.PI)
       expect(half?.kind === 'vented' && half.pressure).toBe(0)
       expect(half?.kind === 'vented' && half.fullness).toBe(0)
+      expect(pastEmpty?.kind === 'turnedDry' && pastEmpty.turn).toBeCloseTo(Math.PI)
+      expect(dry?.kind === 'turnedDry' && dry.turn).toBeCloseTo(Math.PI)
+      expect(dry?.kind === 'turnedDry' && dry.member).toBe(mission.localMember)
+    })
+
+    it('should report no dry turn for a turn that let out all the steam it could', () => {
+      const mission = testMission()
+      walk(mission, 'engine')
+      mission.takeEvents()
+      mission.reactor.pressure = mission.balance.ventPerTurn * 2
+
+      for (let i = 0; i < 100; i++) {
+        mission.turnVentValve(Math.PI / 50)
+      }
+
+      expect(mission.takeEvents().map((event) => event.kind)).not.toContain('turnedDry')
     })
   })
 
@@ -3159,6 +3182,17 @@ describe('Mission', () => {
           mission.apply(1, {
             kind: 'ventValve',
             radians: -Math.PI * 2,
+          })
+        },
+      ],
+      [
+        'turnedDry',
+        (mission: Mission) => {
+          placeMember(mission, 1, 'engine')
+          mission.reactor.pressure = 0
+          mission.apply(1, {
+            kind: 'ventValve',
+            radians: Math.PI,
           })
         },
       ],

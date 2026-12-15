@@ -89,6 +89,10 @@ const EVENTS: MissionEvent[] = [
     fullness: 0.6,
   },
   {
+    kind: 'turnedDry',
+    turn: 0.5,
+  },
+  {
     kind: 'footstep',
     foot: 'left',
   },
@@ -642,6 +646,95 @@ describe('SoundBoard', () => {
       expect(settled(1, 60)).toBeGreaterThan(0)
       expect(settled(0.5, 60) / settled(1, 60)).toBeCloseTo(0.5, 1)
       expect(settled(1, 120) / settled(1, 60)).toBeCloseTo(1, 1)
+    })
+  })
+
+  describe('turned dry', () => {
+    /**
+     * How many chirps the dry valve has played: each starts with one triangle tone.
+     */
+    function chirps(): number {
+      return latestContext().oscillators.filter((oscillator) => oscillator.type === 'triangle').length
+    }
+
+    /**
+     * Turns the vent valve with no steam left.
+     * @param sound The sound board.
+     * @param turn The turn, in radians.
+     */
+    function turnDry(sound: SoundBoard, turn: number): void {
+      sound.play({
+        kind: 'turnedDry',
+        turn: turn,
+      })
+    }
+
+    it('should chirp once the valve has turned dry about 20°, adding up the small turns that lead there', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      turnDry(sound, 0.1)
+      turnDry(sound, 0.1)
+      turnDry(sound, 0.1)
+      expect(chirps()).toBe(0)
+
+      turnDry(sound, 0.1)
+      expect(chirps()).toBe(1)
+    })
+
+    it('should play at most four chirps for one big turn, and drop what is left of it', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+
+      turnDry(sound, 10)
+      expect(chirps()).toBe(4)
+
+      turnDry(sound, 0.01)
+      expect(chirps()).toBe(4)
+    })
+
+    it('should chirp higher and louder the faster the valve turns, however often the turns come', () => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+
+      /**
+       * The loudest chirp after a second of steady turning, with no randomness.
+       * @param radiansPerSecond How fast the valve turns.
+       * @param updatesPerSecond How often the turning is reported.
+       */
+      function loudest(radiansPerSecond: number, updatesPerSecond: number): number {
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0.5)
+        const sound = new SoundBoard()
+        sound.unlock()
+        const context = latestContext()
+        for (let i = 0; i < updatesPerSecond; i++) {
+          context.currentTime = i / updatesPerSecond
+          turnDry(sound, radiansPerSecond / updatesPerSecond)
+        }
+        const peaks = context.gains.flatMap((gain) => gain.gain.linearRampToValueAtTime.mock.calls.map(([value]) => value))
+        random.mockRestore()
+        return Math.max(...peaks.filter((value) => typeof value === 'number'))
+      }
+
+      expect(loudest(4, 60)).toBeGreaterThan(loudest(1, 60))
+      expect(loudest(4, 120)).toBeCloseTo(loudest(4, 60), 2)
+    })
+
+    it.each([
+      Number.NaN,
+      Infinity,
+      -1,
+      0,
+    ])('should play nothing for a dry turn of %s, which another computer may have sent', (turn) => {
+      vi.stubGlobal('AudioContext', FakeAudioContext)
+      const sound = new SoundBoard()
+      sound.unlock()
+      const started = audioLog.started.length
+
+      turnDry(sound, turn)
+
+      expect(audioLog.started).toHaveLength(started)
     })
   })
 

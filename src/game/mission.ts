@@ -90,6 +90,9 @@ export type MissionEvent =
     pressure: number, // the steam pressure left after it, in bar, which a crewmate on the game's last version still reads
     fullness: number, // that pressure as a share of the pressure that bursts a pipe
     member?: number}
+  | {kind: 'turnedDry',
+    turn: number, // the part of the vent valve's turn made with no steam left, in radians
+    member?: number}
   | {kind: 'footstep',
     foot: 'left' | 'right', // a foot landing on the walk between rooms, on each stride
     member?: number}
@@ -170,6 +173,8 @@ export interface MissionOptions {
   localMember?: number // the crew member this computer's player works, by index; the first unless told
   authority?: boolean // whether this computer decides what chance brings (fires, leaks, trips, hits) and the end; true unless told
 }
+
+const DRY_TURN_MINIMUM = 1e-9 // radians: a vent valve turn's part with no steam left below this is a rounding error, not a turn
 
 /**
  * Runs one mission. The screens call its actions when the player works a control and `step` on every
@@ -959,19 +964,29 @@ export class Mission {
   }
 
   /**
-   * Lets steam out through the vent valve. Like the power valve's, any turn works the wheel, so it always returns
-   * true, whether or not steam came out.
+   * Lets steam out through the vent valve, and tells of the part of the turn made with none left. Like the power
+   * valve's, any turn works the wheel, so it always returns true, whether or not steam came out.
    * @param member The index of the crew member turning it.
    * @param radians The turn.
    */
   private vent(member: number, radians: number): boolean {
     const released = this.reactor.vent(radians)
+    const venting = (released / this.balance.ventPerTurn) * Math.PI * 2
     if (released > 0) {
       this.events.push({
         kind: 'vented',
-        turn: (released / this.balance.ventPerTurn) * Math.PI * 2,
+        turn: venting,
         pressure: this.reactor.pressure,
         fullness: this.reactor.pressure / this.balance.pressureLimit,
+        member: member,
+      })
+    }
+    // A turn that let out all it could still leaves a rounding error's worth over, which isn't a dry turn
+    const dry = Math.abs(radians) - venting
+    if (dry > DRY_TURN_MINIMUM) {
+      this.events.push({
+        kind: 'turnedDry',
+        turn: dry,
         member: member,
       })
     }

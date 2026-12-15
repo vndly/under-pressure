@@ -124,6 +124,12 @@ const VENT_FADE_SECONDS = 0.15 // how quickly the vent's hiss dies away once the
 const VENT_VOLUME_PER_RADIAN = 0.35 // how much each radian of venting feeds the hiss; a brisk turn holds it near full
 const VENT_MAX_VOLUME = 0.5 // the hiss at its loudest
 const VENT_RISE_SECONDS = 0.005 // how long the hiss takes to rise to what a turn feeds it, so the rise never clicks
+const DRY_CHIRP_RADIANS = 0.35 // about how far the vent valve turns with no steam left between two chirps of its stem, about 20°
+const DRY_CHIRP_SPREAD = 0.25 // how far either way that turn varies, as a share, so the chirps never tick like a clock
+const DRY_CHIRPS_AT_ONCE = 4 // the most chirps one turn plays, so a big jump of the wheel doesn't pile them up
+const DRY_CHIRP_GAP_SECONDS = 0.02 // the time between the chirps one turn plays
+const DRY_SPIN_SECONDS = 0.15 // how quickly the measure of the dry valve's turning speed dies away
+const DRY_BRISK_SPIN = 1.2 // radians: what a brisk turn, about 8 radians a second, holds that measure at
 const STEEL_ROOM_SECONDS = 0.9 // how long the steel room's echo rings on
 const STEEL_ROOM_LEVEL = 0.55 // how loud the steel room's echo is against the sound itself
 const ENGINE_ROOM_BOOST = 3 // how much louder the reactor and the propeller sound in the engine room
@@ -479,6 +485,10 @@ export class SoundBoard {
   private ventLoop: SoundLoop | null = null // the vent valve's hiss, while it lasts
   private ventVolume = 0 // the loudness the hiss rose to at ventAt, from which it dies away
   private ventAt = 0 // context time the hiss reached ventVolume
+  private dryAngle = 0 // radians the vent valve has turned with no steam left since its stem last chirped
+  private nextChirpAngle = DRY_CHIRP_RADIANS // radians of dry turning the next chirp waits for
+  private drySpin = 0 // the measure of the dry valve's turning speed at drySpinAt: each turn feeds it, and it dies away
+  private drySpinAt = 0 // context time of the last dry turn
   private readonly lastTouches: Partial<Record<ControlFeel, number>> = {} // context time each feel last played
 
   /**
@@ -592,6 +602,9 @@ export class SoundBoard {
         return
       case 'vented':
         this.vent(event.turn, event.fullness)
+        return
+      case 'turnedDry':
+        this.turnDry(event.turn)
         return
       case 'footstep':
         this.footstep(event.foot)
@@ -1214,6 +1227,56 @@ export class SoundBoard {
         edge.frequency.setTargetAtTime(4000 + 3000 * level, at, 0.05)
       },
     }
+  }
+
+  /**
+   * Turns the vent valve with no steam left: its dry stem chirps in its thread about every 20° it turns, a little higher
+   * and louder the faster it turns.
+   * @param turn The part of the turn made with no steam left, in radians; checked, as it may come from another computer.
+   */
+  private turnDry(turn: number): void {
+    const context = this.context
+    if (context === null || this.output() === null || !Number.isFinite(turn) || turn <= 0) {
+      return
+    }
+    // Each turn feeds the measure of speed, which dies away over the time between turns: it then follows the turning's
+    // speed however often the turns come
+    const now = context.currentTime
+    const faded = this.drySpin * Math.exp(-Math.max(0, now - this.drySpinAt) / DRY_SPIN_SECONDS)
+    this.drySpin = Math.min(DRY_BRISK_SPIN, faded + turn)
+    this.drySpinAt = now
+    const brisk = this.drySpin / DRY_BRISK_SPIN
+    this.dryAngle += turn
+    let chirps = 0
+    while (this.dryAngle >= this.nextChirpAngle && chirps < DRY_CHIRPS_AT_ONCE) {
+      this.dryAngle -= this.nextChirpAngle
+      this.nextChirpAngle = DRY_CHIRP_RADIANS * vary(DRY_CHIRP_SPREAD)
+      this.chirp(chirps * DRY_CHIRP_GAP_SECONDS, brisk)
+      chirps++
+    }
+    // What a turn too big to chirp all through leaves over is dropped, so the next turn doesn't chirp for it
+    if (this.dryAngle >= this.nextChirpAngle) {
+      this.dryAngle = 0
+    }
+  }
+
+  /**
+   * One chirp of the vent valve's dry stem in its thread: a short squeak rising in pitch, its overtone and the thread's
+   * tick.
+   * @param delay Seconds before it starts.
+   * @param brisk How brisk the turning is, from 0 to 1.
+   */
+  private chirp(delay: number, brisk: number): void {
+    const pitch = 1250 * vary(0.1) * (1 + 0.25 * brisk)
+    this.tone(pitch, 'triangle', 0.07 + 0.05 * brisk, {
+      attack: 0.004,
+      decay: 0.05,
+    }, delay, pitch * 1.3)
+    this.tone(pitch * 2.1, 'sine', 0.025, {
+      attack: 0.003,
+      decay: 0.03,
+    }, delay, pitch * 2.6)
+    this.crack(4200, 0.06, 0.006, delay, 3)
   }
 
   /**

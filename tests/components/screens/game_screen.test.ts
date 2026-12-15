@@ -1821,6 +1821,33 @@ describe('GameScreen', () => {
       expect(play.mock.calls.map(([event]) => event.kind)).toContain('vented')
     })
 
+    it('should play a crewmate\'s turn of the empty vent valve only while the player stands in the engine room with them', async () => {
+      const play = vi.spyOn(SoundBoard.prototype, 'play')
+      const database = new MemoryDatabase()
+      const crew = await hostWithCrewmate(database)
+      crew.guestMission.standIn('engine')
+
+      /**
+       * Lets the crewmate turn the valve with no steam left, and waits for the host's mission to take the turn.
+       */
+      async function turnDry(): Promise<void> {
+        crew.hostMission.reactor.pressure = 0
+        crew.guestMission.reactor.pressure = 0
+        const before = crew.hostMission.touches.ventValve?.time
+        crew.guestMission.turnVentValve(Math.PI)
+        await runUntil(() => crew.hostMission.touches.ventValve !== undefined && crew.hostMission.touches.ventValve.time !== before)
+        await wait(50)
+      }
+
+      play.mockClear()
+      await turnDry()
+      expect(play.mock.calls.map(([event]) => event.kind)).not.toContain('turnedDry')
+
+      crew.hostMission.standIn('engine')
+      await turnDry()
+      expect(play.mock.calls.map(([event]) => event.kind)).toContain('turnedDry')
+    })
+
     it.each([
       [
         'the host of a crew on its mission',

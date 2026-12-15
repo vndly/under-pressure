@@ -330,6 +330,7 @@ function eventRoom(current: Mission, event: Exclude<MissionEvent, {kind: 'footst
     case 'dumped':
       return 'mining'
     case 'vented':
+    case 'turnedDry':
     case 'reconnected':
       return 'engine'
     case 'taken':
