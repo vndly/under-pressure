@@ -7,6 +7,7 @@ import {computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef} fro
 import PaperChart from '@/components/displays/paper_chart.vue'
 import {chartAspect} from '@/components/displays/paper_chart_aspect'
 import {catalogMap, MAP_IDS, MAP_LAYOUTS, type MapId} from '@/game/map_catalog'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   chosen: MapId // the map chosen now, ringed in brass and shown first
@@ -57,6 +58,16 @@ function show(index: number): void {
       // An arrow pressed to its end goes dead under the keyboard: the dialog takes it back, so Tab still works
       body.value?.focus()
     }
+  })
+}
+
+/**
+ * What a map's lamp is read out as: showing that map.
+ * @param id The map.
+ */
+function showLabel(id: MapId): string {
+  return translate('maps.show', {
+    map: MAP_LAYOUTS[id].name,
   })
 }
 
@@ -187,14 +198,14 @@ onBeforeUnmount(() => {
   >
     <div ref="body" class="map-selector-body" tabindex="-1">
       <div class="map-selector-head">
-        <h2 id="map-selector-title" class="dialog-title">Choose a map</h2>
-        <button type="button" class="push-button is-quiet" @click="emit('close')">Cancel</button>
+        <h2 id="map-selector-title" class="dialog-title">{{ translate('maps.title') }}</h2>
+        <button type="button" class="push-button is-quiet" @click="emit('close')">{{ translate('maps.cancel') }}</button>
       </div>
       <div class="map-selector-stage">
         <button
           type="button"
           class="map-selector-arrow is-previous"
-          aria-label="Previous map"
+          :aria-label="translate('maps.previous')"
           :disabled="shown === 0"
           @click="show(shown - 1)"
         >
@@ -225,7 +236,7 @@ onBeforeUnmount(() => {
         <button
           type="button"
           class="map-selector-arrow is-next"
-          aria-label="Next map"
+          :aria-label="translate('maps.next')"
           :disabled="shown === MAP_IDS.length - 1"
           @click="show(shown + 1)"
         >
@@ -238,7 +249,7 @@ onBeforeUnmount(() => {
             type="button"
             class="map-selector-lamp"
             :class="{'is-lit': index === shown}"
-            :aria-label="`Show ${MAP_LAYOUTS[id].name}`"
+            :aria-label="showLabel(id)"
             :aria-pressed="index === shown"
             @click="show(index)"
           >

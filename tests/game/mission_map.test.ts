@@ -15,7 +15,7 @@ const TINY: MapLayout = {
   ],
   zones: [
     {
-      label: 'Seep',
+      label: 'methaneSeeps',
       resource: 'methane',
       column: 3,
       row: 1,
@@ -172,7 +172,7 @@ describe('MissionMap', () => {
       },
     ])
     expect(map.zones[0]).toEqual({
-      label: 'Seep',
+      label: 'methaneSeeps',
       resource: 'methane',
       x: 30,
       y: 10,

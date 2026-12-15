@@ -1,6 +1,6 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {reactive, ref} from 'vue'
-import {mount} from '@vue/test-utils'
+import {mount, type VueWrapper} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import MaintenanceRoom from '@/components/rooms/maintenance_room.vue'
@@ -8,6 +8,7 @@ import type {Balance} from '@/game/balance'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, LANGUAGES, setLanguage} from '@/language/language'
 
 /**
  * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
@@ -122,6 +123,26 @@ function dialScale(wrapper: ReturnType<typeof mountRoom>, label: string): {
     max: Number(dial.attributes('aria-valuemax')),
     unit: (dial.attributes('aria-valuetext') ?? '').split(' ').slice(1).join(' '),
   }
+}
+
+/**
+ * Every control's name in a mounted room, as assistive technology reads it.
+ * @param wrapper The mounted room.
+ */
+function controlNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('button, [role="button"], [role="switch"], [role="slider"]').map((control) => control.attributes('aria-label') ?? '')
+}
+
+/**
+ * Sets a fire, two leaks and standing water in a room, so its damage plates' buttons show beside its own controls.
+ * @param mission The mission.
+ * @param room The room.
+ */
+function damageRoom(mission: Mission, room: RoomId): void {
+  mission.fireWatch.ignite(room)
+  mission.hull.openLeak(room)
+  mission.hull.openLeak(room)
+  mission.hull.water[room] = 25
 }
 
 describe('MaintenanceRoom', () => {
@@ -307,5 +328,24 @@ describe('MaintenanceRoom', () => {
       button: 0,
     })
     expect(mission.crew.holding).toBeNull()
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it.each(LANGUAGES)('should give every control a name no other control in the room shares, in %s', async (language) => {
+      setLanguage(language)
+      const mission = reactiveMission()
+      damageRoom(mission, 'maintenance')
+      const wrapper = mountRoom(mission)
+      await wrapper.vm.$nextTick()
+
+      const names = controlNames(wrapper)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => name.trim() === '')).toEqual([])
+      expect(new Set(names).size).toBe(names.length)
+    })
   })
 })

@@ -6,8 +6,9 @@ import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
-import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -35,23 +36,23 @@ const crewmatesHave = computed(() => props.mission.crewMembers.flatMap((member, 
   <div class="room damage-control">
     <RoomHazards :mission="mission" room="damage" class="room-hazards-area" />
     <StationPanel
-      title="Damage board"
+      :title="translate('damage.board')"
       class="damage-board-panel"
       :dark="!boardLive"
     >
       <ol v-worn="'damage-board'" class="damage-board">
         <li v-for="entry in boardRooms" :key="entry.room" class="damage-board-room">
-          <span v-worn class="label-plate damage-board-name">{{ ROOM_NAMES[entry.room] }}</span>
-          <span v-worn class="label-plate damage-board-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
+          <span v-worn class="label-plate damage-board-name">{{ translate(`room.${entry.room}`) }}</span>
+          <span v-worn class="label-plate damage-board-short" aria-hidden="true">{{ translate(`roomShort.${entry.room}`) }}</span>
           <div class="damage-board-lamps">
-            <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" label="Fire" />
-            <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="red" label="Leak" />
-            <IndicatorLamp :state="boardLive && entry.flood ? 'blink' : 'off'" color="red" label="Flood" />
+            <IndicatorLamp :state="boardLive && entry.fire ? 'blink' : 'off'" color="red" :label="translate('damage.fire')" />
+            <IndicatorLamp :state="boardLive && entry.leak ? 'blink' : 'off'" color="red" :label="translate('damage.leak')" />
+            <IndicatorLamp :state="boardLive && entry.flood ? 'blink' : 'off'" color="red" :label="translate('damage.flood')" />
           </div>
         </li>
       </ol>
     </StationPanel>
-    <StationPanel title="Tool rack" class="damage-tools-panel">
+    <StationPanel :title="translate('damage.toolRack')" class="damage-tools-panel">
       <ToolCabinet
         class="damage-tools-cabinet"
         :in-hand="mission.crew.tools"

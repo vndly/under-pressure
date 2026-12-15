@@ -10,8 +10,9 @@ import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
-import {ROOM_NAMES, ROOM_SHORT_NAMES, ROOMS_BOW_TO_STERN, TOOL_NAMES, type RoomId, type ToolId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId, type ToolId} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -59,12 +60,16 @@ const toolInHand = computed<ToolId | null>(() => props.mission.crew.tools[0] ?? 
 /** How assistive technology names the tool slot */
 const hand = useTemplateRef<SVGSVGElement>('hand')
 const handWear = useDrawingWear(hand, () => `hand-${toolInHand.value ?? 'hook'}`)
-const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' : `In hand: ${TOOL_NAMES[toolInHand.value]}`)
+const handLabel = computed(() => toolInHand.value === null
+  ? translate('strip.nothingInHand')
+  : translate('strip.inHand', {
+    tool: translate(`tool.${toolInHand.value}`),
+  }))
 </script>
 
 <template>
   <header v-worn="'strip'" class="room-strip" :class="{'has-crew': mission.crewMembers.length > 1}">
-    <nav class="room-strip-nav" aria-label="Rooms">
+    <nav class="room-strip-nav" :aria-label="translate('strip.rooms')">
       <ol class="room-strip-rooms">
         <li v-for="entry in rooms" :key="entry.room">
           <button
@@ -79,8 +84,8 @@ const handLabel = computed(() => toolInHand.value === null ? 'Nothing in hand' :
             :aria-keyshortcuts="String(entry.key)"
             @click="mission.walkTo(entry.room)"
           >
-            <span class="room-strip-name">{{ ROOM_NAMES[entry.room] }}</span>
-            <span class="room-strip-short" aria-hidden="true">{{ ROOM_SHORT_NAMES[entry.room] }}</span>
+            <span class="room-strip-name">{{ translate(`room.${entry.room}`) }}</span>
+            <span class="room-strip-short" aria-hidden="true">{{ translate(`roomShort.${entry.room}`) }}</span>
             <!-- Crewmates' plates: in full inside the box, as initials under it on narrow screens -->
             <span v-if="crewmatesByRoom.has(entry.room)" class="room-strip-crew" aria-hidden="true">
               <CrewTag

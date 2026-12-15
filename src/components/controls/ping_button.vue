@@ -4,6 +4,7 @@
 import {computed, ref, useId, useTemplateRef} from 'vue'
 import {useDrawingWear} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   ready: boolean // a ping can go out now; otherwise the button is disabled
@@ -147,7 +148,7 @@ function release(): void {
       'is-ready': ready,
       'is-down': held,
     }"
-    aria-label="Ping"
+    :aria-label="translate('ping.name')"
     :disabled="!ready"
     @pointerdown="onPointerDown"
     @pointerup="release"

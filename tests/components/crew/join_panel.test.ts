@@ -2,7 +2,7 @@ import {describe, it, expect, afterEach} from 'vitest'
 import {enableAutoUnmount, flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import JoinPanel from '@/components/crew/join_panel.vue'
 import {CREW_DATABASE} from '@/net/crew_database_key'
-import {CrewLobby} from '@/net/crew_lobby'
+import {CrewLobby, type CrewMessage} from '@/net/crew_lobby'
 import {MemoryDatabase} from '@/net/memory_database'
 import router from '@/router'
 
@@ -11,7 +11,7 @@ import router from '@/router'
  * @param database The shared database.
  * @param message Why the visitor is back on the home screen, if anything.
  */
-async function mountPanel(database: MemoryDatabase, message = ''): Promise<VueWrapper> {
+async function mountPanel(database: MemoryDatabase, message: CrewMessage | null = null): Promise<VueWrapper> {
   await router.push('/')
   const wrapper = mount(JoinPanel, {
     props: {
@@ -188,7 +188,7 @@ describe('JoinPanel', () => {
   })
 
   it('should show why the visitor is back on the home screen', async () => {
-    const wrapper = await mountPanel(new MemoryDatabase(), 'That crew is full')
+    const wrapper = await mountPanel(new MemoryDatabase(), 'full')
 
     expect(wrapper.get('[role="alert"]').text()).toBe('That crew is full')
   })

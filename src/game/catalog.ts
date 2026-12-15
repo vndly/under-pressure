@@ -16,7 +16,7 @@ export const ROOMS_BOW_TO_STERN: readonly RoomId[] = [
   'engine',
 ]
 
-/** What each room is called on screen */
+/** What each room is called in the dev tools; the screen takes its words from the language files */
 export const ROOM_NAMES: Record<RoomId, string> = {
   pilot: 'Pilot station',
   control: 'Control room',
@@ -26,17 +26,7 @@ export const ROOM_NAMES: Record<RoomId, string> = {
   engine: 'Engine room',
 }
 
-/** Each room's name where space is tight, as on a phone's room strip */
-export const ROOM_SHORT_NAMES: Record<RoomId, string> = {
-  pilot: 'Pilot',
-  control: 'Control',
-  mining: 'Mining',
-  damage: 'Damage',
-  maintenance: 'Maint.',
-  engine: 'Engine',
-}
-
-/** How a sentence names each room, as in "Fire in the engine room" */
+/** How a sentence of the mission's own messages and the dev tools names each room, as in "Fire in the engine room" */
 export const ROOM_IN_SENTENCE: Record<RoomId, string> = {
   pilot: 'the pilot station',
   control: 'the control room',
@@ -56,13 +46,6 @@ export const TOOLS: readonly ToolId[] = [
   'pump',
 ]
 
-/** What each tool is called on screen */
-export const TOOL_NAMES: Record<ToolId, string> = {
-  welder: 'Welder',
-  extinguisher: 'Extinguisher',
-  pump: 'Pump',
-}
-
 /** Something the robotic arm can pull off the seabed */
 export type ResourceKind = 'methane' | 'nickel' | 'cobalt' | 'gold' | 'platinum'
 
@@ -75,7 +58,7 @@ export const RESOURCES: readonly ResourceKind[] = [
   'platinum',
 ]
 
-/** What each resource is called on screen */
+/** What each resource is called in the mission's own messages and the dev tools; the screen has the language files' */
 export const RESOURCE_NAMES: Record<ResourceKind, string> = {
   methane: 'Methane',
   nickel: 'Nickel',

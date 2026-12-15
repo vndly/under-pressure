@@ -3,6 +3,7 @@
 import {onBeforeUnmount, onMounted} from 'vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import NameForm from '@/components/settings/name_form.vue'
+import {translate} from '@/language/translate'
 import {playerName, savePlayerName} from '@/settings/player_name'
 
 const emit = defineEmits<{
@@ -41,9 +42,9 @@ onBeforeUnmount(() => {
 <template>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
     <div v-worn="'settings'" class="dialog-card settings-card">
-      <h2 id="settings-title" class="dialog-title">Settings</h2>
-      <NameForm label="Your name" submit-label="Save name" :initial-name="playerName ?? ''" @save="save">
-        <button type="button" class="push-button is-quiet" @click="emit('close')">Cancel</button>
+      <h2 id="settings-title" class="dialog-title">{{ translate('settings.title') }}</h2>
+      <NameForm :label="translate('settings.yourName')" :submit-label="translate('settings.saveName')" :initial-name="playerName ?? ''" @save="save">
+        <button type="button" class="push-button is-quiet" @click="emit('close')">{{ translate('settings.cancel') }}</button>
       </NameForm>
     </div>
   </div>

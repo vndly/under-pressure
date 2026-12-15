@@ -1,10 +1,46 @@
 import {describe, it, expect, vi, afterEach} from 'vitest'
 import {flushPromises, mount} from '@vue/test-utils'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 describe('IndicatorLamp', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it.each([
+    [
+      'es',
+      'Lámpara blanca, intermitente',
+    ],
+    [
+      'fr',
+      'Voyant blanc, clignotant',
+    ],
+  ] as const)('should read out its colour\'s lamp and its state in %s', (language, name) => {
+    setLanguage(language)
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'blink',
+        color: 'white',
+      },
+    })
+
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe(name)
+  })
+
+  it('should read out its label before its state in French', () => {
+    setLanguage('fr')
+    const wrapper = mount(IndicatorLamp, {
+      props: {
+        state: 'off',
+        color: 'red',
+        label: 'Incendie',
+      },
+    })
+
+    expect(wrapper.get('[role="img"]').attributes('aria-label')).toBe('Incendie, éteint')
   })
 
   it('should show a dark glass when off', () => {

@@ -12,6 +12,7 @@ import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import type {Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -52,13 +53,13 @@ function onSolved(): void {
   >
     <RoomHazards :mission="mission" room="engine" class="room-hazards-area" />
     <StationPanel
-      title="Engine"
+      :title="translate('engine.engine')"
       class="engine-reactor"
       :dark="!mission.powered"
     >
       <div class="engine-pair engine-reactor-pair">
         <div class="engine-valve crew-pin-host">
-          <CrankWheel label="Power valve" @turn="mission.turnPowerValve($event)" />
+          <CrankWheel :label="translate('engine.powerValve')" @turn="mission.turnPowerValve($event)" />
           <CrewPin :crewmate="toucher('powerValve')" />
         </div>
         <AnalogDial
@@ -66,7 +67,7 @@ function onSolved(): void {
           :value="reading(mission.reactor.power * 100)"
           :min="0"
           :max="100"
-          label="Power"
+          :label="translate('engine.power')"
           unit="%"
         />
         <div class="engine-lamps">
@@ -74,39 +75,39 @@ function onSolved(): void {
             class="engine-lamp"
             :state="mission.powered && mission.reactor.running ? 'on' : 'off'"
             color="green"
-            label="Running"
+            :label="translate('engine.running')"
           />
           <IndicatorLamp
             class="engine-lamp"
             :state="mission.powered && mission.reactor.shutdownSeconds > 0 ? 'blink' : 'off'"
             color="red"
-            label="Shut down"
+            :label="translate('engine.shutDown')"
           />
         </div>
       </div>
     </StationPanel>
     <StationPanel
-      title="Steam"
+      :title="translate('engine.steam')"
       class="engine-steam"
       :dark="!mission.powered"
     >
       <div class="engine-pair">
         <div class="engine-valve crew-pin-host">
-          <ValveWheel label="Vent valve" @turn="mission.turnVentValve($event)" />
+          <ValveWheel :label="translate('engine.ventValve')" @turn="mission.turnVentValve($event)" />
           <CrewPin :crewmate="toucher('ventValve')" />
         </div>
         <AnalogDial
           :value="reading(mission.reactor.pressure)"
           :min="0"
           :max="mission.balance.pressureLimit"
-          label="Steam pressure"
+          :label="translate('engine.steamPressure')"
           unit="bar"
           :danger-above="mission.balance.pressureWarning"
         />
       </div>
     </StationPanel>
     <StationPanel
-      title="Fuel"
+      :title="translate('engine.fuel')"
       class="engine-fuel"
       :dark="!mission.powered"
     >
@@ -115,20 +116,20 @@ function onSolved(): void {
           :value="reading(mission.reactor.fuel * mission.tonnesPerFuel)"
           :min="0"
           :max="mission.balance.fuelCapacity * mission.tonnesPerFuel"
-          label="Fuel"
+          :label="translate('engine.fuel')"
           unit="t"
           :danger-below="mission.balance.fuelWarning * mission.tonnesPerFuel"
         />
       </div>
     </StationPanel>
     <StationPanel
-      title="Battery"
+      :title="translate('engine.battery')"
       class="engine-battery"
       :dark="!mission.powered"
     >
       <template v-if="disconnectSeed !== null" #cover>
         <div class="engine-breaker">
-          <span v-worn class="label-plate engine-breaker-plate">Battery breaker</span>
+          <span v-worn class="label-plate engine-breaker-plate">{{ translate('engine.batteryBreaker') }}</span>
           <WirePuzzle
             :key="disconnectSeed"
             :wire-count="mission.wiresPerBreaker"
@@ -142,7 +143,7 @@ function onSolved(): void {
           :value="reading(mission.grid.battery)"
           :min="0"
           :max="mission.balance.batteryCapacity"
-          label="Charge"
+          :label="translate('engine.charge')"
           unit="kWh"
           :danger-below="mission.balance.batteryWarning"
         />
@@ -150,7 +151,7 @@ function onSolved(): void {
           :value="reading(mission.grid.load)"
           :min="0"
           :max="Math.ceil(mission.balance.breakerLoadLimit / 4) * 4 + 4"
-          label="Load"
+          :label="translate('engine.load')"
           unit="kW"
           :danger-above="mission.balance.breakerLoadLimit"
           :divisions="4"

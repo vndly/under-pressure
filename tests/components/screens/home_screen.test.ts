@@ -2,6 +2,7 @@ import {describe, it, expect, afterEach, beforeEach} from 'vitest'
 import {enableAutoUnmount, flushPromises, mount, type VueWrapper} from '@vue/test-utils'
 import JoinPanel from '@/components/crew/join_panel.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CrewLobby} from '@/net/crew_lobby'
 import {MemoryDatabase} from '@/net/memory_database'
@@ -58,6 +59,7 @@ describe('HomeScreen', () => {
     loadPlayerName()
     loadChosenMap()
     loadCrewTweaks()
+    setLanguage(DEFAULT_LANGUAGE)
   })
 
   it('should offer crews of 1 to 4 on the card beside a plate of sailors, 1 pressed, starting a solo mission as before', async () => {
@@ -177,16 +179,44 @@ describe('HomeScreen', () => {
 
   it('should hand the Join panel why the player is back from a crew', async () => {
     const wrapper = await mountHome(new MemoryDatabase(), '/', {
+      crewMessage: 'full',
+    })
+
+    expect(wrapper.getComponent(JoinPanel).props('message')).toBe('full')
+    expect(wrapper.getComponent(JoinPanel).get('[role="alert"]').text()).toBe('That crew is full')
+  })
+
+  it('should offer to start a mission and to join a crew in Spanish', async () => {
+    setLanguage('es')
+    const wrapper = await mountHome(new MemoryDatabase())
+
+    expect(wrapper.get('.home-start').text()).toBe('Iniciar misión')
+    expect(wrapper.get('.join-panel-title').text()).toBe('Unirse a una tripulación')
+    expect(wrapper.get('.home-map').attributes('aria-label')).toBe('Cambiar mapa: Kestrel trench')
+  })
+
+  it('should say in Spanish why the player is back from a crew', async () => {
+    setLanguage('es')
+    const wrapper = await mountHome(new MemoryDatabase(), '/', {
+      crewMessage: 'started',
+    })
+
+    expect(wrapper.getComponent(JoinPanel).get('[role="alert"]').text()).toBe('Esa tripulación ya ha zarpado')
+  })
+
+  it('should ignore, and take off the history entry, a crew message it doesn\'t know, such as words an older version left there', async () => {
+    const wrapper = await mountHome(new MemoryDatabase(), '/', {
       crewMessage: 'That crew is full',
     })
 
-    expect(wrapper.getComponent(JoinPanel).props('message')).toBe('That crew is full')
-    expect(wrapper.getComponent(JoinPanel).get('[role="alert"]').text()).toBe('That crew is full')
+    expect(wrapper.getComponent(JoinPanel).props('message')).toBeNull()
+    expect(wrapper.getComponent(JoinPanel).find('[role="alert"]').exists()).toBe(false)
+    expect(window.history.state?.crewMessage).toBeUndefined()
   })
 
   it('should show why the player is back only once, not again on going back to the home screen or reloading it', async () => {
     await mountHome(new MemoryDatabase(), '/', {
-      crewMessage: 'That crew is full',
+      crewMessage: 'full',
     })
 
     expect(window.history.state?.crewMessage).toBeUndefined()

@@ -13,6 +13,7 @@ import GameScreen from '@/components/screens/game_screen.vue'
 import HomeScreen from '@/components/screens/home_screen.vue'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type MissionEvent} from '@/game/mission'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CrewLink} from '@/net/crew_link'
 import {CrewLobby} from '@/net/crew_lobby'
@@ -205,6 +206,7 @@ describe('GameScreen', () => {
     vi.unstubAllEnvs()
     window.localStorage.clear()
     loadPlayerName()
+    setLanguage(DEFAULT_LANGUAGE)
   })
 
   it('should start in the control room with the mission time at zero', async () => {
@@ -411,6 +413,15 @@ describe('GameScreen', () => {
     expect(wrapper.get('.game-corridor-plate').text()).toBe(`Walking to ${room}`)
     expect(wrapper.get('.game-corridor').findAll('*')).toHaveLength(2)
     expect(wrapper.find('.game-corridor-plate .game-corridor-rule').exists()).toBe(true)
+  })
+
+  it('should say where the player is walking to in French, the room in a whole sentence', async () => {
+    setLanguage('fr')
+    const wrapper = await openMission()
+
+    await press('6')
+
+    expect(wrapper.get('.game-corridor-plate').text()).toBe('En route vers la salle machines')
   })
 
   it('should grow the brass rule under the walking plate as the walk goes on', async () => {
@@ -2080,6 +2091,15 @@ describe('GameScreen', () => {
 
       expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
       expect(wrapper.get('.join-panel [role="alert"]').text()).toBe('No crew with that code')
+    })
+
+    it('should send a player whose join is turned down home, with the reason in Spanish', async () => {
+      setLanguage('es')
+      const wrapper = await openCrew(new MemoryDatabase(), 'guest', 'HF7M')
+      await flushPromises()
+
+      expect(wrapper.findComponent(HomeScreen).exists()).toBe(true)
+      expect(wrapper.get('.join-panel [role="alert"]').text()).toBe('Ninguna tripulación tiene ese código')
     })
 
     it('should leave the lobby at once, asking nothing, and give up the seat', async () => {

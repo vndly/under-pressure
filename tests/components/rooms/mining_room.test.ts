@@ -1,6 +1,6 @@
 import {describe, it, expect, afterEach} from 'vitest'
 import {reactive, ref} from 'vue'
-import {enableAutoUnmount, mount} from '@vue/test-utils'
+import {enableAutoUnmount, mount, type VueWrapper} from '@vue/test-utils'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import AnalogDial from '@/components/controls/analog_dial.vue'
 import HoldButton from '@/components/controls/hold_button.vue'
@@ -10,6 +10,7 @@ import {RESOURCE_BALANCE, type Balance} from '@/game/balance'
 import {RESOURCE_NAMES, RESOURCES, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, LANGUAGES, setLanguage} from '@/language/language'
 
 /**
  * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
@@ -149,6 +150,26 @@ function dialScale(wrapper: ReturnType<typeof mountRoom>, label: string): {
     max: Number(dial.attributes('aria-valuemax')),
     unit: (dial.attributes('aria-valuetext') ?? '').split(' ').slice(1).join(' '),
   }
+}
+
+/**
+ * Every control's name in a mounted room, as assistive technology reads it.
+ * @param wrapper The mounted room.
+ */
+function controlNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('button, [role="button"], [role="switch"], [role="slider"]').map((control) => control.attributes('aria-label') ?? '')
+}
+
+/**
+ * Sets a fire, two leaks and standing water in a room, so its damage plates' buttons show beside its own controls.
+ * @param mission The mission.
+ * @param room The room.
+ */
+function damageRoom(mission: Mission, room: RoomId): void {
+  mission.fireWatch.ignite(room)
+  mission.hull.openLeak(room)
+  mission.hull.openLeak(room)
+  mission.hull.water[room] = 25
 }
 
 describe('MiningRoom', () => {
@@ -521,5 +542,39 @@ describe('MiningRoom', () => {
       name: 'Ana',
     })
     expect(holdButton(wrapper, 'Burn methane').get('.hold-button-holder').text()).toBe('Ana')
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it('should name each dump button for its resource in Spanish, its plate the verb alone', () => {
+      setLanguage('es')
+      const wrapper = mountRoom(reactiveMission())
+
+      const dumps = wrapper.findAll('.mining-stowage .hold-button button').map((button) => button.attributes('aria-label'))
+      expect(dumps).toEqual([
+        'Arrojar metano',
+        'Arrojar níquel',
+        'Arrojar cobalto',
+        'Arrojar oro',
+        'Arrojar platino',
+      ])
+      expect(wrapper.findAll('.mining-stowage .hold-button .label-plate').map((plate) => plate.text())).toEqual(Array(5).fill('Arrojar'))
+    })
+
+    it.each(LANGUAGES)('should give every control a name no other control in the room shares, in %s', async (language) => {
+      setLanguage(language)
+      const mission = reactiveMission()
+      damageRoom(mission, 'mining')
+      const wrapper = mountRoom(mission)
+      await wrapper.vm.$nextTick()
+
+      const names = controlNames(wrapper)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => name.trim() === '')).toEqual([])
+      expect(new Set(names).size).toBe(names.length)
+    })
   })
 })

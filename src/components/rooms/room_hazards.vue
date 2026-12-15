@@ -7,6 +7,7 @@ import {useCrewmates} from '@/components/crew/crewmates'
 import {vWorn} from '@/components/rooms/part_paint'
 import type {RoomId} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -35,14 +36,14 @@ const water = computed((): Hazard[] => {
     ? [
       {
         key: 'water',
-        name: 'Water',
+        name: translate('hazard.water'),
         action: {
           kind: 'pump',
         },
-        verb: 'Pump',
-        job: 'Pump water',
+        verb: translate('hazard.pump'),
+        job: translate('hazard.pumpWater'),
         gauge: depth / 100,
-        gaugeLabel: 'Depth',
+        gaugeLabel: translate('hazard.depth'),
       },
     ]
     : []
@@ -55,35 +56,39 @@ const leaks = computed(() => props.mission.hull.leaks.filter((leak) => leak.room
 const hazards = computed(() => [
   ...props.mission.fireWatch.fires.filter((fire) => fire.room === props.room).map((fire): Hazard => ({
     key: `fire-${fire.id}`,
-    name: 'Fire',
+    name: translate('hazard.fire'),
     action: {
       kind: 'extinguish',
       fireId: fire.id,
     },
-    verb: 'Spray',
-    job: 'Spray fire',
+    verb: translate('hazard.spray'),
+    job: translate('hazard.sprayFire'),
     gauge: fire.size,
-    gaugeLabel: 'Size',
+    gaugeLabel: translate('hazard.size'),
   })),
   ...leaks.value.map((leak, i): Hazard => ({
     key: `leak-${leak.id}`,
-    name: 'Leak',
+    name: translate('hazard.leak'),
     action: {
       kind: 'weld',
       leakId: leak.id,
     },
-    verb: 'Weld',
+    verb: translate('hazard.weld'),
     // Numbered while there are several, so no two buttons share a name
-    job: leaks.value.length > 1 ? `Weld leak ${i + 1}` : 'Weld leak',
+    job: leaks.value.length > 1
+      ? translate('hazard.weldLeakNumbered', {
+        number: i + 1,
+      })
+      : translate('hazard.weldLeak'),
     gauge: leak.size,
-    gaugeLabel: 'Size',
+    gaugeLabel: translate('hazard.size'),
   })),
   ...water.value,
 ])
 </script>
 
 <template>
-  <ul v-if="hazards.length > 0" class="room-hazards" aria-label="Damage in this room">
+  <ul v-if="hazards.length > 0" class="room-hazards" :aria-label="translate('hazard.list')">
     <li v-for="hazard in hazards" :key="hazard.key" v-worn="`hazard-${hazard.key}`" class="room-hazards-item">
       <IndicatorLamp state="blink" color="red" :label="hazard.name" />
       <div class="room-hazards-state">

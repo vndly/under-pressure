@@ -41,7 +41,7 @@ export const PETREL_GROTTO: MapLayout = {
   ],
   zones: [
     {
-      label: 'Methane shelf',
+      label: 'methaneShelf',
       resource: 'methane',
       column: 4,
       row: 8,
@@ -49,7 +49,7 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Methane cap',
+      label: 'methaneCap',
       resource: 'methane',
       column: 29,
       row: 3,
@@ -57,7 +57,7 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Nickel gallery',
+      label: 'nickelGallery',
       resource: 'nickel',
       column: 18,
       row: 9,
@@ -65,7 +65,7 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Cobalt chamber',
+      label: 'cobaltChamber',
       resource: 'cobalt',
       column: 27,
       row: 15,
@@ -73,7 +73,7 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Gold sump',
+      label: 'goldSump',
       resource: 'gold',
       column: 22,
       row: 19,
@@ -81,7 +81,7 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Gold basin',
+      label: 'goldBasin',
       resource: 'gold',
       column: 60,
       row: 18,
@@ -89,7 +89,7 @@ export const PETREL_GROTTO: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Platinum crack',
+      label: 'platinumCrack',
       resource: 'platinum',
       column: 32,
       row: 20,

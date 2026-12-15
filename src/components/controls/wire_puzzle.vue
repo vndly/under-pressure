@@ -5,6 +5,7 @@ import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {wireLayout, type WireColor} from '@/components/controls/wire_layout'
 import {useDrawingWear} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
+import {translate} from '@/language/translate'
 
 /** A point of the drawing */
 interface DrawingPoint {
@@ -34,18 +35,6 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   solved: [] // every wire is in its terminal; sent once per puzzle
 }>()
-
-// Names read out for each colour
-const colorNames: Record<WireColor, string> = {
-  red: 'Red',
-  yellow: 'Yellow',
-  blue: 'Blue',
-  white: 'White',
-  green: 'Green',
-  orange: 'Orange',
-  violet: 'Violet',
-  grey: 'Grey',
-}
 
 // The drawing is boxWidth wide and grows by rowSpacing for each wire
 const boxWidth = 200
@@ -390,7 +379,7 @@ const boxStyle = computed(() => ({
       :key="`end-${color}`"
       class="wire-puzzle-end"
       type="button"
-      :aria-label="isConnected(color) ? `${colorNames[color]} wire, connected` : `${colorNames[color]} wire`"
+      :aria-label="translate(isConnected(color) ? `wire.connected.${color}` : `wire.name.${color}`)"
       :aria-pressed="selectedWire === index"
       :disabled="disabled || isConnected(color)"
       :style="overlayStyle(restX + 2, rowY(index), 32, 24)"
@@ -407,7 +396,7 @@ const boxStyle = computed(() => ({
       :key="`slot-${color}`"
       class="wire-puzzle-terminal"
       type="button"
-      :aria-label="`${colorNames[color]} terminal`"
+      :aria-label="translate(`wire.terminal.${color}`)"
       :disabled="disabled || isConnected(color)"
       :style="overlayStyle(terminalX + 10, rowY(index), 40, 24)"
       @click="onTerminalClick(index)"

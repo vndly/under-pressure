@@ -4,6 +4,7 @@
 import {computed, onBeforeUnmount, onMounted, useTemplateRef} from 'vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import {formatTweak, STANDARD_TWEAKS, TWEAK_KEYS, TWEAK_RANGES, type MissionTweaks} from '@/game/mission_tweaks'
+import {translate, type MessageKey} from '@/language/translate'
 import {crewTweaks, saveCrewTweaks} from '@/settings/crew_tweaks'
 
 const emit = defineEmits<{
@@ -11,11 +12,11 @@ const emit = defineEmits<{
 }>()
 
 /** Each tweak's name on its fader */
-const TWEAK_NAMES: Record<keyof MissionTweaks, string> = {
-  difficulty: 'Difficulty',
-  fuel: 'Fuel',
-  battery: 'Battery',
-  hold: 'Hold',
+const TWEAK_NAMES: Record<keyof MissionTweaks, MessageKey> = {
+  difficulty: 'tweak.difficulty',
+  fuel: 'tweak.fuel',
+  battery: 'tweak.battery',
+  hold: 'tweak.hold',
 }
 
 const sliders = useTemplateRef<HTMLInputElement[]>('sliders')
@@ -87,10 +88,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="tweak-title">
     <div v-worn="'tweak'" class="dialog-card tweak-card">
-      <h2 id="tweak-title" class="dialog-title">Tweak</h2>
+      <h2 id="tweak-title" class="dialog-title">{{ translate('tweak.title') }}</h2>
       <div class="tweak-faders">
         <div v-for="key in TWEAK_KEYS" :key="key" class="tweak-fader">
-          <label :for="`tweak-${key}`" class="tweak-name">{{ TWEAK_NAMES[key] }}</label>
+          <label :for="`tweak-${key}`" class="tweak-name">{{ translate(TWEAK_NAMES[key]) }}</label>
           <div class="tweak-slot" :style="{'--notch': `${notchAt(key)}%`, '--steps': stepsOf(key)}">
             <span class="tweak-scale" aria-hidden="true" />
             <input
@@ -110,8 +111,8 @@ onBeforeUnmount(() => {
         </div>
       </div>
       <div class="tweak-actions">
-        <button type="button" class="push-button is-quiet" :disabled="standard" @click="reset">Reset</button>
-        <button type="button" class="push-button" @click="emit('close')">Done</button>
+        <button type="button" class="push-button is-quiet" :disabled="standard" @click="reset">{{ translate('tweak.reset') }}</button>
+        <button type="button" class="push-button" @click="emit('close')">{{ translate('tweak.done') }}</button>
       </div>
     </div>
   </div>

@@ -2,8 +2,9 @@
 <script setup lang="ts">
 import {computed, onMounted, ref} from 'vue'
 import {vWorn} from '@/components/rooms/part_paint'
-import {RESOURCE_NAMES, RESOURCES} from '@/game/catalog'
+import {RESOURCES} from '@/game/catalog'
 import type {LossCause, Mission, MissionOutcome} from '@/game/mission'
+import {translate, type MessageKey} from '@/language/translate'
 
 const props = withDefaults(defineProps<{
   mission: Mission // the finished mission
@@ -19,19 +20,29 @@ const emit = defineEmits<{
 }>()
 
 /** How each loss is told */
-const LOSSES: Record<LossCause, string> = {
-  oxygen: 'The air ran out.',
-  hull: 'The hull gave way.',
-  flooded: 'The boat flooded.',
-  stranded: 'Out of fuel and power, the boat drifted dead.',
+const LOSSES: Record<LossCause, MessageKey> = {
+  oxygen: 'report.loss.oxygen',
+  hull: 'report.loss.hull',
+  flooded: 'report.loss.flooded',
+  stranded: 'report.loss.stranded',
 }
 
-/** The cargo sold, one line per resource aboard */
+/** The cargo sold, one line per resource aboard: how many units of what, and what they sold for */
 const manifest = computed(() => RESOURCES.filter((resource) => props.mission.cargo.units[resource] > 0).map((resource) => ({
-  name: RESOURCE_NAMES[resource],
-  units: props.mission.cargo.units[resource],
-  value: props.mission.cargo.worthOf(resource),
+  resource: resource,
+  text: translate('report.manifestLine', {
+    units: props.mission.cargo.units[resource],
+    resource: translate(`resource.${resource}`),
+    value: props.mission.cargo.worthOf(resource),
+  }),
 })))
+
+/** What the cargo sold for in all */
+const money = computed(() => props.outcome.kind === 'docked'
+  ? translate('report.money', {
+    money: props.outcome.money,
+  })
+  : '')
 
 const card = ref<HTMLElement | null>(null)
 
@@ -43,7 +54,10 @@ onMounted(() => {
 /** How long the mission took, minutes and seconds */
 const duration = computed(() => {
   const seconds = Math.floor(props.mission.time)
-  return `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+  return translate('report.time', {
+    minutes: Math.floor(seconds / 60),
+    seconds: seconds % 60,
+  })
 })
 </script>
 
@@ -51,25 +65,25 @@ const duration = computed(() => {
   <div class="mission-report" role="dialog" aria-modal="true" aria-labelledby="mission-report-title">
     <div ref="card" v-worn="'report'" class="mission-report-card" tabindex="-1">
       <template v-if="outcome.kind === 'docked'">
-        <h2 id="mission-report-title" class="mission-report-title">Docked</h2>
-        <p class="mission-report-money">${{ outcome.money }}</p>
+        <h2 id="mission-report-title" class="mission-report-title">{{ translate('report.docked') }}</h2>
+        <p class="mission-report-money">{{ money }}</p>
         <ul v-if="manifest.length > 0" class="mission-report-manifest">
-          <li v-for="line in manifest" :key="line.name">{{ line.units }} × {{ line.name }}: ${{ line.value }}</li>
+          <li v-for="line in manifest" :key="line.resource">{{ line.text }}</li>
         </ul>
-        <p v-else class="mission-report-line">The hold was empty, so nothing was sold.</p>
+        <p v-else class="mission-report-line">{{ translate('report.emptyHold') }}</p>
       </template>
       <template v-else-if="outcome.kind === 'abandoned'">
-        <h2 id="mission-report-title" class="mission-report-title">Mission abandoned</h2>
-        <p class="mission-report-line">The host left.</p>
+        <h2 id="mission-report-title" class="mission-report-title">{{ translate('report.abandoned') }}</h2>
+        <p class="mission-report-line">{{ translate('report.hostLeft') }}</p>
       </template>
       <template v-else>
-        <h2 id="mission-report-title" class="mission-report-title">Boat lost</h2>
-        <p class="mission-report-line">{{ LOSSES[outcome.cause] }}</p>
+        <h2 id="mission-report-title" class="mission-report-title">{{ translate('report.boatLost') }}</h2>
+        <p class="mission-report-line">{{ translate(LOSSES[outcome.cause]) }}</p>
       </template>
-      <p class="mission-report-line">Mission time {{ duration }}</p>
+      <p class="mission-report-line">{{ duration }}</p>
       <div class="mission-report-actions">
-        <button v-if="!crew" v-worn type="button" class="mission-report-button" @click="emit('play-again')">Play again</button>
-        <button type="button" class="mission-report-button is-quiet" @click="emit('leave')">Back to the start screen</button>
+        <button v-if="!crew" v-worn type="button" class="mission-report-button" @click="emit('play-again')">{{ translate('report.playAgain') }}</button>
+        <button type="button" class="mission-report-button is-quiet" @click="emit('leave')">{{ translate('report.backToStart') }}</button>
       </div>
     </div>
   </div>

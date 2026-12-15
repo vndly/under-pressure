@@ -4,6 +4,7 @@ import {SoundBoard} from '@/audio/sound_board'
 import {SOUND_BOARD} from '@/audio/sound_board_key'
 import CrewLobby from '@/components/crew/crew_lobby.vue'
 import {STANDARD_TWEAKS} from '@/game/mission_tweaks'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 import type {CrewMatch, CrewSeat, CrewStatus} from '@/net/crew_lobby'
 
 /**
@@ -95,6 +96,7 @@ describe('CrewLobby', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.useRealTimers()
+    setLanguage(DEFAULT_LANGUAGE)
   })
 
   it('should show the map\'s chart and the code alone, read out as a button that copies it', () => {
@@ -144,6 +146,24 @@ describe('CrewLobby', () => {
       'Ana',
       'Empty seat',
     ])
+  })
+
+  it('should name the seats and read their lamps in Spanish', () => {
+    setLanguage('es')
+    const wrapper = mountLobby(crew(2, {
+      sam: seat('Sam', 0, false),
+    }))
+
+    expect(wrapper.findAll('.crew-lobby-name').map((plate) => plate.text())).toEqual([
+      'Sam (tú)',
+      'Puesto libre',
+    ])
+    expect(lamps(wrapper)).toEqual([
+      'Sam (tú), preparando el submarino',
+      'Puesto libre, libre',
+    ])
+    expect(wrapper.get('.crew-lobby-code').attributes('aria-label')).toBe('Copiar código HF7M')
+    expect(wrapper.get('.crew-lobby-leave').text()).toBe('Salir')
   })
 
   it('should put each player in the seat of their crew member, whatever order they joined in', () => {

@@ -28,34 +28,6 @@ export const BALLAST_ORDERS = [
 /** An order of the ballast telegraph, which the trim carries out */
 export type BallastOrder = (typeof BALLAST_ORDERS)[number]
 
-/** Each order's name, engraved on its segment of the telegraph: both ends of a telegraph read Full */
-export const NOTCH_NAMES: Record<ThrustNotch | BallastOrder, string> = {
-  fullAstern: 'Full',
-  astern: 'Reverse',
-  stop: 'Stop',
-  ahead: 'Forward',
-  full: 'Full',
-  fullDive: 'Full',
-  dive: 'Dive',
-  level: 'Level',
-  rise: 'Rise',
-  fullRise: 'Full',
-}
-
-/** Each order's name as assistive technology reads it, telling apart the two ends that both read Full */
-export const NOTCH_SPOKEN_NAMES: Record<ThrustNotch | BallastOrder, string> = {
-  fullAstern: 'Full astern',
-  astern: 'Reverse',
-  stop: 'Stop',
-  ahead: 'Forward',
-  full: 'Full ahead',
-  fullDive: 'Full dive',
-  dive: 'Dive',
-  level: 'Level',
-  rise: 'Rise',
-  fullRise: 'Full rise',
-}
-
 /** The boat as the trim sees it at the start of a step */
 export interface TrimView {
   depth: number // metres below the surface

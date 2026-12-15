@@ -21,17 +21,18 @@ import {vWorn} from '@/components/rooms/part_paint'
 import {whenPaintingDone} from '@/components/rooms/picture_shelf'
 import PilotStation from '@/components/rooms/pilot_station.vue'
 import RoomSmoke from '@/components/rooms/room_smoke.vue'
-import {ROOM_IN_SENTENCE, ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import type {CrewMember} from '@/game/crew_member'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {FrameStats} from '@/game/frame_stats'
 import {DEFAULT_MAP, isMapId, MAP_LAYOUTS, mapIdFromQuery} from '@/game/map_catalog'
 import {Mission, type HeldAction, type MissionEvent, type MissionOptions} from '@/game/mission'
+import {translate} from '@/language/translate'
 import {normaliseCrewCode} from '@/net/crew_codes'
 import type {CrewDatabase, Unsubscribe} from '@/net/crew_database'
 import {CREW_DATABASE} from '@/net/crew_database_key'
 import {CrewLink} from '@/net/crew_link'
-import {CREW_UNREACHABLE, CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
+import {CrewLobby, type CrewMatch, type CrewMessage} from '@/net/crew_lobby'
 import {playerName} from '@/settings/player_name'
 
 const route = useRoute()
@@ -61,7 +62,6 @@ const PULSE_MS = 350 // how long the room's blur and dark edges swell on a heart
 const START_HOLD_MS = 1000 // how long the lobby reads Starting before a crew's mission shows
 const HIDDEN_STEP_MS = 250 // how often a hidden crew tab steps the boat (the host's) and drops the crew's events, as a hidden tab gets no frames
 const HIDDEN_STEP_CAP = 1 // the most seconds a hidden host tab simulates at once, as browsers slow its timers to about one a second
-const CREW_CLOSED = 'The host closed the crew' // why a player whose host left the lobby is back home
 
 /** The dev drawer, loaded only on the dev server so the production build leaves it out */
 const DevPanel = import.meta.env.DEV ? defineAsyncComponent(() => import('@/components/dev/dev_panel.vue')) : null
@@ -588,7 +588,7 @@ async function joinCrew(code: string): Promise<void> {
     // Checked before taking the seat, as taking a held seat back marks it online for the crew
     const found = await lobby.find(code)
     if (found !== null && (found.status === 'ended' || (found.status !== 'lobby' && found.host === database.uid))) {
-      sendHome(JOIN_REFUSALS.started)
+      sendHome('started')
       return
     }
     const result = await lobby.join(code, playerName.value ?? '')
@@ -606,7 +606,7 @@ async function joinCrew(code: string): Promise<void> {
       crewChanged(code, match)
     })
   } catch {
-    sendHome(CREW_UNREACHABLE)
+    sendHome('unreachable')
   }
 }
 
@@ -619,7 +619,7 @@ async function joinCrew(code: string): Promise<void> {
 function crewChanged(code: string, match: CrewMatch | null): void {
   if (match === null) {
     if (loading.value) {
-      sendHome(CREW_CLOSED)
+      sendHome('closed')
     }
     return
   }
@@ -696,7 +696,7 @@ async function retakeSeat(code: string): Promise<void> {
     }
   } catch {
     seated = false
-    sendHome(CREW_UNREACHABLE)
+    sendHome('unreachable')
   } finally {
     retakingSeat = false
   }
@@ -709,10 +709,10 @@ async function retakeSeat(code: string): Promise<void> {
 }
 
 /**
- * Leaves the crew's address for the home screen, with the reason the player is back for the Join panel to show.
+ * Leaves the crew's address for the home screen, with the reason the player is back for the Join panel to put in words.
  * @param message The reason.
  */
-function sendHome(message: string): void {
+function sendHome(message: CrewMessage): void {
   if (gone) {
     return
   }
@@ -974,7 +974,7 @@ onBeforeUnmount(() => {
           <!-- How far the walk has got: a brass rule along the plate's foot that grows from the left, hidden from
                assistive technology, which the words already tell where the player is going -->
           <p v-worn class="label-plate game-corridor-plate">
-            Walking to {{ ROOM_IN_SENTENCE[mission.crew.destination] }}
+            {{ translate(`game.walkingTo.${mission.crew.destination}`) }}
             <span class="game-corridor-rule" :style="{'--walk-progress': mission.crew.walkProgress}" aria-hidden="true" />
           </p>
         </div>
@@ -999,20 +999,20 @@ onBeforeUnmount(() => {
     <LobbyScreen v-if="loading && crewCode !== null" :code="crewCode" :match="crewMatch" :uid="crewUid" @leave="leave" />
     <div v-if="pausedDialogOpen" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-paused-title">
       <div ref="pausedCard" v-worn="'paused'" class="dialog-card" tabindex="-1">
-        <h2 id="game-paused-title" class="dialog-title">Paused</h2>
+        <h2 id="game-paused-title" class="dialog-title">{{ translate('game.paused') }}</h2>
         <div class="dialog-actions">
-          <button v-worn type="button" class="push-button" @click="togglePause">Resume</button>
-          <button v-worn type="button" class="push-button is-danger" @click="leave">Leave mission</button>
+          <button v-worn type="button" class="push-button" @click="togglePause">{{ translate('game.resume') }}</button>
+          <button v-worn type="button" class="push-button is-danger" @click="leave">{{ translate('game.leaveMission') }}</button>
         </div>
       </div>
     </div>
     <div v-if="askingToLeave" class="dialog" role="dialog" aria-modal="true" aria-labelledby="game-leave-title">
       <div ref="leaveCard" v-worn="'leave'" class="dialog-card" tabindex="-1">
-        <h2 id="game-leave-title" class="dialog-title">Leave the mission?</h2>
+        <h2 id="game-leave-title" class="dialog-title">{{ translate('game.leaveQuestion') }}</h2>
         <!-- Stay comes last, where the Paused dialog's Leave mission was, so a double click there stays -->
         <div class="dialog-actions">
-          <button v-worn type="button" class="push-button is-danger" @click="answerLeaveQuestion(true)">Leave</button>
-          <button v-worn type="button" class="push-button" @click="stay">Stay</button>
+          <button v-worn type="button" class="push-button is-danger" @click="answerLeaveQuestion(true)">{{ translate('game.leave') }}</button>
+          <button v-worn type="button" class="push-button" @click="stay">{{ translate('game.stay') }}</button>
         </div>
       </div>
     </div>

@@ -6,6 +6,7 @@ import {ROOMS_BOW_TO_STERN, type ResourceKind} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 import {SubmarineBody} from '@/game/submarine_body'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 /** A call made on the drawing context */
 interface CanvasCall {
@@ -137,6 +138,39 @@ describe('SonarScope', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it('should name a deposit by its resource, and itself, in Spanish', () => {
+    setLanguage('es')
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    hoverOver(mission, 'gold')
+    const canvas = mountScope(mission).get('canvas')
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 0.2
+    drawFrame(calls)
+
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Oro')).toBe(true)
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Gold')).toBe(false)
+    expect(canvas.attributes('aria-label')).toBe('Pantalla del sonar')
+  })
+
+  it('should name the dock in French', () => {
+    setLanguage('fr')
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    const dock = mission.map.destination
+    mission.body.x = dock.x - 40
+    mission.body.y = dock.y + 20
+    mountScope(mission)
+
+    expect(mission.ping()).toBe(true)
+    mission.time += 0.2
+    drawFrame(calls)
+
+    expect(calls.some((call) => call.method === 'fillText' && call.args[0] === 'Quai')).toBe(true)
   })
 
   it('should be an image named as the sonar scope', () => {

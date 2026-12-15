@@ -10,6 +10,7 @@ import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/co
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
 import {CHART_MARGIN} from '@/components/displays/paper_chart_aspect'
 import type {MissionMap, Point} from '@/game/mission_map'
+import {translate} from '@/language/translate'
 
 const props = withDefaults(defineProps<{
   map: MissionMap // the seabed the chart is of
@@ -238,7 +239,9 @@ function drawDepthLimit(sheet: Sheet): void {
   letter(sheet, 1, 600)
   ctx.fillStyle = magenta
   ctx.textAlign = 'right'
-  ctx.fillText(`Depth limit ${depthLimit} m`, onSheet(sheet, map.width) - 6 * scale - 4, limit - 5)
+  ctx.fillText(translate('chart.depthLimit', {
+    depth: depthLimit,
+  }), onSheet(sheet, map.width) - 6 * scale - 4, limit - 5)
   ctx.textAlign = 'left'
 }
 
@@ -263,7 +266,7 @@ function drawMarkings(sheet: Sheet): void {
   letter(sheet, 1, 600, true)
   for (const zone of map.zones) {
     ctx.strokeRect(onSheet(sheet, zone.x), onSheet(sheet, zone.y), zone.width * scale, zone.height * scale)
-    ctx.fillText(zone.label, onSheet(sheet, zone.x) + 2, onSheet(sheet, zone.y) - 5)
+    ctx.fillText(translate(`zone.${zone.label}`), onSheet(sheet, zone.x) + 2, onSheet(sheet, zone.y) - 5)
   }
   ctx.setLineDash([])
 
@@ -280,13 +283,13 @@ function drawMarkings(sheet: Sheet): void {
   }
   ctx.stroke()
   letter(sheet, 1, 700)
-  ctx.fillText('Dock', onSheet(sheet, dock.x) + 2, onSheet(sheet, dock.y) - 5)
+  ctx.fillText(translate('chart.dock'), onSheet(sheet, dock.x) + 2, onSheet(sheet, dock.y) - 5)
 
   ctx.lineWidth = 1.3
   ctx.beginPath()
   ctx.arc(onSheet(sheet, map.start.x), onSheet(sheet, map.start.y), 4, 0, Math.PI * 2)
   ctx.stroke()
-  ctx.fillText('Start', onSheet(sheet, map.start.x) + 9, onSheet(sheet, map.start.y) + 4)
+  ctx.fillText(translate('chart.start'), onSheet(sheet, map.start.x) + 9, onSheet(sheet, map.start.y) + 4)
 }
 
 /**
@@ -618,7 +621,7 @@ useAnimationFrame(draw)
       :class="{'is-still': still}"
       :tabindex="still ? undefined : 0"
       role="img"
-      :aria-label="still ? `Chart of ${map.name}` : `Chart of ${map.name}, with your mark`"
+      :aria-label="translate(still ? 'chart.name' : 'chart.nameWithMark', {map: map.name})"
       :aria-keyshortcuts="still ? undefined : 'ArrowLeft ArrowRight ArrowUp ArrowDown'"
       :style="{aspectRatio: `${map.width + CHART_MARGIN * 2} / ${map.height + CHART_MARGIN * 2}`}"
       @pointerdown="onPointerDown"

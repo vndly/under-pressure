@@ -3,6 +3,7 @@
 import {computed, useTemplateRef, watch} from 'vue'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
+import {translate} from '@/language/translate'
 
 /** Whether the lamp is dark, lit, or flashing */
 type LampState = 'off' | 'on' | 'blink'
@@ -30,23 +31,11 @@ const colorTokens: Record<LampColor, string> = {
   white: 'var(--color-engraving)',
 }
 
-// Names for each glass colour, used when the lamp has no label
-const colorNames: Record<LampColor, string> = {
-  red: 'Red',
-  amber: 'Amber',
-  green: 'Green',
-  white: 'White',
-}
-
-// How each state is read out
-const stateNames: Record<LampState, string> = {
-  off: 'off',
-  on: 'on',
-  blink: 'flashing',
-}
-
-/** What assistive technology reads: the lamp's name, then its state or reading */
-const accessibleName = computed(() => `${props.label || `${colorNames[props.color]} lamp`}, ${props.reading || stateNames[props.state]}`)
+/** What assistive technology reads: the lamp's name (its colour's lamp when it has no label), then its state or reading */
+const accessibleName = computed(() => translate('lamp.accessibleName', {
+  name: props.label || translate(`lamp.name.${props.color}`),
+  state: props.reading || translate(`lamp.state.${props.state}`),
+}))
 
 const light = useTemplateRef<SVGGElement>('light')
 const drawing = useTemplateRef<SVGSVGElement>('drawing')

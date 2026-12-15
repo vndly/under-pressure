@@ -11,11 +11,11 @@ import {colorWithAlpha, prefersReducedMotion, prepareCanvas, tokenColor, useAnim
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
 import {grainSpecks} from '@/components/displays/sonar_grain'
 import {useScreenWear} from '@/components/rooms/part_paint'
-import {RESOURCE_NAMES} from '@/game/catalog'
 import type {Mission} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
 import type {SonarReturn} from '@/game/sonar'
 import {SubmarineBody} from '@/game/submarine_body'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission whose sonar this is
@@ -194,7 +194,7 @@ function drawEcho(scope: Scope, echo: SonarReturn, x: number, y: number): void {
     ctx.strokeRect(x, y, echo.width * scale, echo.height * scale)
     ctx.setLineDash([])
     ctx.textAlign = 'left'
-    ctx.fillText('Dock', x + DOCK_NAME_INSET, y - DOCK_NAME_GAP)
+    ctx.fillText(translate('sonar.dock'), x + DOCK_NAME_INSET, y - DOCK_NAME_GAP)
     return
   }
   ctx.lineWidth = 1.6
@@ -204,7 +204,7 @@ function drawEcho(scope: Scope, echo: SonarReturn, x: number, y: number): void {
   ctx.closePath()
   ctx.stroke()
   ctx.textAlign = 'center'
-  ctx.fillText(RESOURCE_NAMES[echo.resource], x, y - DEPOSIT_HEIGHT - DEPOSIT_NAME_GAP)
+  ctx.fillText(translate(`resource.${echo.resource}`), x, y - DEPOSIT_HEIGHT - DEPOSIT_NAME_GAP)
 }
 
 /**
@@ -478,7 +478,7 @@ useAnimationFrame(draw)
 </script>
 
 <template>
-  <canvas ref="canvas" class="sonar-scope" role="img" aria-label="Sonar scope"></canvas>
+  <canvas ref="canvas" class="sonar-scope" role="img" :aria-label="translate('sonar.name')"></canvas>
 </template>
 
 <style scoped>

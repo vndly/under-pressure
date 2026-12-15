@@ -1,4 +1,4 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {reactive, ref, type Component} from 'vue'
 import {mount, type VueWrapper} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
@@ -9,6 +9,7 @@ import PilotStation from '@/components/rooms/pilot_station.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, LANGUAGES, setLanguage} from '@/language/language'
 
 /**
  * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
@@ -115,6 +116,26 @@ function telegraph(wrapper: ReturnType<typeof mountStation>, label: string) {
  */
 function dialReading(wrapper: ReturnType<typeof mountStation>, label: string): number {
   return Number(wrapper.get(`[role="meter"][aria-label="${label}"]`).attributes('aria-valuenow'))
+}
+
+/**
+ * Every control's name in a mounted room, as assistive technology reads it.
+ * @param wrapper The mounted room.
+ */
+function controlNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('button, [role="button"], [role="switch"], [role="slider"]').map((control) => control.attributes('aria-label') ?? '')
+}
+
+/**
+ * Sets a fire, two leaks and standing water in a room, so its damage plates' buttons show beside its own controls.
+ * @param mission The mission.
+ * @param room The room.
+ */
+function damageRoom(mission: Mission, room: RoomId): void {
+  mission.fireWatch.ignite(room)
+  mission.hull.openLeak(room)
+  mission.hull.openLeak(room)
+  mission.hull.water[room] = 25
 }
 
 describe('PilotStation', () => {
@@ -352,6 +373,53 @@ describe('PilotStation', () => {
       mission.setBallast('dive')
 
       expect(pinsIn(mountForCrew(PilotStation, mission), 'pilot-telegraph')).toEqual([])
+    })
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it('should engrave the helm\'s orders in Spanish and read out which end each Full is', () => {
+      setLanguage('es')
+      const wrapper = mountStation(reactiveMission())
+
+      const thrust = telegraph(wrapper, 'Empuje')
+      expect(thrust.props('orders')).toEqual([
+        'Toda',
+        'Atrás',
+        'Stop',
+        'Avante',
+        'Toda',
+      ])
+      expect(thrust.props('spokenOrders')).toEqual([
+        'Atrás toda',
+        'Atrás',
+        'Stop',
+        'Avante',
+        'Avante toda',
+      ])
+      expect(telegraph(wrapper, 'Lastre').props('spokenOrders')).toEqual([
+        'Bajar al máximo',
+        'Bajar',
+        'Nivel',
+        'Subir',
+        'Subir al máximo',
+      ])
+    })
+
+    it.each(LANGUAGES)('should give every control a name no other control in the room shares, in %s', async (language) => {
+      setLanguage(language)
+      const mission = reactiveMission()
+      damageRoom(mission, 'pilot')
+      const wrapper = mountStation(mission)
+      await wrapper.vm.$nextTick()
+
+      const names = controlNames(wrapper)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => name.trim() === '')).toEqual([])
+      expect(new Set(names).size).toBe(names.length)
     })
   })
 })

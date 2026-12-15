@@ -1,6 +1,7 @@
 <!-- Shown before any other screen until the player gives a name; nothing goes on without one -->
 <script setup lang="ts">
 import NameForm from '@/components/settings/name_form.vue'
+import {translate} from '@/language/translate'
 import {savePlayerName} from '@/settings/player_name'
 </script>
 
@@ -8,7 +9,7 @@ import {savePlayerName} from '@/settings/player_name'
   <div class="name-screen photo-screen">
     <main class="name-screen-main photo-screen-main">
       <h1 class="screen-title">Under Pressure</h1>
-      <NameForm class="name-screen-form" label="What's your name?" submit-label="Continue" @save="savePlayerName" />
+      <NameForm class="name-screen-form" :label="translate('name.question')" :submit-label="translate('name.continue')" @save="savePlayerName" />
     </main>
   </div>
 </template>

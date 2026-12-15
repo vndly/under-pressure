@@ -9,6 +9,7 @@ import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import type {ToolId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 /**
  * A reactive mission on the Kestrel trench, as the game screen makes it, so the strip follows its changes.
@@ -51,6 +52,26 @@ function roomButton(wrapper: ReturnType<typeof mountStrip>, name: string) {
 describe('RoomStrip', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it('should name the rooms and the tool in hand in Spanish', () => {
+    setLanguage('es')
+    const mission = reactiveMission()
+    mission.crew.takeTool('extinguisher', mission.toolSlots)
+
+    const wrapper = mountStrip(mission)
+
+    expect(wrapper.findAll('.room-strip-name').map((name) => name.text())).toEqual([
+      'Sala de control',
+      'Puesto de piloto',
+      'Sala de minería',
+      'Mantenimiento',
+      'Control de daños',
+      'Sala de motores',
+    ])
+    expect(wrapper.findAll('.room-strip-short').map((name) => name.text())).toContain('Motores')
+    expect(wrapper.get('.room-strip-hand').attributes('aria-label')).toBe('En la mano: Extintor')
   })
 
   it('should list the six rooms from the bow, each walked to by its number key without showing it', () => {

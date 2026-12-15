@@ -16,6 +16,7 @@ import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import {SONAR_SCOPE_RANGES} from '@/game/balance'
 import type {EmergencyKind, EmergencySeverity, Mission} from '@/game/mission'
+import {translate, type MessageKey} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -33,46 +34,46 @@ const alarmsLive = computed(() => props.mission.powered)
 
 /** The alarm lamps, in the order they sit on the panel */
 const ALARMS: {kind: EmergencyKind,
-  label: string}[] = [
+  label: MessageKey}[] = [
   {
     kind: 'fire',
-    label: 'Fire',
+    label: 'control.alarm.fire',
   },
   {
     kind: 'leak',
-    label: 'Leak',
+    label: 'control.alarm.leak',
   },
   {
     kind: 'flooding',
-    label: 'Flooding',
+    label: 'control.alarm.flooding',
   },
   {
     kind: 'depth',
-    label: 'Depth',
+    label: 'control.alarm.depth',
   },
   {
     kind: 'shutdown',
-    label: 'Engine',
+    label: 'control.alarm.shutdown',
   },
   {
     kind: 'pressure',
-    label: 'Steam',
+    label: 'control.alarm.pressure',
   },
   {
     kind: 'battery',
-    label: 'Battery',
+    label: 'control.alarm.battery',
   },
   {
     kind: 'fuel',
-    label: 'Fuel',
+    label: 'control.alarm.fuel',
   },
   {
     kind: 'oxygen',
-    label: 'Oxygen',
+    label: 'control.alarm.oxygen',
   },
   {
     kind: 'hydraulics',
-    label: 'Hydraulics',
+    label: 'control.alarm.hydraulics',
   },
 ]
 
@@ -97,7 +98,7 @@ function alarmLamp(kind: EmergencyKind) {
     return {
       state: 'off',
       color: 'green',
-      reading: 'off',
+      reading: translate('control.reading.off'),
     } as const
   }
   switch (worstByKind.value.get(kind)) {
@@ -105,19 +106,19 @@ function alarmLamp(kind: EmergencyKind) {
       return {
         state: 'blink',
         color: 'red',
-        reading: 'alarm',
+        reading: translate('control.reading.alarm'),
       } as const
     case 'warning':
       return {
         state: 'on',
         color: 'amber',
-        reading: 'warning',
+        reading: translate('control.reading.warning'),
       } as const
     default:
       return {
         state: 'on',
         color: 'green',
-        reading: 'clear',
+        reading: translate('control.reading.clear'),
       } as const
   }
 }
@@ -128,56 +129,56 @@ const gauges = computed(() => {
   const balance = mission.balance
   return [
     {
-      label: 'Hull',
+      label: translate('control.gauge.hull'),
       value: mission.hull.strength,
       max: 100,
       dangerBelow: balance.hullWarning,
       unit: '%',
     },
     {
-      label: 'Fuel',
+      label: translate('control.gauge.fuel'),
       value: mission.reactor.fuel * mission.tonnesPerFuel,
       max: balance.fuelCapacity * mission.tonnesPerFuel,
       dangerBelow: balance.fuelWarning * mission.tonnesPerFuel,
       unit: 't',
     },
     {
-      label: 'Steam',
+      label: translate('control.gauge.steam'),
       value: mission.reactor.pressure,
       max: balance.pressureLimit,
       dangerAbove: balance.pressureWarning,
       unit: 'bar',
     },
     {
-      label: 'Battery',
+      label: translate('control.gauge.battery'),
       value: mission.grid.battery,
       max: balance.batteryCapacity,
       dangerBelow: balance.batteryWarning,
       unit: 'kWh',
     },
     {
-      label: 'Oxygen',
+      label: translate('control.gauge.oxygen'),
       value: mission.oxygen.level,
       max: balance.oxygenCapacity,
       dangerBelow: balance.oxygenWarning,
       unit: 'm³',
     },
     {
-      label: 'Hydraulics',
+      label: translate('control.gauge.hydraulics'),
       value: mission.hydraulics.pressure,
       max: balance.hydraulicsCapacity,
       dangerBelow: balance.hydraulicsSlowBelow,
       unit: 'bar',
     },
     {
-      label: 'Flooding',
+      label: translate('control.gauge.flooding'),
       value: mission.hull.waterMass,
       max: balance.waterMassAtFull,
       dangerAbove: balance.floodWarning / 100 * balance.waterMassAtFull,
       unit: 't',
     },
     {
-      label: 'Cargo',
+      label: translate('control.gauge.cargo'),
       value: mission.cargo.mass,
       max: balance.cargoCapacity,
       dangerAbove: balance.cargoCapacity * (1 - balance.cargoWarningShare),
@@ -225,7 +226,7 @@ function turnRange(range: number): void {
   <div class="room control-room">
     <RoomHazards :mission="mission" room="control" class="room-hazards-area" />
     <StationPanel
-      title="Sonar"
+      :title="translate('control.sonar')"
       class="control-sonar"
       :dark="!mission.powered"
     >
@@ -248,12 +249,12 @@ function turnRange(range: number): void {
               <IndicatorLamp
                 :state="autoLit ? 'on' : 'off'"
                 color="green"
-                label="Auto"
+                :label="translate('control.auto')"
                 bare
                 class="control-auto-lamp"
               />
               <div class="crew-pin-host">
-                <ToggleSwitch :on="mission.sonar.auto" label="Auto" @toggle="toggleAuto" />
+                <ToggleSwitch :on="mission.sonar.auto" :label="translate('control.auto')" @toggle="toggleAuto" />
                 <CrewPin :crewmate="toucher('sonarAuto')" />
               </div>
             </div>
@@ -261,8 +262,8 @@ function turnRange(range: number): void {
               <RangeSwitch
                 :model-value="mission.sonar.scopeRange"
                 :stops="SONAR_SCOPE_RANGES"
-                label="Range"
-                unit="metres"
+                :label="translate('control.range')"
+                :unit="translate('control.metres')"
                 unit-mark="m"
                 @update:model-value="turnRange"
               />
@@ -273,7 +274,7 @@ function turnRange(range: number): void {
       </div>
     </StationPanel>
     <StationPanel
-      title="Indicators"
+      :title="translate('control.indicators')"
       class="control-status"
       :dark="!panelLive"
     >
@@ -293,17 +294,17 @@ function turnRange(range: number): void {
       </div>
     </StationPanel>
     <StationPanel
-      title="Alarms"
+      :title="translate('control.alarms')"
       class="control-alarm-panel"
       :dark="!alarmsLive"
     >
-      <ul class="control-alarms" aria-label="Alarms">
+      <ul class="control-alarms" :aria-label="translate('control.alarms')">
         <li v-for="alarm in ALARMS" :key="alarm.kind">
-          <IndicatorLamp v-bind="alarmLamp(alarm.kind)" :label="alarm.label" />
+          <IndicatorLamp v-bind="alarmLamp(alarm.kind)" :label="translate(alarm.label)" />
         </li>
       </ul>
     </StationPanel>
-    <StationPanel title="Chart" class="control-chart crew-pin-host">
+    <StationPanel :title="translate('control.chart')" class="control-chart crew-pin-host">
       <PaperChart :map="mission.map" :depth-limit="mission.balance.depthLimit" :mark="mission.chartMark" @move-mark="mission.moveChartMark($event)" />
       <CrewPin :crewmate="toucher('chartMark')" />
     </StationPanel>

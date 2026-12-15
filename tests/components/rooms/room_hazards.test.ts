@@ -1,12 +1,13 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {reactive, ref} from 'vue'
-import {mount} from '@vue/test-utils'
+import {mount, type VueWrapper} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, LANGUAGES, setLanguage} from '@/language/language'
 
 /**
  * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
@@ -73,6 +74,26 @@ function mountHazards(mission: Mission) {
       room: 'pilot',
     },
   })
+}
+
+/**
+ * Every control's name in a mounted room, as assistive technology reads it.
+ * @param wrapper The mounted room.
+ */
+function controlNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('button, [role="button"], [role="switch"], [role="slider"]').map((control) => control.attributes('aria-label') ?? '')
+}
+
+/**
+ * Sets a fire, two leaks and standing water in a room, so its damage plates' buttons show beside its own controls.
+ * @param mission The mission.
+ * @param room The room.
+ */
+function damageRoom(mission: Mission, room: RoomId): void {
+  mission.fireWatch.ignite(room)
+  mission.hull.openLeak(room)
+  mission.hull.openLeak(room)
+  mission.hull.water[room] = 25
 }
 
 describe('RoomHazards', () => {
@@ -371,5 +392,42 @@ describe('RoomHazards', () => {
       'is-lit',
     ]))
     expect(spray?.classes()).not.toContain('is-disabled')
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it('should number the Weld buttons in French while the room has more than one leak', () => {
+      setLanguage('fr')
+      const mission = reactiveMission()
+      mission.hull.openLeak('pilot')
+      mission.hull.openLeak('pilot')
+
+      const wrapper = mountHazards(mission)
+
+      expect(wrapper.findAllComponents(HoldButton).map((button) => button.props('label'))).toEqual([
+        'Souder la fuite 1',
+        'Souder la fuite 2',
+      ])
+      expect(wrapper.findAll('.hold-button .label-plate').map((plate) => plate.text())).toEqual([
+        'Souder',
+        'Souder',
+      ])
+    })
+
+    it.each(LANGUAGES)('should give every control a name no other control in the room shares, in %s', async (language) => {
+      setLanguage(language)
+      const mission = reactiveMission()
+      damageRoom(mission, 'pilot')
+      const wrapper = mountHazards(mission)
+      await wrapper.vm.$nextTick()
+
+      const names = controlNames(wrapper)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => name.trim() === '')).toEqual([])
+      expect(new Set(names).size).toBe(names.length)
+    })
   })
 })

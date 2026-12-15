@@ -1,5 +1,6 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {formatTweak, hazardFactor, parseTweaks, STANDARD_TWEAKS} from '@/game/mission_tweaks'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 describe('mission tweaks', () => {
   describe('parseTweaks', () => {
@@ -52,11 +53,22 @@ describe('mission tweaks', () => {
   })
 
   describe('formatTweak', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
     it('should sign the difficulty and give the rest in percent', () => {
       expect(formatTweak('difficulty', 50)).toBe('+50')
       expect(formatTweak('difficulty', 0)).toBe('0')
       expect(formatTweak('difficulty', -20)).toBe('-20')
       expect(formatTweak('fuel', 150)).toBe('150%')
+    })
+
+    it('should put a no-break space before the percent sign in French', () => {
+      setLanguage('fr')
+
+      expect(formatTweak('difficulty', 50)).toBe('+50')
+      expect(formatTweak('fuel', 150)).toBe('150\u00a0%')
     })
   })
 })

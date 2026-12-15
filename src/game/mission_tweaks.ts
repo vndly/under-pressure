@@ -2,6 +2,7 @@
  * The tweaks a crew's host sets before a mission, to make the next one harder or easier than the balance sets it:
  * how hard every hazard hits, and how much fuel, charge and hold the boat sets off with.
  */
+import {translate} from '@/language/translate'
 
 /** A crew's tweaks to the balance; the standard values leave it as it is */
 export interface MissionTweaks {
@@ -102,7 +103,7 @@ export function hazardFactor(difficulty: number): number {
 }
 
 /**
- * One tweak's value as the dialog shows it: difficulty signed, the rest in percent.
+ * One tweak's value as the dialog shows it, in the game's language: difficulty signed, the rest in percent.
  * @param key The tweak.
  * @param value Its value.
  */
@@ -110,5 +111,7 @@ export function formatTweak(key: keyof MissionTweaks, value: number): string {
   if (key === 'difficulty') {
     return value > 0 ? `+${value}` : String(value)
   }
-  return `${value}%`
+  return translate('tweak.percent', {
+    value: value,
+  })
 }

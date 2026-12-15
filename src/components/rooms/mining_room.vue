@@ -8,8 +8,9 @@ import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
-import {RESOURCE_NAMES, RESOURCES, type ResourceKind} from '@/game/catalog'
+import {RESOURCES, type ResourceKind} from '@/game/catalog'
 import type {HeldAction, Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -27,6 +28,7 @@ const BURN: HeldAction = {
 interface Stowage {
   resource: ResourceKind // the resource
   name: string // what it is called on screen
+  dump: string // the name of the button that dumps it
   action: HeldAction // holding the dump button
 }
 
@@ -47,7 +49,8 @@ const armLive = computed(() => props.mission.powered)
 /** Every resource the hold carries, cheapest first, each with the job of dumping it */
 const stowages: readonly Stowage[] = RESOURCES.map((resource): Stowage => ({
   resource: resource,
-  name: RESOURCE_NAMES[resource],
+  name: translate(`resource.${resource}`),
+  dump: translate(`mining.dump.${resource}`),
   action: {
     kind: 'dump',
     resource: resource,
@@ -68,14 +71,14 @@ function startExtract(): void {
   <div class="room mining-room">
     <RoomHazards :mission="mission" room="mining" class="room-hazards-area" />
     <StationPanel
-      title="Robotic arm"
+      :title="translate('mining.arm')"
       class="mining-arm"
       :dark="!mission.powered"
     >
       <div class="mining-controls">
         <div class="mining-extract">
           <HoldButton
-            label="Extract"
+            :label="translate('mining.extract')"
             :disabled="extract === null || mission.blocker(extract) !== null"
             :lit="extract !== null && mission.isHolding(extract)"
             :held-by="extract === null ? null : holder(extract)"
@@ -84,13 +87,13 @@ function startExtract(): void {
           />
         </div>
         <div class="mining-status">
-          <IndicatorLamp :state="armLive && mission.steady ? 'on' : 'off'" color="green" label="Steady" />
-          <IndicatorLamp :state="armLive && extract !== null ? 'on' : 'off'" color="green" label="In reach" />
+          <IndicatorLamp :state="armLive && mission.steady ? 'on' : 'off'" color="green" :label="translate('mining.steady')" />
+          <IndicatorLamp :state="armLive && extract !== null ? 'on' : 'off'" color="green" :label="translate('mining.inReach')" />
         </div>
       </div>
     </StationPanel>
     <StationPanel
-      title="Fuel"
+      :title="translate('mining.fuel')"
       class="mining-fuel"
       :dark="!mission.powered"
     >
@@ -99,12 +102,12 @@ function startExtract(): void {
           :value="mission.powered ? mission.reactor.fuel * mission.tonnesPerFuel : 0"
           :min="0"
           :max="mission.balance.fuelCapacity * mission.tonnesPerFuel"
-          label="Fuel"
+          :label="translate('mining.fuel')"
           unit="t"
           :danger-below="mission.balance.fuelWarning * mission.tonnesPerFuel"
         />
         <HoldButton
-          label="Burn methane"
+          :label="translate('mining.burnMethane')"
           :disabled="mission.blocker(BURN) !== null"
           :lit="mission.isHolding(BURN)"
           :held-by="holder(BURN)"
@@ -113,14 +116,14 @@ function startExtract(): void {
         />
       </div>
     </StationPanel>
-    <StationPanel title="Cargo hold" class="mining-cargo">
+    <StationPanel :title="translate('mining.cargoHold')" class="mining-cargo">
       <div class="mining-cargo-layout">
         <AnalogDial
           class="mining-load"
           :value="mission.cargo.mass"
           :min="0"
           :max="mission.balance.cargoCapacity"
-          label="Load"
+          :label="translate('mining.load')"
           unit="t"
           :danger-above="mission.balance.cargoCapacity * (1 - mission.balance.cargoWarningShare)"
           :divisions="6"
@@ -138,8 +141,8 @@ function startExtract(): void {
               :divisions="6"
             />
             <HoldButton
-              :label="`Dump ${stowage.name.toLowerCase()}`"
-              plate="Dump"
+              :label="stowage.dump"
+              :plate="translate('mining.dumpPlate')"
               :disabled="mission.blocker(stowage.action) !== null"
               :lit="mission.isHolding(stowage.action)"
               :held-by="holder(stowage.action)"

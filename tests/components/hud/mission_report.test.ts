@@ -1,10 +1,11 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {reactive} from 'vue'
 import {mount} from '@vue/test-utils'
 import MissionReport from '@/components/hud/mission_report.vue'
 import {RESOURCE_BALANCE} from '@/game/balance'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission, type LossCause, type MissionOutcome} from '@/game/mission'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 /**
  * A reactive mission on the Kestrel trench, as the game screen makes it.
@@ -59,6 +60,40 @@ function button(wrapper: ReturnType<typeof mountReport>, text: string) {
 }
 
 describe('MissionReport', () => {
+  afterEach(() => {
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it('should tell the sale in French, the money after its figure and a no-break space before each colon', () => {
+    setLanguage('fr')
+    const mission = reactiveMission()
+    mission.cargo.units.gold = 2
+    mission.time = 125.9
+
+    const wrapper = mountReport(mission, {
+      kind: 'docked',
+      money: 1234,
+    })
+
+    expect(wrapper.get('h2').text()).toBe('À quai')
+    expect(wrapper.get('.mission-report-money').text()).toBe('1234\u00a0$')
+    expect(wrapper.findAll('.mission-report-manifest li').map((line) => line.text())).toEqual([`2 × Or\u00a0: ${2 * RESOURCE_BALANCE.gold.value}\u00a0$`])
+    expect(wrapper.text()).toContain('Durée de la mission 2 min 5 s')
+    expect(wrapper.findAll('button').map((candidate) => candidate.text())).toEqual([
+      'Rejouer',
+      'Retour à l’écran d’accueil',
+    ])
+  })
+
+  it('should tell how the boat was lost in French', () => {
+    setLanguage('fr')
+
+    const wrapper = mountReport(reactiveMission(), lost('hull'))
+
+    expect(wrapper.get('h2').text()).toBe('Sous-marin perdu')
+    expect(wrapper.text()).toContain('La coque a cédé.')
+  })
+
   it('should show what the cargo sold for, one line per resource aboard', () => {
     const mission = reactiveMission()
     mission.cargo.units.gold = 2

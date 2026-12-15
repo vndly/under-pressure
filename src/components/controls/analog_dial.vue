@@ -3,6 +3,7 @@
 import {computed, useTemplateRef} from 'vue'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
+import {formatNumber} from '@/language/translate'
 
 const props = withDefaults(defineProps<{
   value: number // the reading the needle shows; clamped to the scale
@@ -109,10 +110,17 @@ function redlinePath(fromReading: number, toReading: number): string {
 }
 
 /**
+ * Rounds a reading to at most one decimal, as a dial numeral would show it
+ */
+function roundReading(reading: number): number {
+  return Math.round(reading * 10) / 10
+}
+
+/**
  * Prints a reading with at most one decimal, as a dial numeral would
  */
 function formatReading(reading: number): string {
-  return String(Math.round(reading * 10) / 10)
+  return String(roundReading(reading))
 }
 
 /** The reading, kept on the scale */
@@ -121,8 +129,8 @@ const clampedValue = computed(() => clampToScale(props.value))
 /** The number of numbered divisions, a whole number of at least one */
 const divisionCount = computed(() => Math.max(1, Math.round(props.divisions)))
 
-/** The reading with its unit, for assistive technology; left out when there is no unit */
-const valueText = computed(() => props.unit ? `${formatReading(clampedValue.value)} ${props.unit}` : undefined)
+/** The reading with its unit, for assistive technology, written as the language writes numbers; left out when there is no unit */
+const valueText = computed(() => props.unit ? `${formatNumber(roundReading(clampedValue.value))} ${props.unit}` : undefined)
 
 /** The red arcs: one from the start of the scale up to dangerBelow, one from dangerAbove to the end */
 const redlines = computed(() => {

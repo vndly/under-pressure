@@ -14,8 +14,9 @@ import TweakDialog from '@/components/settings/tweak_dialog.vue'
 import {resolveBalance} from '@/game/balance'
 import {crewSizeFromQuery} from '@/game/crew_query'
 import {catalogMap, type MapId} from '@/game/map_catalog'
+import {translate} from '@/language/translate'
 import {CREW_DATABASE} from '@/net/crew_database_key'
-import {CREW_UNREACHABLE, CrewLobby} from '@/net/crew_lobby'
+import {CrewLobby, isCrewMessage, type CrewMessage} from '@/net/crew_lobby'
 import {chooseMap, chosenMap} from '@/settings/chosen_map'
 import {crewTweaks} from '@/settings/crew_tweaks'
 import {playerName} from '@/settings/player_name'
@@ -55,7 +56,7 @@ const router = useRouter()
 const openCrewDatabase = inject(CREW_DATABASE, null) // connects to the crews' database, to create a crew
 const crewKey = ref<number>(1) // the crew size pressed on the card
 const creating = ref(false) // whether a crew is being created
-const createError = ref('') // why the last crew couldn't be created
+const createFailed = ref(false) // whether the last crew couldn't be created, as the crews couldn't be reached
 let gone = false // whether the screen has gone, so a crew created meanwhile doesn't take the player away
 // Why the player is back from a crew's address, such as a join turned down, for the Join panel to show
 const crewMessage = takeCrewMessage()
@@ -75,6 +76,11 @@ const depthLimit = computed(() => resolveBalance(crewSize.value).depthLimit)
 /** The chosen map's seabed */
 const map = computed(() => catalogMap(chosenMap.value))
 
+/** What the chart's button is read out as: changing the map, and the one chosen */
+const mapLabel = computed(() => translate('home.changeMap', {
+  map: map.value.name,
+}))
+
 /** Where the start button goes: the chosen map's mission, keeping a bigger crew if one was asked for */
 const playTarget = computed(() => ({
   name: 'play',
@@ -90,19 +96,20 @@ const playTarget = computed(() => ({
 
 /**
  * Why the player is back from a crew's address, read once from the page's history entry and taken off it, so going
- * back to the home screen or reloading it doesn't say it again; empty when they aren't back from a crew.
+ * back to the home screen or reloading it doesn't say it again; null when they aren't back from a crew, or when the
+ * entry holds something else, such as the words an older version of the game left there.
  */
-function takeCrewMessage(): string {
+function takeCrewMessage(): CrewMessage | null {
   const state: unknown = window.history.state
   if (state === null || typeof state !== 'object' || !('crewMessage' in state)) {
-    return ''
+    return null
   }
   const {
     crewMessage: message,
     ...rest
   } = state as Record<string, unknown>
   window.history.replaceState(rest, '')
-  return typeof message === 'string' ? message : ''
+  return isCrewMessage(message) ? message : null
 }
 
 /**
@@ -114,7 +121,7 @@ async function createCrew(): Promise<void> {
     return
   }
   creating.value = true
-  createError.value = ''
+  createFailed.value = false
   try {
     if (openCrewDatabase === null) {
       throw new Error('No crews\' database was provided')
@@ -140,7 +147,7 @@ async function createCrew(): Promise<void> {
       },
     })
   } catch {
-    createError.value = CREW_UNREACHABLE
+    createFailed.value = true
   } finally {
     creating.value = false
   }
@@ -197,14 +204,14 @@ function pickMap(id: MapId): void {
             ref="mapButton"
             type="button"
             class="home-map"
-            :aria-label="`Change map: ${map.name}`"
+            :aria-label="mapLabel"
             aria-haspopup="dialog"
             @click="selectorOpen = true"
           >
             <PaperChart :map="map" :depth-limit="depthLimit" class="home-chart" aria-hidden="true" />
           </button>
           <div class="home-crew-row">
-            <div class="home-crew" role="group" aria-label="Crew size">
+            <div class="home-crew" role="group" :aria-label="translate('home.crewSize')">
               <!-- Three sailors in their caps and striped collars, cut into the plate as its letters would be -->
               <span v-worn="'home-crew'" class="label-plate home-crew-plate" aria-hidden="true">
                 <svg class="home-crew-sailors" viewBox="0 0 40 20">
@@ -241,7 +248,7 @@ function pickMap(id: MapId): void {
               type="button"
               class="home-tweak"
               :class="{'is-unseen': crewKey === 1}"
-              aria-label="Tweak"
+              :aria-label="translate('tweak.title')"
               aria-haspopup="dialog"
               @click="tweakOpen = true"
             >
@@ -261,13 +268,13 @@ function pickMap(id: MapId): void {
               </svg>
             </button>
           </div>
-          <RouterLink v-if="crewKey === 1" v-worn="'home-start'" class="home-start" :to="playTarget">Start mission</RouterLink>
-          <button v-else v-worn="'home-start'" type="button" class="home-start" :disabled="creating" @click="createCrew">Create crew</button>
-          <p v-if="createError !== ''" class="home-create-error" role="alert">{{ createError }}</p>
+          <RouterLink v-if="crewKey === 1" v-worn="'home-start'" class="home-start" :to="playTarget">{{ translate('home.startMission') }}</RouterLink>
+          <button v-else v-worn="'home-start'" type="button" class="home-start" :disabled="creating" @click="createCrew">{{ translate('home.createCrew') }}</button>
+          <p v-if="createFailed" class="home-create-error" role="alert">{{ translate('crewMessage.unreachable') }}</p>
         </div>
         <JoinPanel :message="crewMessage" />
       </div>
-      <button ref="settingsButton" type="button" class="home-settings photo-button" @click="settingsOpen = true">Settings</button>
+      <button ref="settingsButton" type="button" class="home-settings photo-button" @click="settingsOpen = true">{{ translate('home.settings') }}</button>
     </main>
     <SettingsDialog v-if="settingsOpen" @close="closeSettings" />
     <TweakDialog v-if="tweakOpen" @close="closeTweaks" />

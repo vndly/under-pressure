@@ -39,7 +39,7 @@ export const KESTREL_TRENCH: MapLayout = {
   ],
   zones: [
     {
-      label: 'Methane seeps',
+      label: 'methaneSeeps',
       resource: 'methane',
       column: 4,
       row: 7,
@@ -47,7 +47,7 @@ export const KESTREL_TRENCH: MapLayout = {
       rows: 3,
     },
     {
-      label: 'Cobalt basin',
+      label: 'cobaltBasin',
       resource: 'cobalt',
       column: 18,
       row: 14,
@@ -55,7 +55,7 @@ export const KESTREL_TRENCH: MapLayout = {
       rows: 3,
     },
     {
-      label: 'Nickel ridge',
+      label: 'nickelRidge',
       resource: 'nickel',
       column: 28,
       row: 11,
@@ -63,7 +63,7 @@ export const KESTREL_TRENCH: MapLayout = {
       rows: 4,
     },
     {
-      label: 'Gold vents',
+      label: 'goldVents',
       resource: 'gold',
       column: 47,
       row: 17,
@@ -71,7 +71,7 @@ export const KESTREL_TRENCH: MapLayout = {
       rows: 4,
     },
     {
-      label: 'Platinum pit',
+      label: 'platinumPit',
       resource: 'platinum',
       column: 56,
       row: 19,
@@ -79,7 +79,7 @@ export const KESTREL_TRENCH: MapLayout = {
       rows: 3,
     },
     {
-      label: 'Methane plateau',
+      label: 'methanePlateau',
       resource: 'methane',
       column: 64,
       row: 9,

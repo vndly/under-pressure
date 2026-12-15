@@ -6,6 +6,7 @@ import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue'
 import {estimateLoaded, followEstimate, type GaugeMotion} from '@/components/hud/loading_gauge'
 import {vWorn} from '@/components/rooms/part_paint'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
+import {translate} from '@/language/translate'
 
 const BLOCKS = 20 // the blocks across the bar
 const LONGEST_FRAME = 0.1 // seconds: a longer gap between frames moves the bar only this far
@@ -95,7 +96,7 @@ onBeforeUnmount(() => {
           v-worn:glass="'loading-screen-scope'"
           class="loading-screen-scope"
           role="progressbar"
-          aria-label="Rooms ready"
+          :aria-label="translate('loading.roomsReady')"
           aria-valuemin="0"
           :aria-valuemax="ROOMS_BOW_TO_STERN.length"
           :aria-valuenow="ready.length"
@@ -109,7 +110,7 @@ onBeforeUnmount(() => {
             }"
           ></span>
         </div>
-        <p id="loading-screen-title" class="photo-card-status">Getting the boat ready</p>
+        <p id="loading-screen-title" class="photo-card-status">{{ translate('loading.title') }}</p>
       </div>
     </div>
   </div>

@@ -6,6 +6,7 @@ import {SOUND_BOARD} from '@/audio/sound_board_key'
 import WirePuzzle from '@/components/controls/wire_puzzle.vue'
 import {useDrawingWear} from '@/components/rooms/part_paint'
 import type * as PartPaint from '@/components/rooms/part_paint'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 // The puzzle's wear is painted as usual, while the tests read the name it is kept under
 vi.mock('@/components/rooms/part_paint', async (importOriginal) => {
@@ -177,6 +178,27 @@ function isConnected(wrapper: ReturnType<typeof mountPuzzle>, color: string): bo
 describe('WirePuzzle', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it('should name its wires and terminals in Spanish, a wire read out as connected once in its terminal', async () => {
+    setLanguage('es')
+    const wrapper = mountPuzzle()
+    const wireEnd = wireEnds(wrapper)[0]
+    if (!wireEnd) {
+      throw new Error('No wires')
+    }
+    const colorWord = (wireEnd.attributes('aria-label') ?? '').replace('Cable ', '')
+    const terminal = terminals(wrapper).find((candidate) => candidate.attributes('aria-label') === `Borne ${colorWord}`)
+    if (!terminal) {
+      throw new Error(`No terminal for ${colorWord}`)
+    }
+
+    expect(wireEnds(wrapper).map((button) => button.attributes('aria-label'))).toEqual(wireEnds(wrapper).map(() => expect.stringMatching(/^Cable [a-z]+$/)))
+    await wireEnd.trigger('click')
+    await terminal.trigger('click')
+
+    expect(wireEnd.attributes('aria-label')).toBe(`Cable ${colorWord}, conectado`)
   })
 
   it('should show as many wires and terminals as asked, in distinct colours, the same on both sides', () => {

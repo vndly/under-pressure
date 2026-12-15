@@ -32,20 +32,37 @@ export interface CrewMatch {
   seats: Record<string, CrewSeat> // every seat taken, by user id
 }
 
+/** Why a join is turned down: no crew has the code, the crew is full, or it has set off without the player */
+export type JoinRefusal = 'missing' | 'full' | 'started'
+
 /** What a join came to: a seat, or the reason there is none */
 export type JoinResult = {joined: true,
   member: number} | {joined: false,
-    reason: string}
+    reason: JoinRefusal}
 
-/** The reasons a join is turned down, as the player reads them */
-export const JOIN_REFUSALS = {
-  missing: 'No crew with that code',
-  full: 'That crew is full',
-  started: 'That crew has already set off',
-} as const
+/**
+ * Why the player can't go on with a crew, which the screens put in words: a join turned down, the crews' database out
+ * of reach, or the host closing the crew before it set off
+ */
+export type CrewMessage = JoinRefusal | 'unreachable' | 'closed'
 
-/** What the player reads when the crews' database can't be reached */
-export const CREW_UNREACHABLE = 'Could not reach the crews. Try again.'
+/** Every reason the player can't go on with a crew */
+export const CREW_MESSAGES: readonly CrewMessage[] = [
+  'missing',
+  'full',
+  'started',
+  'unreachable',
+  'closed',
+]
+
+/**
+ * Tells whether a value is one of the reasons the player can't go on with a crew, such as one read back from the
+ * page's history, which an older version of the game may have left there in words.
+ * @param value The value to check.
+ */
+export function isCrewMessage(value: unknown): value is CrewMessage {
+  return CREW_MESSAGES.some((message) => message === value)
+}
 
 const CODE_TRIES = 5 // how many codes to try before giving up on finding a free one
 const DISCONNECT_ANSWER_MS = 5000 // how long to wait for the database to answer a disconnect write being set up
@@ -142,7 +159,7 @@ export class CrewLobby {
   async join(code: string, name: string): Promise<JoinResult> {
     const match = CrewLobby.parseMatch(code, await this.database.get(this.path(code)))
     if (match === null) {
-      return CrewLobby.refused(JOIN_REFUSALS.missing)
+      return CrewLobby.refused('missing')
     }
     const held = match.seats[this.uid]
     if (held !== undefined) {
@@ -156,14 +173,14 @@ export class CrewLobby {
       }
     }
     if (match.status !== 'lobby') {
-      return CrewLobby.refused(JOIN_REFUSALS.started)
+      return CrewLobby.refused('started')
     }
 
-    let outcome: JoinResult = CrewLobby.refused(JOIN_REFUSALS.missing)
+    let outcome: JoinResult = CrewLobby.refused('missing')
     const result = await this.database.transaction(this.path(code, 'seats'), (current) => {
       // Firebase may first run this on a value it hasn't read yet; handing it back unchanged lets the server answer
       if (current === null) {
-        outcome = CrewLobby.refused(JOIN_REFUSALS.missing)
+        outcome = CrewLobby.refused('missing')
         return null
       }
       // Seats outside the crew don't count as taken, and the write below drops them
@@ -177,7 +194,7 @@ export class CrewLobby {
         return undefined
       }
       if (Object.keys(seats).length >= match.crewSize) {
-        outcome = CrewLobby.refused(JOIN_REFUSALS.full)
+        outcome = CrewLobby.refused('full')
         return undefined
       }
       const taken = new Set(Object.values(seats).map((seat) => seat.member))
@@ -427,14 +444,14 @@ export class CrewLobby {
         return
       }
     }
-    throw new Error(CREW_UNREACHABLE)
+    throw new Error('Could not reach the crews. Try again.')
   }
 
   /**
    * A turned-down join.
-   * @param reason Why, as the player reads it.
+   * @param reason Why.
    */
-  private static refused(reason: string): JoinResult {
+  private static refused(reason: JoinRefusal): JoinResult {
     return {
       joined: false,
       reason: reason,

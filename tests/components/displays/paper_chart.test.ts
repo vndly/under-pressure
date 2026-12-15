@@ -7,6 +7,7 @@ import {catalogMap} from '@/game/map_catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
 import type {Point} from '@/game/mission_map'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 /** A call made on the drawing context */
 interface CanvasCall {
@@ -132,6 +133,41 @@ describe('PaperChart', () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it('should print the zones, the depth limit, the start and the dock in Spanish, the map\'s name left in English', () => {
+    setLanguage('es')
+    const calls = enableDrawing()
+    const mission = reactiveMission()
+    const canvas = mountChart(mission).get('canvas')
+
+    drawFrame(calls)
+
+    expect(lettering(calls)).toEqual(expect.arrayContaining([
+      'Fuentes de metano',
+      'Fumarolas de oro',
+      `Límite de profundidad ${mission.balance.depthLimit} m`,
+      'Salida',
+      'Muelle',
+      'KESTREL TRENCH',
+    ]))
+    expect(lettering(calls)).not.toContain('Methane seeps')
+    expect(canvas.attributes('aria-label')).toBe('Carta de Kestrel trench, con tu marca')
+  })
+
+  it('should print the dock and the start in French', () => {
+    setLanguage('fr')
+    const calls = enableDrawing()
+    mountChart(reactiveMission())
+
+    drawFrame(calls)
+
+    expect(lettering(calls)).toEqual(expect.arrayContaining([
+      'Quai',
+      'Départ',
+      'Suintements de méthane',
+    ]))
   })
 
   it('should be an image named after the map, shaped like it with its paper margin, that the keyboard reaches', () => {

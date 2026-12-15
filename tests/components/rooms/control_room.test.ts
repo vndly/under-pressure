@@ -11,6 +11,7 @@ import type {Balance} from '@/game/balance'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, LANGUAGES, setLanguage} from '@/language/language'
 
 /**
  * A reactive crew of two's mission as crew member 0's computer sees it, both standing in a room.
@@ -175,6 +176,26 @@ function dialScale(wrapper: ReturnType<typeof mountRoom>, label: string): {
     max: Number(dial.attributes('aria-valuemax')),
     unit: (dial.attributes('aria-valuetext') ?? '').split(' ').slice(1).join(' '),
   }
+}
+
+/**
+ * Every control's name in a mounted room, as assistive technology reads it.
+ * @param wrapper The mounted room.
+ */
+function controlNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('button, [role="button"], [role="switch"], [role="slider"]').map((control) => control.attributes('aria-label') ?? '')
+}
+
+/**
+ * Sets a fire, two leaks and standing water in a room, so its damage plates' buttons show beside its own controls.
+ * @param mission The mission.
+ * @param room The room.
+ */
+function damageRoom(mission: Mission, room: RoomId): void {
+  mission.fireWatch.ignite(room)
+  mission.hull.openLeak(room)
+  mission.hull.openLeak(room)
+  mission.hull.water[room] = 25
 }
 
 describe('ControlRoom', () => {
@@ -614,6 +635,33 @@ describe('ControlRoom', () => {
       expect(wrapper.get('.control-auto').find('.crew-pin').exists()).toBe(true)
       expect(wrapper.get('.control-range').find('.crew-pin').exists()).toBe(true)
       expect(wrapper.get('[role="slider"][aria-label="Range"]').attributes('aria-valuenow')).toBe('200')
+    })
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it('should read out the alarm lamps in French', () => {
+      setLanguage('fr')
+      const wrapper = mountRoom(reactiveMission())
+
+      const lamps = wrapper.get('section[aria-label="Alarmes"] ul[aria-label="Alarmes"]').findAll('[role="img"]')
+      expect(lamps.map((lamp) => lamp.attributes('aria-label'))[0]).toBe('Feu, sans alarme')
+    })
+
+    it.each(LANGUAGES)('should give every control a name no other control in the room shares, in %s', async (language) => {
+      setLanguage(language)
+      const mission = reactiveMission()
+      damageRoom(mission, 'control')
+      const wrapper = mountRoom(mission)
+      await wrapper.vm.$nextTick()
+
+      const names = controlNames(wrapper)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => name.trim() === '')).toEqual([])
+      expect(new Set(names).size).toBe(names.length)
     })
   })
 })

@@ -1,6 +1,7 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {mount} from '@vue/test-utils'
 import AnalogDial from '@/components/controls/analog_dial.vue'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 /**
  * Mounts a dial from 0 to 100 at a reading, with any other props given
@@ -31,6 +32,20 @@ function needleAngle(wrapper: ReturnType<typeof mountDial>): number {
 }
 
 describe('AnalogDial', () => {
+  afterEach(() => {
+    setLanguage(DEFAULT_LANGUAGE)
+  })
+
+  it('should read out its reading with a decimal comma in Spanish, rounded to one decimal', () => {
+    setLanguage('es')
+    const wrapper = mountDial({
+      value: 42.46,
+      unit: 'bar',
+    })
+
+    expect(wrapper.get('[role="meter"]').attributes('aria-valuetext')).toBe('42,5 bar')
+  })
+
   it('should describe itself to assistive technology as a meter with its range and reading', () => {
     const wrapper = mountDial({
       value: 42,

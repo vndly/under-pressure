@@ -7,6 +7,7 @@ import {SOUND_BOARD} from '@/audio/sound_board_key'
 import {useSteppedTurning} from '@/components/controls/stepped_turning'
 import {useDrawingWear, vWorn} from '@/components/rooms/part_paint'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
+import {formatNumber} from '@/language/translate'
 
 const props = defineProps<{
   modelValue: number // the stop the pointer is on
@@ -52,6 +53,12 @@ const index = computed(() => {
     }
   })
   return nearest
+})
+
+/** The stop the knob is on with its unit, for assistive technology, written as the language writes numbers */
+const valueText = computed(() => {
+  const stop = props.stops[index.value]
+  return stop === undefined ? undefined : `${formatNumber(stop)} ${props.unit}`
 })
 
 /**
@@ -141,7 +148,7 @@ const {
     :aria-valuenow="stops[index]"
     :aria-valuemin="stops[0]"
     :aria-valuemax="stops[stops.length - 1]"
-    :aria-valuetext="`${stops[index]} ${unit}`"
+    :aria-valuetext="valueText"
     tabindex="0"
     @keydown="onKeydown"
     @wheel="onWheel"

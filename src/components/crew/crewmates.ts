@@ -7,6 +7,7 @@ import {CREW_NAMES} from '@/components/crew/crew_names_key'
 import type {RoomId} from '@/game/catalog'
 import type {ControlId} from '@/game/crew_input'
 import type {HeldAction, Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 /** A crewmate as a name plate shows them */
 export interface Crewmate {
@@ -49,7 +50,9 @@ export function useCrewmates(mission: () => Mission) {
     }
     return {
       member: member,
-      name: names.value[member] ?? `Crew ${member + 1}`,
+      name: names.value[member] ?? translate('crew.fallbackName', {
+        number: member + 1,
+      }),
     }
   }
 

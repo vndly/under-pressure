@@ -2,7 +2,7 @@ import {describe, it, expect, vi, afterEach, beforeEach} from 'vitest'
 import {STANDARD_TWEAKS} from '@/game/mission_tweaks'
 import {isCrewCode} from '@/net/crew_codes'
 import type {CrewDatabase} from '@/net/crew_database'
-import {CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
+import {CrewLobby, isCrewMessage, type CrewMatch} from '@/net/crew_lobby'
 import {MemoryDatabase} from '@/net/memory_database'
 
 /** A shared database and a lobby per player, by user id */
@@ -176,7 +176,7 @@ describe('CrewLobby', () => {
       })
       expect(results).toContainEqual({
         joined: false,
-        reason: JOIN_REFUSALS.full,
+        reason: 'full',
       })
       expect(Object.keys((await read(group, code))?.seats ?? {})).toHaveLength(3)
     })
@@ -212,7 +212,7 @@ describe('CrewLobby', () => {
 
       expect(await group.lobby('dee').join(code, 'Dee')).toEqual({
         joined: false,
-        reason: 'That crew is full',
+        reason: 'full',
       })
     })
 
@@ -240,7 +240,7 @@ describe('CrewLobby', () => {
     it('should turn away a code no crew has', async () => {
       expect(await players().lobby('ben').join('XXXX', 'Ben')).toEqual({
         joined: false,
-        reason: 'No crew with that code',
+        reason: 'missing',
       })
     })
 
@@ -342,7 +342,7 @@ describe('CrewLobby', () => {
 
       expect(await group.lobby('cy').join(code, 'Cy')).toEqual({
         joined: false,
-        reason: 'That crew has already set off',
+        reason: 'started',
       })
       expect(await group.lobby('ben').join(code, 'Ben')).toEqual({
         joined: true,
@@ -797,6 +797,33 @@ describe('CrewLobby', () => {
         'ana',
         'bea',
       ])
+    })
+  })
+
+  describe('isCrewMessage', () => {
+    it('should take every reason a player can\'t go on with a crew', () => {
+      for (const message of [
+        'missing',
+        'full',
+        'started',
+        'unreachable',
+        'closed',
+      ]) {
+        expect(isCrewMessage(message)).toBe(true)
+      }
+    })
+
+    it('should refuse anything else, such as the words an older version of the game left in the history', () => {
+      for (const value of [
+        'That crew is full',
+        '',
+        null,
+        undefined,
+        3,
+        {},
+      ]) {
+        expect(isCrewMessage(value)).toBe(false)
+      }
     })
   })
 })

@@ -2,6 +2,10 @@
  * The seabed a mission takes place on, parsed from a hand-drawn character grid.
  */
 import type {ResourceKind} from '@/game/catalog'
+import type {MessageKey} from '@/language/translate'
+
+/** What the chart calls a charted area: the name of its line in the dictionaries, after `zone.` */
+export type ZoneLabel = {[Key in MessageKey]: Key extends `zone.${infer Label}` ? Label : never}[MessageKey]
 
 /** A hand-drawn map: one character per cell, rows from the surface down */
 export interface MapLayout {
@@ -14,7 +18,7 @@ export interface MapLayout {
 
 /** A charted resource area, in cells */
 export interface ZoneLayout {
-  label: string // what the chart calls the area
+  label: ZoneLabel // what the chart calls the area, by its line in the dictionaries
   resource: ResourceKind // what is found there
   column: number // left edge
   row: number // top edge
@@ -32,7 +36,7 @@ export interface Area {
 
 /** A charted resource area, in metres */
 export interface Zone extends Area {
-  label: string // what the chart calls the area
+  label: ZoneLabel // what the chart calls the area, by its line in the dictionaries
   resource: ResourceKind // what is found there
 }
 

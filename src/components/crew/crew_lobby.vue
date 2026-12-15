@@ -12,6 +12,7 @@ import PaperChart from '@/components/displays/paper_chart.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import {resolveBalance} from '@/game/balance'
 import {catalogMap, DEFAULT_MAP, isMapId} from '@/game/map_catalog'
+import {translate, type MessageKey} from '@/language/translate'
 import type {CrewMatch} from '@/net/crew_lobby'
 
 /** What a seat's lamp shows */
@@ -34,24 +35,24 @@ const emit = defineEmits<{
   leave: [] // the player leaves the crew
 }>()
 
-// The lamp each seat's state lights
+// The lamp each seat's state lights, and what assistive technology reads of it
 const LAMPS: Record<SeatState, {state: 'off' | 'on' | 'blink',
   color: 'amber' | 'green',
-  reading: string}> = {
+  reading: MessageKey}> = {
   empty: {
     state: 'off',
     color: 'amber',
-    reading: 'empty',
+    reading: 'lobby.lamp.empty',
   },
   loading: {
     state: 'blink',
     color: 'amber',
-    reading: 'getting the boat ready',
+    reading: 'lobby.lamp.loading',
   },
   ready: {
     state: 'on',
     color: 'green',
-    reading: 'ready',
+    reading: 'lobby.lamp.ready',
   },
 }
 
@@ -102,7 +103,7 @@ const seats = computed<SeatRow[]>(() => {
     if (seat === undefined) {
       return {
         member: member,
-        name: 'Empty seat',
+        name: translate('lobby.emptySeat'),
         state: 'empty',
       }
     }
@@ -112,11 +113,25 @@ const seats = computed<SeatRow[]>(() => {
     ] = seat
     return {
       member: member,
-      name: uid === props.uid ? `${held.name} (you)` : held.name,
+      name: uid === props.uid
+        ? translate('lobby.you', {
+          name: held.name,
+        })
+        : held.name,
       state: held.ready ? 'ready' : 'loading',
     }
   })
 })
+
+/** What the lobby is read out as: the crew, by its code */
+const dialogLabel = computed(() => translate('lobby.dialog', {
+  code: props.code,
+}))
+
+/** What the code's button is read out as: copying the code */
+const copyLabel = computed(() => translate('lobby.copyCode', {
+  code: props.code,
+}))
 
 /** Whether the crew is setting off */
 const starting = computed(() => props.match !== null && props.match.status !== 'lobby')
@@ -125,15 +140,15 @@ const starting = computed(() => props.match !== null && props.match.status !== '
 const status = computed(() => {
   const match = props.match
   if (match === null) {
-    return copied.value ? 'Code copied' : 'Joining crew'
+    return translate(copied.value ? 'lobby.codeCopied' : 'lobby.joining')
   }
   if (starting.value) {
-    return 'Starting'
+    return translate('lobby.starting')
   }
   if (copied.value) {
-    return 'Code copied'
+    return translate('lobby.codeCopied')
   }
-  return Object.keys(match.seats).length < match.crewSize ? '' : 'All aboard, getting the boat ready'
+  return Object.keys(match.seats).length < match.crewSize ? '' : translate('lobby.allAboard')
 })
 
 /**
@@ -158,12 +173,12 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="crew-lobby photo-screen" role="dialog" aria-modal="true" :aria-label="`Crew ${code}`">
+  <div class="crew-lobby photo-screen" role="dialog" aria-modal="true" :aria-label="dialogLabel">
     <div class="crew-lobby-main photo-screen-main">
       <div class="crew-lobby-card photo-card" :class="{'is-joining': match === null}">
         <CrewSearchScope v-if="match === null" class="crew-lobby-search" />
         <PaperChart v-else :map="map" :depth-limit="depthLimit" class="crew-lobby-chart" aria-hidden="true" />
-        <button v-worn="'crew-lobby-code'" type="button" class="crew-lobby-code" :aria-label="`Copy code ${code}`" @click="copyCode">
+        <button v-worn="'crew-lobby-code'" type="button" class="crew-lobby-code" :aria-label="copyLabel" @click="copyCode">
           <span class="crew-lobby-code-value">{{ code }}</span>
         </button>
         <template v-if="match !== null">
@@ -173,7 +188,7 @@ onBeforeUnmount(() => {
                 :state="LAMPS[seat.state].state"
                 :color="LAMPS[seat.state].color"
                 :label="seat.name"
-                :reading="LAMPS[seat.state].reading"
+                :reading="translate(LAMPS[seat.state].reading)"
                 bare
               />
               <span v-worn class="label-plate crew-lobby-name" aria-hidden="true" :class="{'is-empty': seat.state === 'empty'}">{{ seat.name }}</span>
@@ -182,7 +197,7 @@ onBeforeUnmount(() => {
         </template>
         <p class="photo-card-status crew-lobby-status" :class="{'is-starting': starting}" role="status">{{ status }}</p>
       </div>
-      <button type="button" class="photo-button crew-lobby-leave" @click="emit('leave')">Leave</button>
+      <button type="button" class="photo-button crew-lobby-leave" @click="emit('leave')">{{ translate('lobby.leave') }}</button>
     </div>
   </div>
 </template>

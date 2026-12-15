@@ -9,8 +9,9 @@ import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
-import {BALLAST_ORDERS, NOTCH_NAMES, NOTCH_SPOKEN_NAMES, THRUST_NOTCHES} from '@/game/helm'
+import {BALLAST_ORDERS, THRUST_NOTCHES} from '@/game/helm'
 import type {Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -57,16 +58,16 @@ const hydraulicsLamp = computed(() => {
 })
 
 /** The thrust telegraph's orders, left to right across its top half: Full astern at 0 to Full ahead at 4 */
-const THRUST_ORDERS = THRUST_NOTCHES.map((notch) => NOTCH_NAMES[notch])
+const THRUST_ORDERS = THRUST_NOTCHES.map((notch) => translate(`helm.notch.${notch}`))
 
 /** The thrust telegraph's orders as assistive technology reads them */
-const THRUST_SPOKEN = THRUST_NOTCHES.map((notch) => NOTCH_SPOKEN_NAMES[notch])
+const THRUST_SPOKEN = THRUST_NOTCHES.map((notch) => translate(`helm.spoken.${notch}`))
 
 /** The ballast telegraph's orders, bottom to top down its right half: Full dive at 0 to Full rise at 4 */
-const BALLAST_NAMES = BALLAST_ORDERS.map((order) => NOTCH_NAMES[order])
+const BALLAST_NAMES = BALLAST_ORDERS.map((order) => translate(`helm.notch.${order}`))
 
 /** The ballast telegraph's orders as assistive technology reads them */
-const BALLAST_SPOKEN = BALLAST_ORDERS.map((order) => NOTCH_SPOKEN_NAMES[order])
+const BALLAST_SPOKEN = BALLAST_ORDERS.map((order) => translate(`helm.spoken.${order}`))
 
 /**
  * Sets the thrust telegraph to the order at a place among its orders.
@@ -95,7 +96,7 @@ function setBallast(position: number): void {
   <div class="room pilot-station">
     <RoomHazards :mission="mission" room="pilot" class="room-hazards-area" />
     <StationPanel
-      title="Helm"
+      :title="translate('pilot.helm')"
       class="pilot-helm"
       :dark="!mission.powered"
     >
@@ -103,7 +104,7 @@ function setBallast(position: number): void {
         <div class="pilot-telegraph crew-pin-host">
           <OrderTelegraph
             :model-value="THRUST_NOTCHES.indexOf(mission.helm.thrustNotch)"
-            label="Thrust"
+            :label="translate('pilot.thrust')"
             :orders="THRUST_ORDERS"
             :spoken-orders="THRUST_SPOKEN"
             layout="across"
@@ -114,7 +115,7 @@ function setBallast(position: number): void {
         <div class="pilot-telegraph crew-pin-host">
           <OrderTelegraph
             :model-value="BALLAST_ORDERS.indexOf(mission.helm.ballastOrder)"
-            label="Ballast"
+            :label="translate('pilot.ballast')"
             :orders="BALLAST_NAMES"
             :spoken-orders="BALLAST_SPOKEN"
             layout="down"
@@ -123,10 +124,10 @@ function setBallast(position: number): void {
           <CrewPin :crewmate="toucher('ballast')" />
         </div>
       </div>
-      <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" label="Hydraulics" />
+      <IndicatorLamp class="pilot-hydraulics-lamp" v-bind="hydraulicsLamp" :label="translate('pilot.hydraulics')" />
     </StationPanel>
     <StationPanel
-      title="Indicators"
+      :title="translate('pilot.indicators')"
       class="pilot-gauges-panel"
       :dark="!gaugesLive"
     >
@@ -135,7 +136,7 @@ function setBallast(position: number): void {
           :value="gaugesLive ? mission.body.speed : 0"
           :min="0"
           :max="8"
-          label="Speed"
+          :label="translate('pilot.speed')"
           unit="m/s"
           :divisions="4"
         />
@@ -143,7 +144,7 @@ function setBallast(position: number): void {
           :value="gaugesLive ? mission.body.depth : 0"
           :min="0"
           :max="600"
-          label="Depth"
+          :label="translate('pilot.depth')"
           unit="m"
           :danger-above="mission.balance.depthLimit"
           :divisions="6"
@@ -152,12 +153,12 @@ function setBallast(position: number): void {
           :value="gaugesLive ? mission.weights.ballast : 0"
           :min="0"
           :max="mission.balance.ballastCapacity"
-          label="Tanks"
+          :label="translate('pilot.tanks')"
           unit="t"
           :divisions="5"
         />
       </div>
-      <IndicatorLamp class="pilot-depth-lamp" :state="gaugesLive ? depthLamp : 'off'" color="red" label="Depth limit" />
+      <IndicatorLamp class="pilot-depth-lamp" :state="gaugesLive ? depthLamp : 'off'" color="red" :label="translate('pilot.depthLimit')" />
     </StationPanel>
   </div>
 </template>

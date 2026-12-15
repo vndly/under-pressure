@@ -7,21 +7,22 @@ import {useRouter} from 'vue-router'
 import CodeField from '@/components/crew/code_field.vue'
 import {vWorn} from '@/components/rooms/part_paint'
 import {DEFAULT_MAP, isMapId, MAP_LAYOUTS} from '@/game/map_catalog'
+import {translate} from '@/language/translate'
 import {CREW_CODE_LENGTH, isCrewCode} from '@/net/crew_codes'
 import type {Unsubscribe} from '@/net/crew_database'
 import {CREW_DATABASE} from '@/net/crew_database_key'
-import {CREW_UNREACHABLE, CrewLobby, JOIN_REFUSALS, type CrewMatch} from '@/net/crew_lobby'
+import {CrewLobby, type CrewMatch, type CrewMessage, type JoinRefusal} from '@/net/crew_lobby'
 
 const props = withDefaults(defineProps<{
-  message?: string // why the player is back on the home screen, such as a crew that turned them down
+  message?: CrewMessage | null // why the player is back on the home screen, such as a crew that turned them down
 }>(), {
-  message: '',
+  message: null,
 })
 
 const router = useRouter()
 const openCrewDatabase = inject(CREW_DATABASE, null) // connects to the crews' database
 const code = ref('') // the code typed in
-const error = ref(props.message) // why the last join didn't go through, or why the player is back
+const error = ref<CrewMessage | null>(props.message) // why the last join didn't go through, or why the player is back
 const checking = ref(false) // whether a typed code is being looked up
 const openCrews = shallowRef<CrewMatch[]>([]) // the crews still gathering, newest first
 let connecting: Promise<CrewLobby> | null = null // the connection to the crews' database, once asked for
@@ -56,17 +57,17 @@ function connect(): Promise<CrewLobby> {
  * @param match The crew, or null when there is none.
  * @param uid This browser's user id.
  */
-function refusal(match: CrewMatch | null, uid: string): string | null {
+function refusal(match: CrewMatch | null, uid: string): JoinRefusal | null {
   if (match === null) {
-    return JOIN_REFUSALS.missing
+    return 'missing'
   }
   if (match.seats[uid] !== undefined) {
     return null
   }
   if (match.status !== 'lobby') {
-    return JOIN_REFUSALS.started
+    return 'started'
   }
-  return Object.keys(match.seats).length >= match.crewSize ? JOIN_REFUSALS.full : null
+  return Object.keys(match.seats).length >= match.crewSize ? 'full' : null
 }
 
 /** Whether the code typed is as long as a code, so Join can look it up */
@@ -81,7 +82,7 @@ async function joinByCode(): Promise<void> {
   }
   const typed = code.value
   if (!isCrewCode(typed)) {
-    error.value = JOIN_REFUSALS.missing
+    error.value = 'missing'
     return
   }
   checking.value = true
@@ -96,11 +97,11 @@ async function joinByCode(): Promise<void> {
       error.value = reason
       return
     }
-    error.value = ''
+    error.value = null
     await joinCrew(typed)
   } catch {
     if (code.value === typed) {
-      error.value = CREW_UNREACHABLE
+      error.value = 'unreachable'
     }
   } finally {
     checking.value = false
@@ -129,7 +130,30 @@ async function joinCrew(crewCode: string): Promise<void> {
  * @param match The crew.
  */
 function crewName(match: CrewMatch): string {
-  return `${match.hostName}’s crew`
+  return translate('join.crewName', {
+    host: match.hostName,
+  })
+}
+
+/**
+ * What the Join on a crew's row is read out as.
+ * @param match The crew.
+ */
+function joinLabel(match: CrewMatch): string {
+  return translate('join.joinCrew', {
+    host: match.hostName,
+  })
+}
+
+/**
+ * How many of a crew's seats are taken, as assistive technology reads its lamps.
+ * @param match The crew.
+ */
+function seatsTaken(match: CrewMatch): string {
+  return translate('join.seatsTaken', {
+    taken: Object.keys(match.seats).length,
+    seats: match.crewSize,
+  })
 }
 
 /**
@@ -144,7 +168,7 @@ function mapName(match: CrewMatch): string {
  * Forgets why the last join didn't go through once the code changes, and joins once its last character is typed.
  */
 function onCodeChanged(): void {
-  error.value = ''
+  error.value = null
   void joinByCode()
 }
 
@@ -161,19 +185,19 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="join-panel" aria-labelledby="join-panel-title">
-    <h2 id="join-panel-title" class="join-panel-title">Join a crew</h2>
+    <h2 id="join-panel-title" class="join-panel-title">{{ translate('join.title') }}</h2>
     <form class="join-panel-code" novalidate @submit.prevent="joinByCode">
-      <CodeField v-model="code" label="Crew code" @update:model-value="onCodeChanged" />
-      <button v-worn type="submit" class="join-panel-join" :disabled="checking || !whole">Join</button>
-      <p v-if="error !== ''" class="join-panel-error" role="alert">{{ error }}</p>
+      <CodeField v-model="code" :label="translate('join.code')" @update:model-value="onCodeChanged" />
+      <button v-worn type="submit" class="join-panel-join" :disabled="checking || !whole">{{ translate('join.join') }}</button>
+      <p v-if="error !== null" class="join-panel-error" role="alert">{{ translate(`crewMessage.${error}`) }}</p>
     </form>
-    <ul v-if="openCrews.length > 0" class="join-panel-crews" aria-label="Open crews">
+    <ul v-if="openCrews.length > 0" class="join-panel-crews" :aria-label="translate('join.openCrews')">
       <li v-for="match in openCrews" :key="match.code" class="join-panel-crew">
         <span class="join-panel-crew-names">
           <span class="join-panel-crew-name">{{ crewName(match) }}</span>
           <span class="join-panel-crew-map">{{ mapName(match) }}</span>
         </span>
-        <span class="join-panel-pips" role="img" :aria-label="`${Object.keys(match.seats).length} of ${match.crewSize} seats taken`">
+        <span class="join-panel-pips" role="img" :aria-label="seatsTaken(match)">
           <span
             v-for="seat in match.crewSize"
             :key="seat"
@@ -181,7 +205,7 @@ onBeforeUnmount(() => {
             :class="{'is-taken': seat <= Object.keys(match.seats).length}"
           />
         </span>
-        <button v-worn type="button" class="join-panel-join" :aria-label="`Join ${crewName(match)}`" @click="joinCrew(match.code)">Join</button>
+        <button v-worn type="button" class="join-panel-join" :aria-label="joinLabel(match)" @click="joinCrew(match.code)">{{ translate('join.join') }}</button>
       </li>
     </ul>
   </section>

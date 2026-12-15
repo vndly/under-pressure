@@ -1,12 +1,13 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {reactive} from 'vue'
-import {mount} from '@vue/test-utils'
+import {mount, type VueWrapper} from '@vue/test-utils'
 import HoldButton from '@/components/controls/hold_button.vue'
 import IndicatorLamp from '@/components/controls/indicator_lamp.vue'
 import DamageControl from '@/components/rooms/damage_control.vue'
 import {ROOMS_BOW_TO_STERN, type RoomId} from '@/game/catalog'
 import {KESTREL_TRENCH} from '@/game/kestrel_trench_layout'
 import {Mission} from '@/game/mission'
+import {DEFAULT_LANGUAGE, LANGUAGES, setLanguage} from '@/language/language'
 
 /**
  * A reactive mission on the Kestrel trench, as the game screen makes it, so the room follows its changes.
@@ -79,6 +80,26 @@ function boardLamps(wrapper: ReturnType<typeof mountRoom>, roomName: string): st
     throw new Error(`No board entry for ${roomName}`)
   }
   return entry.findAll('[role="img"]').map((lamp) => lamp.attributes('aria-label') ?? '')
+}
+
+/**
+ * Every control's name in a mounted room, as assistive technology reads it.
+ * @param wrapper The mounted room.
+ */
+function controlNames(wrapper: VueWrapper): string[] {
+  return wrapper.findAll('button, [role="button"], [role="switch"], [role="slider"]').map((control) => control.attributes('aria-label') ?? '')
+}
+
+/**
+ * Sets a fire, two leaks and standing water in a room, so its damage plates' buttons show beside its own controls.
+ * @param mission The mission.
+ * @param room The room.
+ */
+function damageRoom(mission: Mission, room: RoomId): void {
+  mission.fireWatch.ignite(room)
+  mission.hull.openLeak(room)
+  mission.hull.openLeak(room)
+  mission.hull.water[room] = 25
 }
 
 describe('DamageControl', () => {
@@ -312,5 +333,31 @@ describe('DamageControl', () => {
       'Flood, off',
     ])
     expect(wrapper.get('section[aria-label="Damage board"]').classes()).toContain('is-dark')
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it('should name the board\'s rooms from the shared room names in French', () => {
+      setLanguage('fr')
+      const wrapper = mountRoom(reactiveMission())
+
+      expect(wrapper.findAll('.damage-board-name').map((plate) => plate.text())).toContain('Salle machines')
+    })
+
+    it.each(LANGUAGES)('should give every control a name no other control in the room shares, in %s', async (language) => {
+      setLanguage(language)
+      const mission = reactiveMission()
+      damageRoom(mission, 'damage')
+      const wrapper = mountRoom(mission)
+      await wrapper.vm.$nextTick()
+
+      const names = controlNames(wrapper)
+      expect(names.length).toBeGreaterThan(0)
+      expect(names.filter((name) => name.trim() === '')).toEqual([])
+      expect(new Set(names).size).toBe(names.length)
+    })
   })
 })

@@ -6,6 +6,7 @@ import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
 import type {HeldAction, Mission} from '@/game/mission'
+import {translate} from '@/language/translate'
 
 const props = defineProps<{
   mission: Mission // the mission aboard
@@ -27,7 +28,7 @@ const HYDRAULICS: HeldAction = {
   <div class="room maintenance-room">
     <RoomHazards :mission="mission" room="maintenance" class="room-hazards-area" />
     <StationPanel
-      title="Oxygen generator"
+      :title="translate('maintenance.oxygenGenerator')"
       class="maintenance-oxygen"
       :dark="!mission.powered"
     >
@@ -36,13 +37,13 @@ const HYDRAULICS: HeldAction = {
           :value="mission.powered ? mission.oxygen.level : 0"
           :min="0"
           :max="mission.balance.oxygenCapacity"
-          label="Oxygen"
+          :label="translate('maintenance.oxygen')"
           unit="m³"
           :danger-below="mission.balance.oxygenWarning"
         />
         <div class="maintenance-button">
           <HoldButton
-            label="Make oxygen"
+            :label="translate('maintenance.makeOxygen')"
             bare
             :disabled="mission.blocker(OXYGEN) !== null"
             :lit="mission.isHolding(OXYGEN)"
@@ -54,7 +55,7 @@ const HYDRAULICS: HeldAction = {
       </div>
     </StationPanel>
     <StationPanel
-      title="Hydraulic pump"
+      :title="translate('maintenance.hydraulicPump')"
       class="maintenance-hydraulics"
       :dark="!mission.powered"
     >
@@ -63,13 +64,13 @@ const HYDRAULICS: HeldAction = {
           :value="mission.powered ? mission.hydraulics.pressure : 0"
           :min="0"
           :max="mission.balance.hydraulicsCapacity"
-          label="Hydraulic pressure"
+          :label="translate('maintenance.hydraulicPressure')"
           unit="bar"
           :danger-below="mission.balance.hydraulicsSlowBelow"
         />
         <div class="maintenance-button">
           <HoldButton
-            label="Pump"
+            :label="translate('maintenance.pump')"
             bare
             :disabled="mission.blocker(HYDRAULICS) !== null"
             :lit="mission.isHolding(HYDRAULICS)"

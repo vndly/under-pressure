@@ -9,6 +9,7 @@ import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import WearPieces from '@/components/rooms/wear_pieces.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import {TOOLS, type ToolId} from '@/game/catalog'
+import {translate} from '@/language/translate'
 
 /** How a compartment's door hangs, in the drawing's units */
 interface Door {
@@ -98,7 +99,7 @@ function isOutOfReach(tool: ToolId): boolean {
  * @param tool The compartment's tool.
  */
 function pressLabel(tool: ToolId): string {
-  return isInHand(tool) ? `Put back the ${tool}` : `Take the ${tool}`
+  return isInHand(tool) ? translate(`cabinet.putBack.${tool}`) : translate(`cabinet.take.${tool}`)
 }
 
 /**

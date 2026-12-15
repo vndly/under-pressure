@@ -40,7 +40,7 @@ export const HARRIER_WARREN: MapLayout = {
   ],
   zones: [
     {
-      label: 'Methane flats',
+      label: 'methaneFlats',
       resource: 'methane',
       column: 3,
       row: 8,
@@ -48,7 +48,7 @@ export const HARRIER_WARREN: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Methane bank',
+      label: 'methaneBank',
       resource: 'methane',
       column: 62,
       row: 7,
@@ -56,7 +56,7 @@ export const HARRIER_WARREN: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Nickel ledges',
+      label: 'nickelLedges',
       resource: 'nickel',
       column: 25,
       row: 9,
@@ -64,7 +64,7 @@ export const HARRIER_WARREN: MapLayout = {
       rows: 3,
     },
     {
-      label: 'Cobalt floor',
+      label: 'cobaltFloor',
       resource: 'cobalt',
       column: 21,
       row: 15,
@@ -72,7 +72,7 @@ export const HARRIER_WARREN: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Gold sump',
+      label: 'goldSump',
       resource: 'gold',
       column: 31,
       row: 19,
@@ -80,7 +80,7 @@ export const HARRIER_WARREN: MapLayout = {
       rows: 2,
     },
     {
-      label: 'Platinum pocket',
+      label: 'platinumPocket',
       resource: 'platinum',
       column: 51,
       row: 20,

@@ -1,4 +1,4 @@
-import {describe, it, expect} from 'vitest'
+import {describe, it, expect, afterEach} from 'vitest'
 import {defineComponent, h} from 'vue'
 import {mount} from '@vue/test-utils'
 import ExtinguisherDrawing from '@/components/rooms/extinguisher_drawing.vue'
@@ -6,6 +6,7 @@ import PumpDrawing from '@/components/rooms/pump_drawing.vue'
 import ToolCabinet from '@/components/rooms/tool_cabinet.vue'
 import WelderDrawing from '@/components/rooms/welder_drawing.vue'
 import type {ToolId} from '@/game/catalog'
+import {DEFAULT_LANGUAGE, setLanguage} from '@/language/language'
 
 /**
  * Mounts a tool cabinet.
@@ -161,5 +162,22 @@ describe('ToolCabinet', () => {
     expect(new Set(first.defined).size).toBe(first.defined.length)
     expect([...new Set(first.used)].sort()).toEqual([...first.defined].sort())
     expect(second.defined.some((id) => first.defined.includes(id))).toBe(false)
+  })
+
+  describe('languages', () => {
+    afterEach(() => {
+      setLanguage(DEFAULT_LANGUAGE)
+    })
+
+    it('should name each compartment in French by what pressing it does, its tool named whole', () => {
+      setLanguage('fr')
+      const wrapper = mountCabinet(['welder'])
+
+      expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual([
+        'Prendre l’extincteur',
+        'Ranger la soudeuse',
+        'Prendre la pompe',
+      ])
+    })
   })
 })
