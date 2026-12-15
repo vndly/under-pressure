@@ -4,6 +4,8 @@
 
 ---
 
+- move engine room to last position
+- dive faster: add 5 steps
 - add sound for steam valve (squaking sound)
 - improve map selector to see the map bigger
 - translate the game to spanish and french
@@ -14,7 +16,7 @@
   - create labyrinth map
   - make terrain more realistic
 - can we tweak the parameters of the game to make it more fun for real multiplayer (even if that means to make it boring or too diffiult for solo players)
-- how to make the rooms more balanced so there is the same amount of work to do in each of them
+- how to make the rooms more balanced so there is the same amount of work to do in each of them. every player has to perform tasks and callout problems
 
 ---
 
