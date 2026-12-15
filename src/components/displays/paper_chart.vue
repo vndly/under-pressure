@@ -8,6 +8,7 @@
 import {computed, onMounted, ref} from 'vue'
 import {colorWithAlpha, prepareCanvas, tokenColor, useAnimationFrame} from '@/components/displays/canvas_support'
 import {COASTLINE_LEVEL, contourLines, type ContourLine} from '@/components/displays/chart_contours'
+import {CHART_MARGIN} from '@/components/displays/paper_chart_aspect'
 import type {MissionMap, Point} from '@/game/mission_map'
 
 const props = withDefaults(defineProps<{
@@ -31,7 +32,6 @@ interface Sheet {
   font: string // the lettering's font family
 }
 
-const MARGIN = 55 // metres of paper round the section, for the neat line and the depths
 const KEY_STEP = 25 // metres an arrow key moves the mark; a cell of the map
 const SHIFT_KEY_STEP = 100 // metres an arrow key moves the mark with Shift held
 const LETTERING = 13 // the lettering's pixel size, whatever the sheet's width, so no desktop window shrinks it
@@ -85,7 +85,7 @@ function noise(seed: number): number {
  * @param metres Metres across or down the map.
  */
 function onSheet(sheet: Sheet, metres: number): number {
-  return (MARGIN + metres) * sheet.scale
+  return (CHART_MARGIN + metres) * sheet.scale
 }
 
 /**
@@ -468,7 +468,7 @@ function draw(): void {
     ctx: ctx,
     width: sheetWidth,
     height: sheetHeight,
-    scale: sheetWidth / (map.width + MARGIN * 2),
+    scale: sheetWidth / (map.width + CHART_MARGIN * 2),
     font: getComputedStyle(canvas.value).getPropertyValue('--font-label'),
   }
 
@@ -499,13 +499,13 @@ function markAt(event: PointerEvent): void {
   }
   const box = canvas.value.getBoundingClientRect()
   const map = props.map
-  const scale = box.width / (map.width + MARGIN * 2)
+  const scale = box.width / (map.width + CHART_MARGIN * 2)
   if (scale <= 0) {
     return
   }
   emit('moveMark', {
-    x: (event.clientX - box.left) / scale - MARGIN,
-    y: (event.clientY - box.top) / scale - MARGIN,
+    x: (event.clientX - box.left) / scale - CHART_MARGIN,
+    y: (event.clientY - box.top) / scale - CHART_MARGIN,
   })
 }
 
@@ -620,7 +620,7 @@ useAnimationFrame(draw)
       role="img"
       :aria-label="still ? `Chart of ${map.name}` : `Chart of ${map.name}, with your mark`"
       :aria-keyshortcuts="still ? undefined : 'ArrowLeft ArrowRight ArrowUp ArrowDown'"
-      :style="{aspectRatio: `${map.width + MARGIN * 2} / ${map.height + MARGIN * 2}`}"
+      :style="{aspectRatio: `${map.width + CHART_MARGIN * 2} / ${map.height + CHART_MARGIN * 2}`}"
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"

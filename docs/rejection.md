@@ -491,6 +491,7 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-10
 - **Why cut:** passed over in the map selector review (https://claude.ai/artifact/MrWcgci63Rw5M8xDSzCxJc).
 - **Instead:** option F, the chart table: every map's chart at once over a dark shade, the chosen one ringed in brass; a click on a chart chooses it and closes the table.
+- **Brought back:** 2026-12-15, by the user: the stacked charts were too small, and they asked for arrows or swiping in a carousel; one chart at a time with arrows and lamps (without the "Choose this map" button) replaced the chart table (see the next entry).
 
 ### Smoke from a fire as mood only, or as a warning that leaves everything readable
 
@@ -617,6 +618,13 @@ Each entry: the idea, the date, why it was cut, and what was chosen instead. Gro
 - **Date:** 2026-12-13
 - **Why cut:** passed over in the room wall review (https://claude.ai/artifact/RGxZGYUEG8G52fgP8gaJCS, round 1).
 - **Instead:** "shadow steel": the bulkhead in the panels' paint a few shades darker (the panels' shadow grey), plates, rivets and wear as before, so the panels stand forward of it.
+
+### Other big-chart map selectors: keeping the chart table, the neighbours' charts peeking at the sides, a big chart over a strip of all three small, the chart edge to edge (turned sideways on a phone)
+
+- **Date:** 2026-12-15
+- **Why cut:** passed over in the bigger charts review (https://claude.ai/artifact/JryoGZq2ZoDEBLDVUU2JQL, round 2).
+- **Instead:** option B, side arrows: one chart as wide as the window allows between two round bakelite arrows in brass rims (under it beside the lamps on narrow screens), a lamp per map under it, the arrow keys and a swipe; a click on the chart in view chooses it. No "Choose this map" button.
+
 
 ## Controls
 

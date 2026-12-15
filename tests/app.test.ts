@@ -347,20 +347,27 @@ describe('App', () => {
       return wrapper
     }
 
-    it('should open from the chart card with every map\'s chart, the keyboard in it and the screen behind out of reach', async () => {
+    it('should open from the chart card with every map\'s chart, the chosen one in view, the keyboard in it and the screen behind out of reach', async () => {
+      chooseMap('petrel')
       const wrapper = await openHome()
 
       await wrapper.get('.home-map').trigger('click')
 
       const dialog = wrapper.get('[role="dialog"]')
       expect(dialog.get('h2').text()).toBe('Choose a map')
-      expect(dialog.findAll('.map-selector-sheet').map((sheet) => sheet.attributes('aria-label'))).toEqual([
+      const slides = dialog.findAll('.map-selector-slide')
+      expect(slides.map((slide) => slide.get('.map-selector-sheet').attributes('aria-label'))).toEqual([
         'Kestrel trench',
         'Petrel grotto',
         'Harrier warren',
       ])
+      expect(slides.map((slide) => slide.attributes('inert') === undefined)).toEqual([
+        false,
+        true,
+        false,
+      ])
       expect(wrapper.get('main').attributes('inert')).toBeDefined()
-      expect(document.activeElement).toBe(dialog.get('.map-selector-table').element)
+      expect(document.activeElement).toBe(dialog.get('.map-selector-body').element)
       wrapper.unmount()
     })
 
@@ -368,6 +375,7 @@ describe('App', () => {
       const wrapper = await openHome('/?crew=3')
 
       await wrapper.get('.home-map').trigger('click')
+      await wrapper.get('[role="dialog"] [aria-label="Next map"]').trigger('click')
       await wrapper.get('[role="dialog"] [aria-label="Petrel grotto"]').trigger('click')
       await flushPromises()
 
