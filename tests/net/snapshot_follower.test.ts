@@ -158,8 +158,8 @@ describe('SnapshotFollower', () => {
     }
 
     run(pair, 1)
-    expect(pair.host.helm.thrustNotch).toBe('astern')
-    expect(pair.client.helm.thrustNotch).toBe('astern')
+    expect(pair.host.helm.thrustNotch).toBe('fullAstern')
+    expect(pair.client.helm.thrustNotch).toBe('fullAstern')
   })
 
   it('should add up a wheel turned while the host\'s states arrive, each turn once', () => {
@@ -214,8 +214,8 @@ describe('SnapshotFollower', () => {
     pair.client.takeTool('welder')
     pair.host.takeTool('pump')
     run(pair, 1)
-    pair.client.walkTo('engine')
-    pair.host.walkTo('mining')
+    pair.client.walkTo('pilot')
+    pair.host.walkTo('engine')
     run(pair, 4)
 
     const told = pair.played.filter((event) => event.kind === 'taken' || event.kind === 'arrived')
@@ -232,12 +232,12 @@ describe('SnapshotFollower', () => {
       },
       {
         kind: 'arrived',
-        room: 'mining',
+        room: 'engine',
         member: 0,
       },
       {
         kind: 'arrived',
-        room: 'engine',
+        room: 'pilot',
         member: 1,
       },
     ])

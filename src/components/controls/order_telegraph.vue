@@ -15,6 +15,7 @@ type TelegraphLayout = 'across' | 'down'
 const props = defineProps<{
   modelValue: number // the place of the order the handle is set to, among the orders
   orders: readonly string[] // the orders engraved on the segments, in turning order: left to right across, bottom to top down
+  spokenOrders?: readonly string[] // the orders as assistive technology reads them, where two segments are engraved alike; the engraved ones if left out
   label: string // the telegraph's name, engraved in the half of the face the segments leave free and read out to assistive technology
   layout: TelegraphLayout // how the segments lie
 }>()
@@ -37,7 +38,7 @@ const HUB_RADIUS = 11 // the brass boss the handle turns on
 const KNOB_REACH = 100 // the knob's centre, past the rim
 const KNOB_RADIUS = 10 // the knob
 const LETTER_WIDTH = 0.55 // a letter's width, as a share of its size, in the engraving's bold semi-condensed face
-// The orders' letter size: the thrust's four orders across share 45° segments, the ballast's three down get 60°
+// The orders' letter size: both telegraphs' five orders get 36° segments, the thrust's longer names across set smaller
 const LETTER_SIZE: Record<TelegraphLayout, number> = {
   across: 11.5,
   down: 14,
@@ -128,6 +129,7 @@ const segments = computed(() => props.orders.map((order, i) => {
   const angle = angleOf(i)
   const middle = pointAt((SEGMENT_INNER + SEGMENT_OUTER) / 2, angle)
   return {
+    place: i,
     order: order,
     x: middle.x,
     y: middle.y,
@@ -214,7 +216,7 @@ const {
     :aria-valuenow="place"
     :aria-valuemin="0"
     :aria-valuemax="orders.length - 1"
-    :aria-valuetext="orders[place]"
+    :aria-valuetext="spokenOrders?.[place] ?? orders[place]"
     tabindex="0"
     @keydown="onKeydown"
   >
@@ -244,7 +246,7 @@ const {
       <path class="order-telegraph-fan" :d="fanEdge" />
       <text
         v-for="segment in segments"
-        :key="segment.order"
+        :key="segment.place"
         class="order-telegraph-order"
         :x="segment.x"
         :y="segment.y"

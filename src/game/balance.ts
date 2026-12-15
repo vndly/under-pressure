@@ -54,10 +54,11 @@ const BALANCE_TABLE = {
   // ==== Weight and ballast ====
   emptyMass: 100, // tonnes the boat weighs with dry ballast tanks, an empty hold, no fuel and no flood water
   fuelMassAtFull: 10, // tonnes 100 units of fuel weigh
-  ballastCapacity: 120, // tonnes of water the ballast tanks hold
-  ballastStartFill: 0.7, // share of the tanks full at the start, which leaves the boat neutral with full fuel and an empty hold
-  ballastFillPerSecond: scaled(0.25, 0.125), // share of the tanks filled or emptied each second at full hydraulic pressure
+  ballastCapacity: 150, // tonnes of water the ballast tanks hold: room enough to flood for Full dive at every crew size
+  ballastStartFill: 0.56, // share of the tanks full at the start (84 t), which leaves the boat neutral with full fuel and an empty hold
+  ballastFillPerSecond: scaled(0.2, 0.1), // share of the tanks filled or emptied each second at full hydraulic pressure: 30 t solo, 15 t for a full crew
   diveRate: 1.5, // m/s the trim dives or climbs the boat at on Dive or Rise
+  fullDiveRate: 2.25, // m/s the trim dives or climbs the boat at on Full dive or Full rise, under maxVerticalSpeed
   trimStoppingSeconds: 3, // how long the trim takes to bring the boat's vertical speed to what the ballast telegraph orders
   trimHoldPerMetre: 0.3, // m/s the trim climbs or dives back for each metre the boat strays from the depth Level holds
   trimSettleSpeed: 0.05, // m/s: once the boat is this slow on Level, the trim holds the depth it has come to rest at

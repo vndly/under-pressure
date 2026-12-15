@@ -1,11 +1,12 @@
 /**
- * The helm's two order telegraphs: thrust (Reverse, Stop, Forward, Full) and ballast (Dive, Level, Rise), and the
- * automatic trim that moves water in and out of the ballast tanks to carry out the ballast telegraph's order.
+ * The helm's two order telegraphs: thrust (Full astern, Reverse, Stop, Forward, Full ahead) and ballast (Full dive, Dive,
+ * Level, Rise, Full rise), and the automatic trim that moves water in and out of the ballast tanks to carry out the ballast telegraph's order.
  */
 import type {Balance} from '@/game/balance'
 
 /** The thrust telegraph's orders, left to right across its face */
 export const THRUST_NOTCHES = [
+  'fullAstern',
   'astern',
   'stop',
   'ahead',
@@ -17,23 +18,42 @@ export type ThrustNotch = (typeof THRUST_NOTCHES)[number]
 
 /** The ballast telegraph's orders, bottom to top down its face: turned down it dives, turned up it rises */
 export const BALLAST_ORDERS = [
+  'fullDive',
   'dive',
   'level',
   'rise',
+  'fullRise',
 ] as const
 
 /** An order of the ballast telegraph, which the trim carries out */
 export type BallastOrder = (typeof BALLAST_ORDERS)[number]
 
-/** Each order's name, engraved on its segment of the telegraph */
+/** Each order's name, engraved on its segment of the telegraph: both ends of a telegraph read Full */
 export const NOTCH_NAMES: Record<ThrustNotch | BallastOrder, string> = {
+  fullAstern: 'Full',
   astern: 'Reverse',
   stop: 'Stop',
   ahead: 'Forward',
   full: 'Full',
+  fullDive: 'Full',
   dive: 'Dive',
   level: 'Level',
   rise: 'Rise',
+  fullRise: 'Full',
+}
+
+/** Each order's name as assistive technology reads it, telling apart the two ends that both read Full */
+export const NOTCH_SPOKEN_NAMES: Record<ThrustNotch | BallastOrder, string> = {
+  fullAstern: 'Full astern',
+  astern: 'Reverse',
+  stop: 'Stop',
+  ahead: 'Forward',
+  full: 'Full ahead',
+  fullDive: 'Full dive',
+  dive: 'Dive',
+  level: 'Level',
+  rise: 'Rise',
+  fullRise: 'Full rise',
 }
 
 /** The boat as the trim sees it at the start of a step */
@@ -60,7 +80,7 @@ export interface HelmStep {
 /**
  * The telegraphs the pilot sets, the thrust the hydraulics have actually moved to, and the water in the tanks. They stay
  * where they are set, so the boat keeps its course and its depth while the pilot is elsewhere. On Dive or Rise the trim
- * dives or climbs the boat at a steady rate; on Level it stops the boat, then holds the depth it has come to rest at,
+ * dives or climbs the boat at a steady rate, faster at either Full; on Level it stops the boat, then holds the depth it has come to rest at,
  * making up for every change of weight as far as the tanks, the hydraulics and the power let it.
  */
 export class Helm {
@@ -103,6 +123,8 @@ export class Helm {
    */
   thrustFor(balance: Balance): number {
     switch (this.thrustNotch) {
+      case 'fullAstern':
+        return -1
       case 'astern':
         return -balance.halfThrust
       case 'ahead':
@@ -169,10 +191,14 @@ export class Helm {
    */
   private targetSpeed(balance: Balance, boat: TrimView): number {
     switch (this.ballastOrder) {
+      case 'fullDive':
+        return balance.fullDiveRate
       case 'dive':
         return balance.diveRate
       case 'rise':
         return -balance.diveRate
+      case 'fullRise':
+        return -balance.fullDiveRate
       default:
         if (this.heldDepth === null && Math.abs(boat.velocityY) < balance.trimSettleSpeed) {
           this.heldDepth = boat.depth

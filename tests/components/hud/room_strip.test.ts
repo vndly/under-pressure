@@ -73,7 +73,7 @@ describe('RoomStrip', () => {
         false,
       ],
       [
-        'Engine room',
+        'Mining room',
         '3',
         false,
       ],
@@ -83,12 +83,12 @@ describe('RoomStrip', () => {
         false,
       ],
       [
-        'Mining room',
+        'Damage control',
         '5',
         false,
       ],
       [
-        'Damage control',
+        'Engine room',
         '6',
         false,
       ],

@@ -10,10 +10,10 @@ export type RoomId = 'pilot' | 'control' | 'mining' | 'damage' | 'maintenance' |
 export const ROOMS_BOW_TO_STERN: readonly RoomId[] = [
   'control',
   'pilot',
-  'engine',
-  'maintenance',
   'mining',
+  'maintenance',
   'damage',
+  'engine',
 ]
 
 /** What each room is called on screen */

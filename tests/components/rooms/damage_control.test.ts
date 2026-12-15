@@ -273,18 +273,18 @@ describe('DamageControl', () => {
     expect(wrapper.findAll('.damage-board-room > .damage-board-name').map((plate) => plate.text())).toEqual([
       'Control room',
       'Pilot station',
-      'Engine room',
-      'Maintenance',
       'Mining room',
+      'Maintenance',
       'Damage control',
+      'Engine room',
     ])
     expect(wrapper.findAll('.damage-board-room > .damage-board-short').map((plate) => plate.text())).toEqual([
       'Control',
       'Pilot',
-      'Engine',
-      'Maint.',
       'Mining',
+      'Maint.',
       'Damage',
+      'Engine',
     ])
   })
 

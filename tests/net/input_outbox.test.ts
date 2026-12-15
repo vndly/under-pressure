@@ -58,7 +58,7 @@ describe('InputOutbox', () => {
     expect(sent.length).toBeLessThanOrEqual(12)
     expect(sent.at(-1)?.input).toEqual({
       kind: 'thrust',
-      notch: 'astern',
+      notch: 'fullAstern',
     })
     // Numbered by the last value each stands for, so the host's confirmation covers the ones it replaced
     expect(sent.at(-1)?.seq).toBe(60)

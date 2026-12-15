@@ -108,10 +108,11 @@ describe('Helm', () => {
   })
 
   describe('thrustFor', () => {
-    it('should ask half thrust astern and ahead, and all of it at Full', () => {
+    it('should ask half thrust astern and ahead, and all of it at either Full', () => {
       const helm = new Helm(0.7)
       const balance = resolveBalance(1)
       const thrusts = ([
+        'fullAstern',
         'astern',
         'stop',
         'ahead',
@@ -122,6 +123,7 @@ describe('Helm', () => {
       })
 
       expect(thrusts).toEqual([
+        -1,
         -balance.halfThrust,
         0,
         balance.halfThrust,
@@ -155,6 +157,20 @@ describe('Helm', () => {
         subject.helm.setBallast('rise')
         run(subject, 25)
         expect(subject.body.velocityY).toBeCloseTo(-subject.balance.diveRate, 1)
+      }
+    })
+
+    it('should dive and climb faster at either Full, at every crew size', () => {
+      for (let crewSize = 1; crewSize <= MAX_CREW; crewSize++) {
+        const subject = boat(crewSize)
+        subject.helm.setBallast('fullDive')
+        run(subject, 25)
+        expect(subject.balance.fullDiveRate).toBeGreaterThan(subject.balance.diveRate)
+        expect(subject.body.velocityY).toBeCloseTo(subject.balance.fullDiveRate, 1)
+
+        subject.helm.setBallast('fullRise')
+        run(subject, 25)
+        expect(subject.body.velocityY).toBeCloseTo(-subject.balance.fullDiveRate, 1)
       }
     })
 

@@ -388,7 +388,7 @@ describe('GameScreen', () => {
     ],
     [
       '3',
-      'the engine room',
+      'the mining room',
     ],
     [
       '4',
@@ -396,11 +396,11 @@ describe('GameScreen', () => {
     ],
     [
       '5',
-      'the mining room',
+      'damage control',
     ],
     [
       '6',
-      'damage control',
+      'the engine room',
     ],
   ])('should start walking when %s is pressed, saying only that it walks to %s', async (key, room) => {
     const wrapper = await openMission()
@@ -445,7 +445,7 @@ describe('GameScreen', () => {
 
     expect(wrapper.getComponent(Bulkhead).props('room')).toBe('control')
 
-    await press('3')
+    await press('6')
     expect(wrapper.getComponent(Bulkhead).props('room')).toBe('engine')
     await wait(3500)
     expect(wrapper.getComponent(Bulkhead).props('room')).toBe('engine')
@@ -1198,7 +1198,7 @@ describe('GameScreen', () => {
       inEngineRoom: false,
     })
 
-    await press('3')
+    await press('6')
     await wait(3500)
     expect(run).toHaveBeenLastCalledWith(expect.objectContaining({
       inEngineRoom: true,

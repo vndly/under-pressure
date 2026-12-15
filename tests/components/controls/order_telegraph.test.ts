@@ -114,6 +114,33 @@ describe('OrderTelegraph', () => {
     expect(wrapper.attributes('tabindex')).toBe('0')
   })
 
+  it('should engrave both ends alike, and read each out by its spoken name', () => {
+    const wrapper = mount(OrderTelegraph, {
+      props: {
+        modelValue: 0,
+        orders: [
+          'Full',
+          'Stop',
+          'Full',
+        ],
+        spokenOrders: [
+          'Full astern',
+          'Stop',
+          'Full ahead',
+        ],
+        label: 'Thrust',
+        layout: 'across',
+      },
+    })
+
+    expect(wrapper.findAll('.order-telegraph-order').map((order) => order.text())).toEqual([
+      'Full',
+      'Stop',
+      'Full',
+    ])
+    expect(wrapper.attributes('aria-valuetext')).toBe('Full astern')
+  })
+
   it('should engrave every order on the face, and its own name in the half the segments leave free', () => {
     const across = mountTelegraph('across')
     expect(across.findAll('.order-telegraph-order').map((order) => order.text())).toEqual(THRUST)

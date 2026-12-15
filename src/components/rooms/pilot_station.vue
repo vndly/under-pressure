@@ -9,7 +9,7 @@ import CrewPin from '@/components/crew/crew_pin.vue'
 import {useCrewmates} from '@/components/crew/crewmates'
 import RoomHazards from '@/components/rooms/room_hazards.vue'
 import StationPanel from '@/components/rooms/station_panel.vue'
-import {BALLAST_ORDERS, NOTCH_NAMES, THRUST_NOTCHES} from '@/game/helm'
+import {BALLAST_ORDERS, NOTCH_NAMES, NOTCH_SPOKEN_NAMES, THRUST_NOTCHES} from '@/game/helm'
 import type {Mission} from '@/game/mission'
 
 const props = defineProps<{
@@ -56,15 +56,21 @@ const hydraulicsLamp = computed(() => {
     } as const
 })
 
-/** The thrust telegraph's orders, left to right across its top half: Reverse at 0 to Full at 3 */
+/** The thrust telegraph's orders, left to right across its top half: Full astern at 0 to Full ahead at 4 */
 const THRUST_ORDERS = THRUST_NOTCHES.map((notch) => NOTCH_NAMES[notch])
 
-/** The ballast telegraph's orders, bottom to top down its right half: Dive at 0 to Rise at 2 */
+/** The thrust telegraph's orders as assistive technology reads them */
+const THRUST_SPOKEN = THRUST_NOTCHES.map((notch) => NOTCH_SPOKEN_NAMES[notch])
+
+/** The ballast telegraph's orders, bottom to top down its right half: Full dive at 0 to Full rise at 4 */
 const BALLAST_NAMES = BALLAST_ORDERS.map((order) => NOTCH_NAMES[order])
+
+/** The ballast telegraph's orders as assistive technology reads them */
+const BALLAST_SPOKEN = BALLAST_ORDERS.map((order) => NOTCH_SPOKEN_NAMES[order])
 
 /**
  * Sets the thrust telegraph to the order at a place among its orders.
- * @param position The order's place, from 0 (Reverse).
+ * @param position The order's place, from 0 (Full astern).
  */
 function setThrust(position: number): void {
   const notch = THRUST_NOTCHES[position]
@@ -75,7 +81,7 @@ function setThrust(position: number): void {
 
 /**
  * Sets the ballast telegraph to the order at a place among its orders.
- * @param position The order's place, from 0 (Dive).
+ * @param position The order's place, from 0 (Full dive).
  */
 function setBallast(position: number): void {
   const order = BALLAST_ORDERS[position]
@@ -99,6 +105,7 @@ function setBallast(position: number): void {
             :model-value="THRUST_NOTCHES.indexOf(mission.helm.thrustNotch)"
             label="Thrust"
             :orders="THRUST_ORDERS"
+            :spoken-orders="THRUST_SPOKEN"
             layout="across"
             @update:model-value="setThrust"
           />
@@ -109,6 +116,7 @@ function setBallast(position: number): void {
             :model-value="BALLAST_ORDERS.indexOf(mission.helm.ballastOrder)"
             label="Ballast"
             :orders="BALLAST_NAMES"
+            :spoken-orders="BALLAST_SPOKEN"
             layout="down"
             @update:model-value="setBallast"
           />
@@ -146,7 +154,7 @@ function setBallast(position: number): void {
           :max="mission.balance.ballastCapacity"
           label="Tanks"
           unit="t"
-          :divisions="4"
+          :divisions="5"
         />
       </div>
       <IndicatorLamp class="pilot-depth-lamp" :state="gaugesLive ? depthLamp : 'off'" color="red" label="Depth limit" />

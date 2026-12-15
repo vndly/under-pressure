@@ -40,8 +40,16 @@ describe('crew input', () => {
         notch: 'ahead',
       },
       {
+        kind: 'thrust',
+        notch: 'fullAstern',
+      },
+      {
         kind: 'ballast',
         order: 'dive',
+      },
+      {
+        kind: 'ballast',
+        order: 'fullRise',
       },
       {
         kind: 'ping',

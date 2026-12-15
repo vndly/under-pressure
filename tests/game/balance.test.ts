@@ -305,9 +305,9 @@ describe('balance', () => {
       }))
 
       expect(smaller.cargoCapacity).toBe(30)
-      expect(smaller.ballastCapacity).toBe(120)
+      expect(smaller.ballastCapacity).toBe(150)
       expect(bigger.cargoCapacity).toBe(120)
-      expect(bigger.ballastCapacity).toBe(240)
+      expect(bigger.ballastCapacity).toBe(300)
     })
 
     it('should let fully blown tanks lift a full hold and the flooding alarm\'s water, and leave room to flood as the fuel burns, at every hold and fuel', () => {

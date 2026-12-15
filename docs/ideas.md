@@ -1,17 +1,5 @@
 ## Todo
 
-- Derive sounds from the models: hull creaks from real stress, leaks heard from the direction of the right bulkhead, and machinery that sounds wrong just before it fails.
-
----
-
-- move engine room to last position
-- dive faster: add 5 steps
-- add sound for steam valve (squaking sound)
-- improve map selector to see the map bigger
-- translate the game to spanish and french
-
----
-
 - create new maps
   - create labyrinth map
   - make terrain more realistic

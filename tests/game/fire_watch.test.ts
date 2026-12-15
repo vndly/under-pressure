@@ -73,14 +73,14 @@ describe('FireWatch', () => {
     it('should spread a fully grown fire to a neighbouring room for a full crew', () => {
       const watch = new FireWatch(resolveBalance(MAX_CREW))
       const random = new Random(5)
-      watch.ignite('damage')
+      watch.ignite('engine')
 
       let spreadTo: string[] = []
       for (let i = 0; i < 2000 && spreadTo.length === 0; i++) {
         spreadTo = watch.step(1, random)
       }
 
-      expect(spreadTo).toEqual(['mining'])
+      expect(spreadTo).toEqual(['damage'])
     })
   })
 

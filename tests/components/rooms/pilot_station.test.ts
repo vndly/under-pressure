@@ -118,47 +118,73 @@ function dialReading(wrapper: ReturnType<typeof mountStation>, label: string): n
 }
 
 describe('PilotStation', () => {
-  it('should set the thrust from its telegraph, Reverse to Full across its top half, Stop at the start', async () => {
+  it('should set the thrust from its telegraph, Full astern to Full ahead across its top half, Stop at the start', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
     const thrust = telegraph(wrapper, 'Thrust')
     expect(thrust.props('layout')).toBe('across')
     expect(thrust.props('orders')).toEqual([
+      'Full',
       'Reverse',
       'Stop',
       'Forward',
       'Full',
     ])
-    expect(thrust.props('modelValue')).toBe(1)
+    expect(thrust.props('spokenOrders')).toEqual([
+      'Full astern',
+      'Reverse',
+      'Stop',
+      'Forward',
+      'Full ahead',
+    ])
+    expect(thrust.props('modelValue')).toBe(2)
 
-    thrust.vm.$emit('update:modelValue', 3)
+    thrust.vm.$emit('update:modelValue', 4)
     await wrapper.vm.$nextTick()
     expect(mission.helm.thrustNotch).toBe('full')
-    expect(telegraph(wrapper, 'Thrust').props('modelValue')).toBe(3)
+    expect(telegraph(wrapper, 'Thrust').props('modelValue')).toBe(4)
+
+    thrust.vm.$emit('update:modelValue', 1)
+    expect(mission.helm.thrustNotch).toBe('astern')
 
     thrust.vm.$emit('update:modelValue', 0)
-    expect(mission.helm.thrustNotch).toBe('astern')
+    expect(mission.helm.thrustNotch).toBe('fullAstern')
   })
 
-  it('should give the ballast telegraph its orders, Dive at the bottom to Rise at the top down its right half, Level at the start', async () => {
+  it('should give the ballast telegraph its orders, Full dive at the bottom to Full rise at the top down its right half, Level at the start', async () => {
     const mission = reactiveMission()
     const wrapper = mountStation(mission)
     const ballast = telegraph(wrapper, 'Ballast')
     expect(ballast.props('layout')).toBe('down')
     expect(ballast.props('orders')).toEqual([
+      'Full',
       'Dive',
       'Level',
       'Rise',
+      'Full',
     ])
-    expect(ballast.props('modelValue')).toBe(1)
+    expect(ballast.props('spokenOrders')).toEqual([
+      'Full dive',
+      'Dive',
+      'Level',
+      'Rise',
+      'Full rise',
+    ])
+    expect(ballast.props('modelValue')).toBe(2)
 
-    ballast.vm.$emit('update:modelValue', 0)
+    ballast.vm.$emit('update:modelValue', 1)
     await wrapper.vm.$nextTick()
     expect(mission.helm.ballastOrder).toBe('dive')
-    expect(telegraph(wrapper, 'Ballast').props('modelValue')).toBe(0)
+    expect(telegraph(wrapper, 'Ballast').props('modelValue')).toBe(1)
 
-    ballast.vm.$emit('update:modelValue', 2)
+    ballast.vm.$emit('update:modelValue', 0)
+    expect(mission.helm.ballastOrder).toBe('fullDive')
+
+    ballast.vm.$emit('update:modelValue', 3)
     expect(mission.helm.ballastOrder).toBe('rise')
+
+    ballast.vm.$emit('update:modelValue', 4)
+    expect(mission.helm.ballastOrder).toBe('fullRise')
   })
 
   it('should leave the telegraphs alone while the player is in another room', () => {
@@ -275,8 +301,8 @@ describe('PilotStation', () => {
 
     mission.disconnectBattery()
     await wrapper.vm.$nextTick()
-    telegraph(wrapper, 'Thrust').vm.$emit('update:modelValue', 3)
-    telegraph(wrapper, 'Ballast').vm.$emit('update:modelValue', 0)
+    telegraph(wrapper, 'Thrust').vm.$emit('update:modelValue', 4)
+    telegraph(wrapper, 'Ballast').vm.$emit('update:modelValue', 1)
     await wrapper.vm.$nextTick()
 
     expect(wrapper.get('section[aria-label="Helm"] .station-panel-body').attributes('inert')).toBeUndefined()

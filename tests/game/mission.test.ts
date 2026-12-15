@@ -388,7 +388,7 @@ describe('Mission', () => {
 
       // Five rooms at 0.6 s each: a foot as the walk sets off on a stride (a walk strides when the mission clock,
       // counted in sevenths of a second, is even), then one every 2/7 s until the arrival 3 s later
-      mission.walkTo('damage')
+      mission.walkTo('engine')
       run(mission, 3.5)
       const landed = footsteps()
       expect(landed).toHaveLength(11)
@@ -470,11 +470,11 @@ describe('Mission', () => {
           expect(mission.walkSecondsPerRoom > usual).toBe(slower)
 
           // One room's walk at the usual pace leaves a heavy tool's carrier still on the way
-          mission.walkTo('mining')
+          mission.walkTo('maintenance')
           run(mission, usual + Mission.STEP_SECONDS)
-          expect(mission.here).toBe(slower ? null : 'mining')
+          expect(mission.here).toBe(slower ? null : 'maintenance')
           run(mission, mission.walkSecondsPerRoom)
-          expect(mission.here).toBe('mining')
+          expect(mission.here).toBe('maintenance')
         }
       }
     })

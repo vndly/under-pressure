@@ -6,14 +6,14 @@ describe('CrewMember', () => {
     it('should take the walking time for each room crossed', () => {
       const crew = new CrewMember('control')
 
-      crew.walkTo('engine')
+      crew.walkTo('mining')
       crew.step(1, 0.6)
       expect(crew.walking).toBe(true)
       expect(crew.room).toBeNull()
 
       crew.step(0.2, 0.6)
       expect(crew.walking).toBe(false)
-      expect(crew.room).toBe('engine')
+      expect(crew.room).toBe('mining')
     })
 
     it('should turn round halfway when sent back', () => {

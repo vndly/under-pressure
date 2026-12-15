@@ -210,10 +210,10 @@ describe('CrewLink', () => {
     })
     run(crew, 0.5)
     expect(crew.ana.mission.helm.thrustNotch).toBe('stop')
-    crew.ben.mission.walkTo('engine')
+    crew.ben.mission.walkTo('maintenance')
     run(crew, 3)
 
-    expect(crew.ana.mission.crewMembers[1]?.room).toBe('engine')
+    expect(crew.ana.mission.crewMembers[1]?.room).toBe('maintenance')
   })
 
   it('should play a crewmate\'s sounds from the host\'s state, once, on every other computer', async () => {
